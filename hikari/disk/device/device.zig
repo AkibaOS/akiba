@@ -1,3 +1,3 @@
 //! Firmware Disk Device Exports
 
-pub const transport = @import("transport.zig");
+pub const location = @import("location.zig");

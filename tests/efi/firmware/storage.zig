@@ -12,6 +12,7 @@ const efi = @import("hikari").efi;
 const criteria = @import("tests").efi.constants.firmware.storage;
 const inputs = @import("tests").fixtures.constants.storage;
 const labels = @import("tests").efi.strings.firmware.storage;
+const provenance = @import("hikari").disk.device.location;
 const locations = @import("tests").fixtures.strings.storage;
 const locator = @import("hikari").sequence.partition;
 const output = @import("tests").efi.firmware.run;
@@ -23,19 +24,21 @@ const types = @import("tests").efi.types.firmware.storage;
 var state: types.State = undefined;
 var active: bool = false;
 
-pub fn run(real: *services.boot.BootServices) !void {
+pub fn run(real: *services.boot.BootServices, image_handle: base.Handle) !void {
+    const loaded = provenance.image(real, image_handle) orelse return error.InvalidFirmwareReply;
+    const boot_device = provenance.forImage(real, loaded);
     state = .{ .Real = real };
     active = true;
     defer if (!cleanup()) output.fail(labels.CLEANUP_FAILED);
     var wrapped = real.*;
     wrapped.AllocatePool = allocatePool;
     wrapped.FreePool = freePool;
-    require(scratchDiscovery(&wrapped, false), labels.DISCOVERY_RELEASE);
-    require(scratchDiscovery(&wrapped, true), labels.DISCOVERY_REFUSAL);
-    var discovery: partition.Discovery = .{ .Parser = .{ .BootServices = real } };
+    require(scratchDiscovery(&wrapped, false, boot_device), labels.DISCOVERY_RELEASE);
+    require(scratchDiscovery(&wrapped, true, boot_device), labels.DISCOVERY_REFUSAL);
+    var discovery: partition.Discovery = .{ .BootServices = real };
     defer if (!locator.deinitialize(&discovery)) output.fail(labels.CLEANUP_FAILED);
-    const found = (try locator.findAfsPartition(&discovery)) orelse return error.NotFound;
-    require(discovery.Handles.isEmpty() and discovery.Parser.Scratch.Pool.isEmpty() and state.LivePools == 0, labels.PARTITION);
+    const found = (try locator.findAfsPartition(&discovery, boot_device)) orelse return error.NotFound;
+    require(discovery.Handles.isEmpty() and discovery.Scratch.Pool.isEmpty() and state.LivePools == 0, labels.PARTITION);
     state.Reader = .{ .BootServices = &wrapped };
     const reader = &state.Reader.?;
     try reader.initialize(found.Media, found.Volume.FirstLBA, found.Volume.LastLBA);
@@ -58,20 +61,20 @@ pub fn run(real: *services.boot.BootServices) !void {
     require(scratch_released, labels.SCRATCH_RELEASE);
 }
 
-fn scratchDiscovery(wrapped: *services.boot.BootServices, persistent: bool) bool {
+fn scratchDiscovery(wrapped: *services.boot.BootServices, persistent: bool, boot_device: ?[]const u8) bool {
     const locate = wrapped.LocateHandleBuffer;
     wrapped.LocateHandleBuffer = locateHandles;
     defer wrapped.LocateHandleBuffer = locate;
     state.SourceFreeCalls = 0;
     state.RefuseSourceReleases = if (persistent) 3 else 1;
     defer state.RefuseSourceReleases = 1;
-    var claims: claimtypes.Claims = .{ .Paging = .{ .BootServices = wrapped }, .Discovery = .{ .Parser = .{ .BootServices = wrapped } } };
-    const refused = rejectsDiscovery(&claims.Discovery.?);
+    var claims: claimtypes.Claims = .{ .Paging = .{ .BootServices = wrapped }, .Discovery = .{ .BootServices = wrapped } };
+    const refused = rejectsDiscovery(&claims.Discovery.?, boot_device);
     const allocation = state.Source;
     const retained = allocation != null and claims.Discovery.?.Handles.Allocation == allocation and
-        claims.Discovery.?.Parser.Scratch.Pool.isEmpty() and state.SourceFreeCalls == 1 and state.LivePools == 1;
+        claims.Discovery.?.Scratch.Pool.isEmpty() and state.SourceFreeCalls == 1 and state.LivePools == 1;
     const allocations = state.Allocations;
-    const reentry_refused = rejectsDiscovery(&claims.Discovery.?);
+    const reentry_refused = rejectsDiscovery(&claims.Discovery.?, boot_device);
     const cleaned = abort.finish(&claims);
     const result = if (persistent)
         !cleaned and state.SourceFreeCalls == 3 and state.Source == allocation and claims.Discovery != null and
@@ -85,8 +88,8 @@ fn scratchDiscovery(wrapped: *services.boot.BootServices, persistent: bool) bool
     return refused and retained and reentry_refused and result and recovered and exact and state.LivePools == 0;
 }
 
-fn rejectsDiscovery(discovery: *partition.Discovery) bool {
-    return if (locator.findAfsPartition(discovery)) |_| false else |failure| failure == error.ReleaseFailed;
+fn rejectsDiscovery(discovery: *partition.Discovery, boot_device: ?[]const u8) bool {
+    return if (locator.findAfsPartition(discovery, boot_device)) |_| false else |failure| failure == error.ReleaseFailed;
 }
 
 fn scratchReader(wrapped: *services.boot.BootServices) bool {

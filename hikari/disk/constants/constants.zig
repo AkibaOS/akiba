@@ -1,3 +1,3 @@
 //! Hikari Disk Constants
 
-pub const gpt = @import("gpt.zig");
+pub const location = @import("location.zig");

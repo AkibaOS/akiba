@@ -19,6 +19,7 @@ const graphics = @import("hikari").sequence.graphics;
 const handoff = @import("hikari").sequence.handoff;
 const interrupts = @import("asm").interrupts.flags;
 const loader = @import("hikari").loader;
+const location = @import("hikari").disk.device.location;
 const math = @import("common").math;
 const msr = @import("asm").cpu.msr;
 const options = @import("options");
@@ -83,10 +84,16 @@ fn launch(image_handle: efi.types.base.Handle, system_table: *efi.types.services
     _ = splash.initialize(framebuffer, console_output, !options.DIAGNOSTIC_LOADER);
     splash.report(messages.INITIALIZING_DISPLAY);
     splash.report(messages.LOCATING_FILE_SYSTEM);
-    claims.Discovery = .{ .Parser = .{ .BootServices = boot_services } };
-    const located = partition.findAfsPartition(&claims.Discovery.?) catch {
-        splash.fail(messages.ERROR_CLEANUP);
-        return status.DEVICE_ERROR;
+    const current_image = location.image(boot_services, image_handle) orelse return status.LOAD_ERROR;
+    if (current_image.ImageSize == 0) return status.LOAD_ERROR;
+    claims.Discovery = .{ .BootServices = boot_services };
+    const loaded_device = location.forImage(boot_services, current_image);
+    const located = partition.findAfsPartition(&claims.Discovery.?, loaded_device) catch |failure| missing: {
+        if (failure == error.ReleaseFailed or failure == error.InvalidFirmwareReply) {
+            splash.fail(messages.ERROR_CLEANUP);
+            return status.DEVICE_ERROR;
+        }
+        break :missing null;
     };
     claims.Discovery = null;
     const afs_partition = located orelse {
@@ -157,11 +164,6 @@ fn launch(image_handle: efi.types.base.Handle, system_table: *efi.types.services
         splash.fail(messages.ERROR_MEMORY);
         return status.OUT_OF_RESOURCES;
     };
-    var image_protocol: ?*anyopaque = null;
-    const image_status = boot_services.HandleProtocol(image_handle, &efi.constants.guids.LOADED_IMAGE_PROTOCOL, &image_protocol);
-    if (efi.status.isError(image_status) or image_protocol == null) return status.LOAD_ERROR;
-    const current_image: *const efi.types.protocols.image.LoadedImageProtocol = @ptrCast(@alignCast(image_protocol.?));
-    if (current_image.ImageSize == 0) return status.LOAD_ERROR;
     page_setup.mapIdentity(@intFromPtr(current_image.ImageBase), current_image.ImageSize) catch return status.NO_MAPPING;
     page_setup.mapPhysmap() catch return status.OUT_OF_RESOURCES;
     if (mode.FramebufferBase >= page_setup.PhysmapSize or mode.FramebufferSize > page_setup.PhysmapSize - mode.FramebufferBase) return status.NO_MAPPING;

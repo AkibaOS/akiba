@@ -43,7 +43,7 @@ pub fn main() void {
     kernel.run(system_table.BootServices) catch |failure| failAtEdge(@errorName(failure));
     checkpoint(system_table.BootServices);
     writeText(storagelabels.GROUP);
-    storage.run(system_table.BootServices) catch |failure| failAtEdge(@errorName(failure));
+    storage.run(system_table.BootServices, image_handle) catch |failure| failAtEdge(@errorName(failure));
     checkpoint(system_table.BootServices);
     writeText(labels.PAGING_GROUP);
     paging.run(system_table.BootServices) catch |failure| failAtEdge(@errorName(failure));

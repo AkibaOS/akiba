@@ -115,17 +115,3 @@ pub const SMBIOS3_TABLE align(8) = GUID{
     .TimeHighAndVersion = 0x4a2c,
     .ClockSequenceAndNode = .{ 0x99, 0x2e, 0xe5, 0xbb, 0xcf, 0x20, 0xe3, 0x94 },
 };
-
-pub const GPT_PARTITION_TYPE_EFI_SYSTEM align(8) = GUID{
-    .TimeLow = 0xC12A7328,
-    .TimeMid = 0xF81F,
-    .TimeHighAndVersion = 0x11D2,
-    .ClockSequenceAndNode = .{ 0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B },
-};
-
-pub const GPT_PARTITION_TYPE_AKIBA_AFS align(8) = GUID{
-    .TimeLow = 0x414B4942,
-    .TimeMid = 0x4146,
-    .TimeHighAndVersion = 0x5300,
-    .ClockSequenceAndNode = .{ 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 },
-};

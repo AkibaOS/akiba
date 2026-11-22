@@ -138,7 +138,8 @@ pub fn encodeExpandedGPT(block_size: u32, count: u32) void {
     const table = device.Disk[constants.TABLE_LBA * block_size ..][0 .. table_blocks * block_size];
     @memset(table, 0);
     const first = constants.TABLE_LBA + table_blocks;
-    partition(table, count - 1, constants.TYPE_B, first, media.LastBlock - 1);
+    const last = media.LastBlock - 1 - table_blocks;
+    partition(table, count - 1, constants.TYPE_B, first, last);
     const header = headerBytes();
     @memset(header, 0);
     @memcpy(header[0..8], labels.GPT_SIGNATURE);
@@ -147,7 +148,7 @@ pub fn encodeExpandedGPT(block_size: u32, count: u32) void {
     writeU64(header, 24, constants.HEADER_LBA);
     writeU64(header, 32, media.LastBlock);
     writeU64(header, 40, first);
-    writeU64(header, 48, media.LastBlock - 1);
+    writeU64(header, 48, last);
     guid(header[56..72], constants.DISK_GUID);
     writeU64(header, 72, constants.TABLE_LBA);
     writeU32(header, 80, count);

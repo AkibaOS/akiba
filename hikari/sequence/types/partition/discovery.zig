@@ -2,7 +2,7 @@
 
 const buffer = @import("hikari").efi.types.buffer.claims;
 const media = @import("hikari").disk.types.media;
-const parser = @import("hikari").disk.types.parser;
+const efi = @import("hikari").efi;
 const volume = @import("shared").boot.types.volume;
 
 const Transport = @import("shared").boot.types.transport.Transport;
@@ -14,6 +14,7 @@ pub const PartitionInfo = struct {
 };
 
 pub const Discovery = struct {
-    Parser: parser.Parser,
+    BootServices: *efi.types.services.boot.BootServices,
     Handles: buffer.PoolClaim = .{},
+    Scratch: buffer.AlignedBuffer = .{},
 };

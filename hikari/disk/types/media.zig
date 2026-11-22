@@ -3,6 +3,7 @@
 const efi = @import("hikari").efi;
 
 const BlockIoProtocol = efi.types.protocols.block.BlockIoProtocol;
+const ReadError = @import("hikari").disk.errors.media.ReadError;
 
 pub const MediaSnapshot = struct {
     BlockIO: *BlockIoProtocol,
@@ -33,13 +34,17 @@ pub const MediaSnapshot = struct {
     }
 
     pub fn read(self: MediaSnapshot, lba: u64, buffer: []u8) bool {
+        self.readChecked(lba, buffer) catch return false;
+        return true;
+    }
+
+    pub fn readChecked(self: MediaSnapshot, lba: u64, buffer: []u8) ReadError!void {
+        if (!self.isCurrent()) return error.MediaChanged;
         if (self.BlockSize == 0 or buffer.len == 0 or buffer.len % self.BlockSize != 0 or
             lba > self.LastBlock or buffer.len / self.BlockSize - 1 > self.LastBlock - lba or
-            @intFromPtr(buffer.ptr) % @max(self.IOAlign, 1) != 0 or !self.isCurrent())
-        {
-            return false;
-        }
+            @intFromPtr(buffer.ptr) % @max(self.IOAlign, 1) != 0) return error.InvalidBuffer;
         const status = self.BlockIO.ReadBlocks(self.BlockIO, self.MediaId, lba, buffer.len, buffer.ptr);
-        return !efi.status.isError(status) and self.isCurrent();
+        if (status == efi.constants.status.codes.MEDIA_CHANGED or !self.isCurrent()) return error.MediaChanged;
+        if (efi.status.isError(status)) return error.ReadFailed;
     }
 };

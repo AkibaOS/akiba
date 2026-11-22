@@ -7,9 +7,9 @@ const convention = constants.convention.CALLING_CONVENTION;
 
 pub const LoadedImageProtocol = extern struct {
     Revision: u32,
-    ParentHandle: types.base.Handle,
+    ParentHandle: ?types.base.Handle,
     SystemTable: *anyopaque,
-    DeviceHandle: types.base.Handle,
+    DeviceHandle: ?types.base.Handle,
     UnitLocation: *anyopaque,
     Reserved: *anyopaque,
     LoadOptionsSize: u32,

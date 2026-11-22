@@ -1,3 +1,4 @@
 //! Hikari Disk Errors
 
-pub const gpt = @import("gpt.zig");
+pub const media = @import("media.zig");
+pub const probe = @import("probe.zig");

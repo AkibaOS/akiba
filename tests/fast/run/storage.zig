@@ -390,6 +390,10 @@ test "Pulse requires every Weaver payload page to be exclusive to its load segme
     try boot.embedded.exclusivePages();
 }
 
+test "a loaded EFI partition identifies only its exact whole disk, not a neighboring controller" {
+    try boot.firmware.verify();
+}
+
 test "Boot transport recognizes only the complete terminal SATA path" {
     try boot.transport.completePaths();
 }

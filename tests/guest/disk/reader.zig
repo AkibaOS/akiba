@@ -38,6 +38,7 @@ pub fn run() void {
     replaceAfterMount();
     discoveryRefusal();
     invalidDiscovery();
+    ambiguousDiscovery();
     largerCell();
 }
 
@@ -45,9 +46,9 @@ fn replaceAfterDiscovery() bool {
     fixture.reset();
     fixture.encodeGPT();
     fixture.encodeAFS();
-    var discovery: partition.Discovery = .{ .Parser = .{ .BootServices = &fixture.services } };
+    var discovery: partition.Discovery = .{ .BootServices = &fixture.services };
     defer if (!locator.deinitialize(&discovery)) verify.failure(error.ReleaseFailed);
-    const acquired = (locator.findAfsPartition(&discovery) catch return false) orelse return false;
+    const acquired = (locator.findAfsPartition(&discovery, null) catch return false) orelse return false;
     var partition_guid = inputs.DISK_GUID;
     partition_guid.TimeLow = inputs.SELECTED_PARTITION_GUID_LOW;
     const disk_bytes: [16]u8 = @bitCast(inputs.DISK_GUID);
@@ -99,20 +100,21 @@ fn discoveryRefusal() void {
     for (1..3) |position| {
         fixture.reset();
         fixture.encodeGPT();
-        fixture.device.DiscoveryHandles = 2;
+        fixture.device.DiscoveryHandles = if (position == 1) 2 else 1;
         fixture.device.FailFree = position;
         if (position == 2) fixture.device.FailLBA = inputs.TABLE_LBA;
         var claims: claimtypes.Claims = .{
             .Paging = .{ .BootServices = &fixture.services },
-            .Discovery = .{ .Parser = .{ .BootServices = &fixture.services } },
+            .Discovery = .{ .BootServices = &fixture.services },
         };
-        const refused = if (locator.findAfsPartition(&claims.Discovery.?)) |_| false else |failure| failure == error.ReleaseFailed;
-        const parser = &claims.Discovery.?.Parser;
-        const retained = parser.Scratch.Pool.Allocation != null and claims.Discovery.?.Handles.Allocation != null and parser.EntriesCount == 0 and
-            fixture.device.ReadCalls == position and fixture.device.FreeCalls == position and fixture.live() == 2;
+        const refused = if (locator.findAfsPartition(&claims.Discovery.?, null)) |_| false else |failure| failure == error.ReleaseFailed;
+        const discovery = &claims.Discovery.?;
+        const reads: usize = if (position == 1) 3 else 2;
+        const retained = discovery.Handles.Allocation != null and (discovery.Scratch.Pool.Allocation != null) == (position == 1) and
+            fixture.device.ReadCalls == reads and fixture.device.FreeCalls == position and fixture.live() == 3 - position;
         const recovered = abort.finish(&claims) and abort.finish(&claims);
         verify.require(refused and retained and recovered and claims.Discovery == null and
-            fixture.device.ReadCalls == position and fixture.device.FreeCalls == position + 2 and fixture.clean(), labels.DISCOVERY_STOPS);
+            fixture.device.ReadCalls == reads and fixture.device.FreeCalls == 3 and fixture.clean(), labels.DISCOVERY_STOPS);
     }
 }
 
@@ -121,13 +123,23 @@ fn invalidDiscovery() void {
     fixture.device.DiscoveryHandles = 0;
     var claims: claimtypes.Claims = .{
         .Paging = .{ .BootServices = &fixture.services },
-        .Discovery = .{ .Parser = .{ .BootServices = &fixture.services } },
+        .Discovery = .{ .BootServices = &fixture.services },
     };
-    const rejected = if (locator.findAfsPartition(&claims.Discovery.?)) |_| false else |failure| failure == error.InvalidFirmwareReply;
+    const rejected = if (locator.findAfsPartition(&claims.Discovery.?, null)) |_| false else |failure| failure == error.InvalidFirmwareReply;
     const incomplete = !abort.finish(&claims);
     verify.require(rejected and incomplete and claims.Discovery != null and claims.Discovery.?.Handles.Untrusted and
         claims.Discovery.?.Handles.Allocation == null and fixture.device.AllocateCalls == 0 and fixture.device.FreeCalls == 0 and
         fixture.device.ReadCalls == 0 and fixture.clean(), labels.DISCOVERY_REPLY);
+}
+
+fn ambiguousDiscovery() void {
+    fixture.reset();
+    fixture.encodeGPT();
+    fixture.device.DiscoveryHandles = 2;
+    var discovery: partition.Discovery = .{ .BootServices = &fixture.services };
+    const rejected = if (locator.findAfsPartition(&discovery, null)) |_| false else |failure| failure == error.AmbiguousDisk;
+    verify.require(rejected and discovery.Handles.isEmpty() and discovery.Scratch.Pool.isEmpty() and
+        fixture.device.ReadCalls == 6 and fixture.clean(), labels.DISCOVERY_AMBIGUOUS);
 }
 
 fn largerCell() void {

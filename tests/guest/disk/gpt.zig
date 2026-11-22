@@ -1,103 +1,110 @@
-//! Real Hikari GPT Parser Acquisition Regressions
+//! Compare Exact GPT Bytes Through EFI And Raw Sector Readers
+
+const std = @import("std");
 
 const constants = @import("tests").guest.constants.acquisition;
-const errors = @import("hikari").disk.errors.gpt;
 const fixture = @import("tests").guest.disk.fixture;
 const labels = @import("tests").guest.strings.acquisition;
-const parser = @import("hikari").disk.types.parser;
+const probe = @import("hikari").disk.table.probe;
+const shared = @import("shared").gpt.read.select;
 const verify = @import("tests").guest.support.verify;
 
-const ParseError = errors.ParseError;
-const Parser = parser.Parser;
+const AlignedBuffer = @import("hikari").efi.types.buffer.claims.AlignedBuffer;
+const ProbeError = @import("hikari").disk.errors.probe.ProbeError;
 
 pub fn run() !void {
-    try validTable();
+    try sharedTable();
     try expandedTable(constants.BLOCK_BYTES, constants.LARGE_ENTRY_COUNT, labels.GPT_COUNT);
     try expandedTable(constants.LARGE_BLOCK_BYTES, constants.ENTRY_COUNT, labels.GPT_BLOCK);
     checksums();
     headerBounds();
     entryBounds();
     readFailures();
-    mediaChanges();
-    allocationFailures();
+    allocationAndMedia();
 }
 
-fn validTable() !void {
+fn sharedTable() !void {
     fixture.reset();
     fixture.encodeGPT();
-    var parsed: Parser = .{ .BootServices = &fixture.services };
-    try parsed.initialize(&fixture.protocol);
-    defer if (!parsed.deinitialize()) verify.failure(error.ReleaseFailed);
-    const first = parsed.findPartitionByType(constants.TYPE_A);
-    const second = parsed.findPartitionByType(constants.TYPE_B);
-    const valid = first != null and first.?.StartingLBA == 8 and first.?.EndingLBA == 15 and
-        second != null and second.?.StartingLBA == constants.PARTITION_FIRST_LBA and
-        second.?.EndingLBA == constants.PARTITION_LAST_LBA and second.?.sizeInBlocks() == constants.VOLUME_CELLS and
-        parsed.findPartitionByIndex(1) == null and parsed.findPartitionByIndex(3) == null and
-        parsed.findPartitionByIndex(constants.ENTRY_COUNT) == null and
-        parsed.countValidPartitions() == 2 and parsed.EntriesCount == constants.ENTRY_COUNT and
-        parsed.EntrySize == constants.ENTRY_BYTES and parsed.getDiskGUID().equals(constants.DISK_GUID) and
-        parsed.getFirstUsableLBA() == constants.FIRST_USABLE_LBA and parsed.getLastUsableLBA() == constants.LAST_USABLE_LBA and
-        @intFromPtr(parsed.Scratch.Data) % constants.IO_ALIGNMENT == 0 and
-        fixture.device.ReadCalls == 2 and fixture.device.Reads[0].LBA == constants.HEADER_LBA and
-        fixture.device.Reads[1].LBA == constants.TABLE_LBA and fixture.device.Reads[1].Bytes == constants.TABLE_READ_BYTES and
-        fixture.live() == 1;
-    if (!parsed.deinitialize()) verify.failure(error.ReleaseFailed);
-    if (!parsed.deinitialize()) verify.failure(error.ReleaseFailed);
-    verify.require(valid and fixture.device.AllocateCalls == 2 and fixture.device.FreeCalls == 2 and fixture.clean(), labels.GPT_VALID);
+    const entries = fixture.tableBytes();
+    const origin = entries[2 * constants.ENTRY_BYTES ..][0..constants.ENTRY_BYTES];
+    const crossing = entries[3 * constants.ENTRY_BYTES ..][0..constants.ENTRY_BYTES];
+    @memcpy(crossing, origin);
+    @memset(origin, 0);
+    sealEntries();
+    var scratch: AlignedBuffer = .{};
+    const actual = (try probe.read(&fixture.services, &scratch, &fixture.protocol)) orelse return error.InvalidFixture;
+    var block: [constants.BLOCK_BYTES]u8 = undefined;
+    const expected = (try shared.firstAfs(.{
+        .Context = &fixture.device,
+        .Read = readRaw,
+        .BlockBytes = constants.BLOCK_BYTES,
+        .LastLBA = constants.DISK_BLOCKS - 1,
+    }, &block)) orelse return error.InvalidFixture;
+    const exact = std.meta.eql(actual.Volume, expected) and actual.Volume.FirstLBA == constants.PARTITION_FIRST_LBA and
+        actual.Volume.LastLBA == constants.PARTITION_LAST_LBA and actual.Media.isCurrent() and
+        std.mem.readInt(u32, actual.Volume.PartitionGUID[0..4], .little) == constants.SELECTED_PARTITION_GUID_LOW and
+        fixture.device.Reads[0].LBA == constants.HEADER_LBA and fixture.device.Reads[1].LBA == constants.TABLE_LBA and
+        fixture.device.Reads[2].LBA == constants.TABLE_LBA + 1 and
+        fixture.device.Reads[0].Address % constants.IO_ALIGNMENT == 0 and
+        fixture.device.Reads[0].Address == fixture.device.Reads[1].Address and fixture.device.Reads[1].Address == fixture.device.Reads[2].Address;
+    verify.require(exact and released(1, 1, 3), labels.GPT_SHARED);
+    var replacement = fixture.media;
+    replacement.MediaId += 1;
+    fixture.changeMediaAfterRead(constants.TABLE_LBA + 1, replacement);
+    verify.require(rejects(error.MediaChanged, 2, 2, 6), labels.GPT_SHARED_MEDIA);
+}
+
+fn readRaw(_: *anyopaque, lba: u64, output: []u8) !void {
+    const offset: usize = @intCast(lba * constants.BLOCK_BYTES);
+    @memcpy(output, fixture.device.Disk[offset..][0..output.len]);
 }
 
 fn expandedTable(block_size: u32, count: u32, comptime label: []const u8) !void {
     fixture.reset();
     fixture.encodeExpandedGPT(block_size, count);
-    var parsed: Parser = .{ .BootServices = &fixture.services };
-    try parsed.initialize(&fixture.protocol);
-    const last = parsed.findPartitionByIndex(count - 1);
-    const valid = parsed.EntriesCount == count and parsed.Media.BlockSize == block_size and
-        last != null and last.?.isType(constants.TYPE_B) and
-        parsed.findPartitionByType(constants.TYPE_B) == last and parsed.countValidPartitions() == 1 and
-        parsed.findPartitionByIndex(count) == null and fixture.device.ReadCalls == 2 and fixture.live() == 1;
-    if (!parsed.deinitialize()) verify.failure(error.ReleaseFailed);
-    verify.require(valid and fixture.clean(), label);
-    fixture.reset();
-    fixture.encodeExpandedGPT(block_size, count);
-    fixture.device.FailAllocation = 2;
-    verify.require(rejects(ParseError.AllocationFailed, 2, 1, 1), labels.GPT_EXPANDED_PRESSURE);
-    fixture.reset();
-    fixture.encodeExpandedGPT(block_size, count);
-    fixture.device.FailLBA = constants.TABLE_LBA;
-    verify.require(rejects(ParseError.ReadFailed, 2, 2, 2), labels.GPT_EXPANDED_READ);
+    var scratch: AlignedBuffer = .{};
+    const actual = (try probe.read(&fixture.services, &scratch, &fixture.protocol)) orelse return error.InvalidFixture;
+    const sectors = (count * constants.ENTRY_BYTES - 1) / block_size + 1;
+    verify.require(actual.Volume.BlockBytes == block_size and actual.Volume.FirstLBA == constants.TABLE_LBA + sectors and
+        actual.Volume.LastLBA == fixture.media.LastBlock - 1 - sectors and
+        fixture.device.Reads[sectors].LBA == constants.TABLE_LBA + sectors - 1 and released(1, 1, sectors + 1), label);
 }
 
 fn checksums() void {
     fixture.reset();
     fixture.encodeGPT();
     fixture.headerBytes()[56] ^= 1;
-    const header_rejected = rejects(ParseError.InvalidHeaderCRC, 1, 1, 1);
+    const header = rejects(error.HeaderChecksum, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
     fixture.tableBytes()[0] ^= 1;
-    verify.require(header_rejected and rejects(ParseError.InvalidEntriesCRC, 2, 2, 2), labels.GPT_CRC);
+    verify.require(header and rejects(error.TableChecksum, 1, 1, 3), labels.GPT_CRC);
 }
 
 fn headerBounds() void {
     fixture.reset();
     fixture.encodeGPT();
     fixture.headerBytes()[0] = 0;
-    const signature = rejects(ParseError.InvalidSignature, 1, 1, 1);
+    const signature = rejects(error.InvalidHeader, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
     fixture.writeU32(fixture.headerBytes(), 8, 0);
     fixture.sealHeader();
-    const revision = rejects(ParseError.InvalidRevision, 1, 1, 1);
+    const revision = rejects(error.InvalidHeader, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
     fixture.writeU32(fixture.headerBytes(), 12, constants.HEADER_BYTES - 1);
-    const short = rejects(ParseError.InvalidHeaderSize, 1, 1, 1);
+    const short = rejects(error.InvalidHeader, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
     fixture.writeU32(fixture.headerBytes(), 12, constants.BLOCK_BYTES + 1);
-    verify.require(signature and revision and short and rejects(ParseError.InvalidHeaderSize, 1, 1, 1), labels.GPT_HEADER);
+    const large = rejects(error.InvalidHeader, 1, 1, 1);
+    fixture.reset();
+    fixture.encodeGPT();
+    fixture.writeU64(fixture.headerBytes(), 32, fixture.media.LastBlock - 1);
+    fixture.sealHeader();
+    verify.require(signature and revision and short and large and rejects(error.InvalidHeader, 1, 1, 1), labels.GPT_HEADER);
 }
 
 fn entryBounds() void {
@@ -105,65 +112,65 @@ fn entryBounds() void {
     fixture.encodeGPT();
     fixture.writeU32(fixture.headerBytes(), 80, 0);
     fixture.sealHeader();
-    const empty = rejects(ParseError.NoPartitions, 1, 1, 1);
+    const empty = rejects(error.InvalidTable, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
     fixture.writeU32(fixture.headerBytes(), 80, constants.LARGE_ENTRY_COUNT);
     fixture.sealHeader();
-    const excessive = rejects(ParseError.InvalidLayout, 1, 1, 1);
+    const excessive = rejects(error.InvalidTable, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
     fixture.writeU32(fixture.headerBytes(), 84, 120);
     fixture.sealHeader();
-    const undersized = rejects(ParseError.InvalidLayout, 1, 1, 1);
+    const undersized = rejects(error.InvalidTable, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
     fixture.writeU64(fixture.headerBytes(), 72, constants.FIRST_USABLE_LBA);
     fixture.sealHeader();
-    verify.require(empty and excessive and undersized and rejects(ParseError.InvalidLayout, 1, 1, 1), labels.GPT_LAYOUT);
+    const overlap = rejects(error.InvalidTable, 1, 1, 1);
+    fixture.reset();
+    fixture.encodeGPT();
+    const entries = fixture.tableBytes();
+    @memcpy(entries[0..constants.ENTRY_BYTES], entries[2 * constants.ENTRY_BYTES ..][0..constants.ENTRY_BYTES]);
+    sealEntries();
+    verify.require(empty and excessive and undersized and overlap and rejects(error.AmbiguousPartition, 1, 1, 3), labels.GPT_LAYOUT);
 }
 
 fn readFailures() void {
     fixture.reset();
     fixture.encodeGPT();
     fixture.device.FailLBA = constants.HEADER_LBA;
-    const header = rejects(ParseError.ReadFailed, 1, 1, 1);
+    const header = rejects(error.ReadFailed, 1, 1, 1);
     fixture.reset();
     fixture.encodeGPT();
-    fixture.device.FailLBA = constants.TABLE_LBA;
-    verify.require(header and rejects(ParseError.ReadFailed, 2, 2, 2), labels.GPT_READ_FAILURE);
+    fixture.device.FailLBA = constants.TABLE_LBA + 1;
+    verify.require(header and rejects(error.ReadFailed, 1, 1, 3), labels.GPT_READ_FAILURE);
 }
 
-fn mediaChanges() void {
+fn allocationAndMedia() void {
+    fixture.reset();
+    fixture.encodeGPT();
+    fixture.device.FailAllocation = 1;
+    verify.require(rejects(error.AllocationFailed, 1, 0, 0), labels.GPT_POOL_FAILURE);
     fixture.reset();
     fixture.encodeGPT();
     var replacement = fixture.media;
     replacement.MediaId += 1;
     fixture.changeMediaAfterRead(constants.HEADER_LBA, replacement);
-    const replaced = rejects(ParseError.ReadFailed, 1, 1, 1);
-
-    fixture.reset();
-    fixture.encodeGPT();
-    replacement = fixture.media;
-    replacement.IOAlign = 1;
-    fixture.changeMediaAfterRead(constants.TABLE_LBA, replacement);
-    verify.require(replaced and rejects(ParseError.ReadFailed, 2, 2, 2), labels.GPT_MEDIA);
+    verify.require(rejects(error.MediaChanged, 1, 1, 1), labels.GPT_MEDIA);
 }
 
-fn allocationFailures() void {
-    fixture.reset();
-    fixture.encodeGPT();
-    fixture.device.FailAllocation = 1;
-    const header = rejects(ParseError.AllocationFailed, 1, 0, 0);
-    fixture.reset();
-    fixture.encodeGPT();
-    fixture.device.FailAllocation = 2;
-    verify.require(header and rejects(ParseError.AllocationFailed, 2, 1, 1), labels.GPT_POOL_FAILURE);
+fn sealEntries() void {
+    fixture.writeU32(fixture.headerBytes(), 88, std.hash.Crc32.hash(fixture.tableBytes()[0..constants.TABLE_BYTES]));
+    fixture.sealHeader();
 }
 
-fn rejects(expected: ParseError, allocations: usize, frees: usize, reads: usize) bool {
-    var parsed: Parser = .{ .BootServices = &fixture.services };
-    const refused = if (parsed.initialize(&fixture.protocol)) |_| false else |failure| failure == expected;
-    return parsed.deinitialize() and refused and fixture.device.AllocateCalls == allocations and
-        fixture.device.FreeCalls == frees and fixture.device.ReadCalls == reads and fixture.clean();
+fn rejects(expected: ProbeError, allocations: usize, frees: usize, reads: usize) bool {
+    var scratch: AlignedBuffer = .{};
+    const refused = if (probe.read(&fixture.services, &scratch, &fixture.protocol)) |_| false else |failure| failure == expected;
+    return scratch.Pool.isEmpty() and refused and released(allocations, frees, reads);
+}
+
+fn released(allocations: usize, frees: usize, reads: usize) bool {
+    return fixture.device.AllocateCalls == allocations and fixture.device.FreeCalls == frees and fixture.device.ReadCalls == reads and fixture.clean();
 }

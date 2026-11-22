@@ -1,16 +1,15 @@
 //! Hikari Disk Acquisition Regression Labels
 
 pub const GPT_SIGNATURE = "EFI PART";
-pub const GPT_VALID = "Hikari GPT honors entry stride CRC length alignment and bounded partition lookup";
+pub const GPT_SHARED = "EFI and raw GPT sources agree on a split AFS entry using one aligned scratch block";
+pub const GPT_SHARED_MEDIA = "EFI GPT distinguishes replacement during a split table read and releases scratch";
 pub const GPT_COUNT = "Hikari GPT reads and finds the final partition beyond the retired entry count ceiling";
 pub const GPT_BLOCK = "Hikari GPT reads dynamically backed headers and tables on larger media blocks";
-pub const GPT_EXPANDED_PRESSURE = "Hikari expanded GPT table allocation refusal releases its header without reading table bytes";
-pub const GPT_EXPANDED_READ = "Hikari expanded GPT table read failure releases both aligned buffers";
 pub const GPT_CRC = "Hikari GPT rejects independently corrupted header and entry bytes and releases buffers";
 pub const GPT_HEADER = "Hikari GPT rejects invalid signatures revisions and header sizes";
 pub const GPT_LAYOUT = "Hikari GPT rejects empty undersized and out-of-domain entry tables before reading them";
 pub const GPT_READ_FAILURE = "Hikari GPT reports header and entry read failures without retained allocations";
-pub const GPT_POOL_FAILURE = "Hikari GPT reports header and entry allocation failures and releases earlier ownership";
+pub const GPT_POOL_FAILURE = "Hikari refuses a GPT probe if one aligned scratch block cannot be reserved";
 pub const GPT_MEDIA = "Hikari GPT rejects a media change during either read without retaining mixed disk data";
 pub const FAT_SECTOR_MISMATCH = "dormant FAT reader rejects a BPB sector size different from its media backing";
 pub const FAT_INITIALIZATION_RELEASE = "dormant FAT reader initialization failure returns every reserved buffer";
@@ -35,7 +34,8 @@ pub const READER_READ = "Hikari AFS index-header read failure releases temporary
 pub const READER_HEADER = "Hikari AFS malformed volume and B-tree headers retain no initialization buffers";
 pub const READER_MEDIA = "Hikari AFS rejects a replacement medium after GPT discovery without reading it";
 pub const DISCOVERY_REPLY = "a successful handle lookup without a usable list blocks abort completion without firmware frees";
-pub const DISCOVERY_STOPS = "GPT scratch refusal stops before the next disk and retains the handle list and scratch for abort";
+pub const DISCOVERY_STOPS = "GPT cleanup refusal stops discovery and leaves only the outstanding resources for abort";
+pub const DISCOVERY_AMBIGUOUS = "GPT discovery refuses multiple candidates when firmware identifies no exact boot disk";
 pub const READER_GROW_REFUSAL = "AFS retains its volume sector and does not allocate replacement scratch if release refuses";
 pub const READER_SHARED_CELL = "wider AFS cells reuse aligned scratch across nonzero node offsets without overwriting a rejected node copy";
 pub const BTREE_MEDIA = "Hikari AFS refuses a catalog read on a replacement medium";
