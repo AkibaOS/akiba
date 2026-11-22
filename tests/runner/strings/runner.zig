@@ -87,6 +87,8 @@ pub const MENU_READY = "  Diagnostic menu ready. Enter boots Akiba, S shuts down
 pub const MENU_ACTION = "  Diagnostic menu action: {s}\n";
 pub const UNATTENDED = "--unattended";
 pub const AHCI = "--ahci";
+pub const IMAGE_OPTION = "--image";
+pub const OPTION_PREFIX = "--";
 pub const VGA = "VGA";
 pub const BOOT_DEVICE = "virtio-blk-pci,drive=" ++ DISK ++ ",bootindex=1,id=stage-drive";
 pub const AHCI_CONTROLLER_ID = "relocated-sata";

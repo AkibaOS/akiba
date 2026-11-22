@@ -33,7 +33,7 @@ pub fn diagnose(pulse: u64) !void {
 }
 
 fn printSnapshot(ordinal: u64, state: Snapshot) void {
-    print.log(labels.SNAPSHOT, .{ ordinal, @intFromEnum(state.Phase), state.Count, state.ID, state.Stage, state.Starts, state.Failures, state.StartedAt, state.StoppedAt });
+    print.log(labels.SNAPSHOT, .{ ordinal, @intFromEnum(state.Phase), state.Count, state.ID, state.Stage, state.Starts, state.Failures, state.StartedAt, state.StoppedAt, @tagName(state.Refusal) });
 }
 
 pub fn prove(pulse: u64) !bool {

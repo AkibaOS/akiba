@@ -16,11 +16,19 @@ fn launch() !void {
     var arguments = try std.process.argsWithAllocator(std.heap.page_allocator);
     defer arguments.deinit();
     _ = arguments.next();
-    if (arguments.next()) |argument| {
-        if (arguments.next() != null) return error.InvalidRunnerArguments;
-        if (std.mem.eql(u8, argument, strings.UNATTENDED)) return execute.run(true, false);
-        if (std.mem.eql(u8, argument, strings.AHCI)) return execute.run(false, true);
-        return error.InvalidRunnerArguments;
+    var unattended = false;
+    var ahci = false;
+    var image: ?[]const u8 = null;
+    while (arguments.next()) |argument| {
+        if (std.mem.eql(u8, argument, strings.UNATTENDED) and !unattended) {
+            unattended = true;
+        } else if (std.mem.eql(u8, argument, strings.AHCI) and !ahci) {
+            ahci = true;
+        } else if (std.mem.eql(u8, argument, strings.IMAGE_OPTION) and image == null) {
+            const path = arguments.next() orelse return error.InvalidRunnerArguments;
+            if (path.len == 0 or std.mem.startsWith(u8, path, strings.OPTION_PREFIX)) return error.InvalidRunnerArguments;
+            image = path;
+        } else return error.InvalidRunnerArguments;
     }
-    return execute.run(false, false);
+    return execute.run(unattended, ahci, image);
 }

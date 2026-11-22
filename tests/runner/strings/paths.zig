@@ -38,7 +38,7 @@ pub const FIRMWARE_PAIRS = [_][2][]const u8{
     .{ "OVMF_CODE.4m.fd", "OVMF_VARS.4m.fd" },
 };
 pub const MISSING_QEMU = "QEMU executable not found; set QEMU or add qemu-system-x86_64 to PATH.";
-pub const MISSING_IMAGE = "Cached guest check image missing; invoke make test-guest.";
+pub const MISSING_IMAGE = "Guest check image not found. Build it with zig build test-guest-runner or pass an existing image with --image.";
 pub const UNPAIRED_FIRMWARE = "Set both AKIBA_UEFI_CODE and AKIBA_UEFI_VARS, or neither.";
 pub const INVALID_FIRMWARE = "UEFI override is not a readable regular file: {s}.";
 pub const MISSING_FIRMWARE = "Matching UEFI code/variables files not found; set AKIBA_UEFI_CODE and AKIBA_UEFI_VARS.";

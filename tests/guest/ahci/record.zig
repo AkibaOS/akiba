@@ -17,7 +17,7 @@ pub fn prove(pulse: *const Kata, weaver: *const Kata, ahci: *const Kata, afs: *c
         try exact(ahci, pulse.ID, identity.AHCI, 0) and try exact(afs, pulse.ID, identity.AFS, sizes.AFS_PARAMETERS), labels.SEALED);
 }
 
-fn exact(owner: *const Kata, launcher: u64, comptime name: []const u8, parameters: u64) !bool {
+pub fn exact(owner: *const Kata, launcher: u64, comptime name: []const u8, parameters: u64) !bool {
     const target = thread.state.firstFor(owner) orelse return false;
     const address = target.User.Argument;
     const root = owner.AddressSpace orelse return false;

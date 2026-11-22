@@ -8,16 +8,16 @@ const limits = @import("tests").runner.constants.limits;
 const options = @import("runneroptions");
 const strings = @import("tests").runner.strings.paths;
 
-pub fn prepare(allocator: std.mem.Allocator) !host.Paths {
+pub fn prepare(allocator: std.mem.Allocator, image_path: ?[]const u8) !host.Paths {
     const repo = try std.fs.cwd().realpathAlloc(allocator, strings.CURRENT_DIRECTORY);
     defer allocator.free(repo);
     try safePath(repo);
+    const image = try checkImage(allocator, image_path orelse options.GUEST_IMAGE);
+    errdefer allocator.free(image);
     const qemu = try findQemu(allocator);
     errdefer allocator.free(qemu);
     const qemu_image = try findQemuImage(allocator, qemu);
     errdefer allocator.free(qemu_image);
-    const image = try checkImage(allocator, options.GUEST_IMAGE);
-    errdefer allocator.free(image);
     const firmware = try findFirmware(allocator, qemu);
     errdefer for (firmware) |path| allocator.free(path);
     const run = try createRun(allocator, repo);

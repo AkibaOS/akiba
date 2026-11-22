@@ -33,7 +33,7 @@ const BootSelection = @import("tests").phase.types.boot.frame.Selection;
 const Scenario = @import("tests").phase.types.scenario.Scenario;
 const PAGE = std.heap.page_allocator;
 
-pub fn run(unattended: bool, ahci: bool) !void {
+pub fn run(unattended: bool, ahci: bool, image_path: ?[]const u8) !void {
     terminal.begin();
     process.installCancellation() catch |failure| {
         terminal.fail(null, .Prepare, failure, null);
@@ -43,7 +43,7 @@ pub fn run(unattended: bool, ahci: bool) !void {
     var arena = std.heap.ArenaAllocator.init(PAGE);
     defer arena.deinit();
     const allocator = arena.allocator();
-    var inputs = paths.prepare(allocator) catch |failure| {
+    var inputs = paths.prepare(allocator, image_path) catch |failure| {
         terminal.fail(null, .Prepare, failure, null);
         return failure;
     };

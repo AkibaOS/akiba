@@ -8,28 +8,30 @@ const events = @import("tests").fixtures.constants.service;
 const harness = @import("tests").guest.postman.harness;
 const identities = @import("tests").fixtures.strings.weaver;
 const inputs = @import("tests").fixtures.constants.weaver;
+const instances = @import("mirai").device.instance.registry;
 const kata = @import("mirai").kata;
 const letters = @import("shared").launch.constants.service.postman;
 const locations = @import("tests").guest.constants.postman.transport;
 const outcomes = @import("tests").guest.constants.completion.outcomes;
+const ports = @import("mirai").drivers.constants.keyboard.ports;
 const request = @import("shared").launch.service.request;
+const services = @import("tests").fixtures.strings.service;
+const verify = @import("tests").guest.support.verify;
 
 const Call = @import("shared").persona.types.call.Call;
 
-fn rejected(server: u64, missing: bool) !bool {
+fn rejected(server: u64, kind: u64, payload: []const u8, expected: u64) !bool {
     var client = try harness.create();
     defer harness.dispose(client.ID);
-    var message: [locations.OUTPUT_BYTES]u8 = undefined;
-    const payload = if (missing) request.encode(&message, identities.MISSING_INSTALLED, &.{}) orelse return false else message[0..0];
     try harness.input(&client, payload);
-    try harness.descriptorFor(&client, server, letters.LAUNCH, payload.len, 0);
+    try harness.descriptorFor(&client, server, kind, payload.len, 0);
     try harness.install(&client, &.{harness.call(&client)});
     const before = population();
     try harness.start(&client);
     try harness.waitTimedStep(&client, 1, events.TIMEOUT_TICKS);
     const header = try harness.header(&client);
     const accepted = try harness.resultIs(&client, 1, .Success, 0) and header.Sender == server and
-        header.Type == (if (missing) letters.MISSING else letters.REFUSED) and header.Length == 0 and
+        header.Type == expected and header.Length == 0 and
         header.ReplyTicket == 0 and population() == before;
     try harness.advance(&client, 1);
     return accepted;
@@ -42,8 +44,22 @@ fn population() usize {
     return count;
 }
 
+fn refusals(server: u64) !bool {
+    if (!try rejected(server, letters.LAUNCH, &.{}, letters.REFUSED)) return false;
+    var buffer: [locations.OUTPUT_BYTES]u8 = undefined;
+    const missing = request.encode(&buffer, identities.MISSING_INSTALLED, &.{}) orelse return false;
+    if (!try rejected(server, letters.LAUNCH, missing, letters.MISSING)) return false;
+    const service = request.encode(&buffer, services.IDENTITY, &.{}) orelse return false;
+    if (!try rejected(server, letters.LAUNCH, service, letters.REFUSED)) return false;
+    const gui = request.encode(&buffer, identities.GUI_IDENTITY, &.{}) orelse return false;
+    if (!try rejected(server, letters.LAUNCH, gui, letters.REFUSED)) return false;
+    const device = instances.find(.Keyboard, ports.IRQ) orelse return false;
+    const driver = request.encodeAttached(&buffer, device, identities.KEYBOARD_IDENTITY, &.{}) orelse return false;
+    return rejected(server, letters.DRIVER, driver, letters.REFUSED);
+}
+
 pub fn prove(server: u64) !bool {
-    if (!try rejected(server, false) or !try rejected(server, true)) return false;
+    verify.require(try refusals(server), identities.REFUSALS);
     var client = try harness.create();
     defer harness.dispose(client.ID);
     var message: [locations.OUTPUT_BYTES]u8 = undefined;
