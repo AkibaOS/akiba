@@ -11,6 +11,7 @@ pub const FONTPREVIEW_DESCRIPTION = "Build the host font preview tool";
 pub const FAST_CHECKS_DESCRIPTION = "Run fast host checks";
 pub const GUEST_CHECKS_DESCRIPTION = "Build the separate guest check kernel";
 pub const STAGE_ASSEMBLY = "Assemble the exact image staging tree";
+pub const STAGE_RESOURCE = "Cannot stage declared resource {s}: {s}";
 pub const STAGE_EXECUTION = "Unable to start the staging tool: {s}";
 pub const STAGE_INPUT = "Unable to write the staging recipe: {s}";
 pub const STAGE_EXIT = "Staging tool did not finish successfully: {any}";

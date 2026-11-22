@@ -7,16 +7,14 @@ const links = @import("../../staging/tree/links.zig");
 const locations = @import("../../../shared/location/strings/installed/paths.zig");
 const messages = @import("../strings/executable/messages.zig");
 const paths = @import("../strings/paths.zig");
-const scan = @import("../../staging/tree/scan.zig");
 const steps = @import("../strings/steps/descriptions.zig");
 
 const Assembly = @import("../types/stage/assembly.zig").Assembly;
-const Collection = @import("../types/resource.zig").Collection;
 const Output = @import("../types/executable/artifacts.zig").Output;
 const Resource = @import("../types/resource.zig").Resource;
 
 pub fn create(builder: *std.Build, host: *std.Build.Step.Compile, outputs: []const Output, skip: ?[]const u8, reserve_user: bool) std.Build.LazyPath {
-    var resources = collect(builder, skip) catch @panic(messages.INVALID_RESOURCE);
+    var resources = collect(builder, skip);
     if (reserve_user) resources.append(builder.allocator, .{ .Path = locations.BINARIES, .File = null }) catch @panic(messages.OUT_OF_MEMORY);
     for (outputs) |entry| resources.append(builder.allocator, .{ .Path = entry.Path, .File = entry.File }) catch @panic(messages.OUT_OF_MEMORY);
     const assembly = builder.allocator.create(Assembly) catch @panic(messages.OUT_OF_MEMORY);
@@ -36,23 +34,25 @@ pub fn add(builder: *std.Build, entries: *std.ArrayList(Output), path: []const u
     entries.append(builder.allocator, .{ .Path = path, .File = file }) catch @panic(messages.OUT_OF_MEMORY);
 }
 
-fn collect(builder: *std.Build, skip: ?[]const u8) !std.ArrayList(Resource) {
-    var collection: Collection = .{ .Builder = builder, .Skip = skip };
-    try scan.visit(builder.allocator, builder.pathFromRoot(paths.RESOURCES_ROOT), links.ordinary, &collection, resource);
-    std.mem.sort(Resource, collection.Entries.items, {}, earlier);
-    return collection.Entries;
+fn collect(builder: *std.Build, skip: ?[]const u8) std.ArrayList(Resource) {
+    var resources: std.ArrayList(Resource) = .empty;
+    for (paths.STAGED_RESOURCES) |name| {
+        if (skip) |path| if (std.mem.eql(u8, path, name)) continue;
+        resources.append(builder.allocator, .{
+            .Path = name,
+            .File = builder.path(builder.pathJoin(&.{ paths.RESOURCES_ROOT, name })),
+        }) catch @panic(messages.OUT_OF_MEMORY);
+    }
+    return resources;
 }
 
-fn resource(collection: *Collection, _: std.fs.Dir, entry: std.fs.Dir.Entry, path: []const u8) !void {
-    if (collection.Skip) |skip| if (std.mem.eql(u8, skip, path)) return;
-    const builder = collection.Builder;
-    const name = try builder.allocator.dupe(u8, path);
-    const file: ?std.Build.LazyPath = switch (entry.kind) {
-        .directory => null,
-        .file => builder.path(builder.pathJoin(&.{ paths.RESOURCES_ROOT, name })),
-        else => return error.InvalidResource,
-    };
-    try collection.Entries.append(builder.allocator, .{ .Path = name, .File = file });
+fn checkResource(builder: *std.Build, name: []const u8, input: []const u8) !void {
+    var path: []const u8 = builder.pathJoin(&.{ paths.RESOURCES_ROOT, name });
+    while (true) {
+        try links.ordinary(builder.pathFromRoot(path));
+        path = std.fs.path.dirname(path) orelse break;
+    }
+    if ((try std.fs.cwd().statFile(input)).kind != .file) return error.InvalidResource;
 }
 
 fn make(step: *std.Build.Step, options: std.Build.Step.MakeOptions) !void {
@@ -69,6 +69,8 @@ fn make(step: *std.Build.Step, options: std.Build.Step.MakeOptions) !void {
         try plan.append(options.gpa, 0);
         if (entry.File) |file| {
             const input = file.getPath2(builder, step);
+            if (file == .src_path) checkResource(builder, entry.Path, input) catch |failure|
+                return step.fail(steps.STAGE_RESOURCE, .{ input, @errorName(failure) });
             _ = try cache.addFile(input, null);
             try plan.appendSlice(options.gpa, input);
         }
@@ -103,8 +105,4 @@ fn execute(step: *std.Build.Step, options: std.Build.Step.MakeOptions, tool: []c
     const result = try process.wait();
     reaped = true;
     if (result != .Exited or result.Exited != 0) return step.fail(steps.STAGE_EXIT, .{result});
-}
-
-fn earlier(_: void, left: Resource, right: Resource) bool {
-    return std.mem.lessThan(u8, left.Path, right.Path);
 }
