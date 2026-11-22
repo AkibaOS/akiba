@@ -10,6 +10,7 @@ const modules = @import("../modules/modules.zig");
 const native = @import("../executable/native.zig");
 const paths = @import("../strings/paths.zig");
 const preview = @import("../preview/preview.zig");
+const staging = @import("../stage/stage.zig");
 const steps = @import("../steps/steps.zig");
 const tests = @import("../tests/tests.zig");
 const tool = @import("../executable/tool.zig");
@@ -28,6 +29,8 @@ pub fn build(builder: *std.Build) void {
     });
     _ = preview.compile.add(builder, module_set);
     steps.aggregate.add(builder, bootloader.compile.install(builder, bootloader_artifact), kernel.compile.install(builder, kernel_artifact), disk.compile.install(builder, disk_artifact), catalog.install(builder, &binaries));
-    builder.default_step.dependOn(steps.manifest.install(builder, outputs));
-    tests.compile.add(builder, module_set, bootloader_artifact, disk_artifact, outputs, &binaries);
+    const stage_tool = staging.tool.artifact(builder, module_set);
+    const publish = staging.publish.stock(builder, stage_tool, disk_artifact, outputs);
+    staging.launch.add(builder, stage_tool, publish);
+    tests.compile.add(builder, module_set, bootloader_artifact, disk_artifact, stage_tool, outputs, &binaries);
 }

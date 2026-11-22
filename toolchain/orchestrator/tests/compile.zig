@@ -12,10 +12,12 @@ const installed = @import("../../../tests/fixtures/strings/weaver.zig");
 const kernel = @import("../kernel/kernel.zig");
 const menu = @import("menu.zig");
 const names = @import("../strings/names.zig");
+const packing = @import("../strings/packing.zig");
 const paths = @import("../strings/paths.zig");
 const policy_fixture = @import("../../../tests/fixtures/strings/policy.zig");
 const progress = @import("pack.zig");
 const services = @import("../../../tests/fixtures/strings/service.zig");
+const staging = @import("../stage/stage.zig");
 const steps = @import("../strings/steps/descriptions.zig");
 const storage = @import("storage.zig");
 const suites = @import("../strings/suites.zig");
@@ -24,7 +26,7 @@ const types = @import("../types/types.zig");
 const Collection = @import("../types/executable/artifacts.zig").Collection;
 const Output = @import("../types/executable/artifacts.zig").Output;
 
-pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, bootloader: *std.Build.Step.Compile, packer: *std.Build.Step.Compile, outputs: []const Output, binaries: *const Collection) void {
+pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, bootloader: *std.Build.Step.Compile, packer: *std.Build.Step.Compile, stager: *std.Build.Step.Compile, outputs: []const Output, binaries: *const Collection) void {
     const checks = builder.createModule(.{ .root_source_file = builder.path(paths.TESTS_ROOT) });
     checks.addImport(names.MODULE_TESTS, checks);
     checks.addImport(names.MODULE_COMMON, modules.Common);
@@ -99,25 +101,26 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
         .Menu = menu.artifact(builder, modules),
         .Ordinary = bootloader,
     });
-    const stage = builder.addWriteFiles();
-    _ = stage.addCopyDirectory(builder.path(paths.RESOURCES_ROOT), paths.DIRECTORY_ROOT, .{ .exclude_extensions = &.{services.WORLD_UNIT} });
-    _ = stage.add(services.WORLD_PATH, services.WORLD);
+    const fixtures = builder.addWriteFiles();
+    var entries: std.ArrayList(Output) = .empty;
+    const addFile = staging.assemble.add;
+    addFile(builder, &entries, services.WORLD_PATH, fixtures.add(services.WORLD_PATH, services.WORLD));
     for (outputs) |output| {
         const file = if (std.mem.eql(u8, output.Path, paths.HIKARI_OUTPUT)) selector.getEmittedBin() else output.File;
-        _ = stage.addCopyFile(file, output.Path);
+        addFile(builder, &entries, output.Path, file);
     }
-    const packed_guest = progress.compact(builder, modules.Shared, guest.getEmittedBin());
-    _ = stage.addCopyFile(packed_guest, paths.GUEST_OUTPUT);
-    _ = stage.addCopyFile(dynamic.Program, diskfixture.PATH);
-    _ = stage.addCopyFile(dynamic.Program, installed.INSTALLED_ELF);
-    _ = stage.addCopyFile(dynamic.Program, services.INSTALLED_SERVICE);
-    _ = stage.addCopyFile(dynamic.Program, bundles.CHECK_BINARY);
-    _ = stage.add(bundles.CHECK_MANIFEST, bundles.DESCRIPTOR);
-    _ = stage.add(policy_fixture.MANIFEST_PATH, policy_fixture.MANIFEST);
-    _ = stage.addCopyFile(binaries.file(.Ahci), policy_fixture.BINARY_PATH);
-    _ = stage.addCopyFile(dynamic.Library, installed.INSTALLED_LIBRARY);
-    storage.add(builder, stage);
-    const image = progress.image(builder, stage, packer, paths.GUEST_IMAGE_NAME);
+    addFile(builder, &entries, paths.GUEST_OUTPUT, progress.compact(builder, modules.Shared, guest.getEmittedBin()));
+    addFile(builder, &entries, diskfixture.PATH, dynamic.Program);
+    addFile(builder, &entries, installed.INSTALLED_ELF, dynamic.Program);
+    addFile(builder, &entries, services.INSTALLED_SERVICE, dynamic.Program);
+    addFile(builder, &entries, bundles.CHECK_BINARY, dynamic.Program);
+    addFile(builder, &entries, bundles.CHECK_MANIFEST, fixtures.add(bundles.CHECK_MANIFEST, bundles.DESCRIPTOR));
+    addFile(builder, &entries, policy_fixture.MANIFEST_PATH, fixtures.add(policy_fixture.MANIFEST_PATH, policy_fixture.MANIFEST));
+    addFile(builder, &entries, policy_fixture.BINARY_PATH, binaries.file(.Ahci));
+    addFile(builder, &entries, installed.INSTALLED_LIBRARY, dynamic.Library);
+    storage.add(builder, fixtures, &entries);
+    const stage = staging.assemble.create(builder, stager, entries.items, services.WORLD_PATH, false);
+    const image = staging.pack.image(builder, stage, packer, paths.GUEST_IMAGE_NAME, packing.GUEST_IMAGE_MB);
     const runner_options = builder.addOptions();
     runner_options.addOptionPath(names.OPTION_GUEST_IMAGE, image);
     const runner_checks = builder.createModule(.{ .root_source_file = builder.path(paths.TESTS_ROOT) });
@@ -135,4 +138,8 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     const install = builder.addInstallArtifact(runner, .{});
     const runner_step = builder.step(names.STEP_GUEST_RUNNER, steps.GUEST_RUNNER_DESCRIPTION);
     runner_step.dependOn(&install.step);
+    const guests = builder.addRunArtifact(runner);
+    guests.stdio = .inherit;
+    if (builder.args) |arguments| guests.addArgs(arguments);
+    builder.step(names.STEP_GUEST, steps.GUEST_DESCRIPTION).dependOn(&guests.step);
 }

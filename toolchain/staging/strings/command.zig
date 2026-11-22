@@ -1,0 +1,14 @@
+//! Stage And Image Publication Names
+
+pub const STAGE = "stage";
+pub const PUBLISH = "publish";
+pub const TREE = "tree";
+pub const STABLE_TREE = "akiba";
+pub const STABLE_IMAGE = "akiba.img";
+pub const PUBLICATION_LOCK = ".publish-lock";
+pub const PREVIOUS = "previous";
+pub const TEMPORARY_FORMAT = ".staging-{x}";
+pub const PRESERVED = "Previous stage retained at {s}\n";
+pub const PUBLISHED = "Disk image published at {s}\n";
+pub const CLEANUP_FAILED = "Cannot remove owned staging scratch {s}: {s}\n";
+pub const ROLLBACK_FAILED = "Cannot restore prior stage automatically; retained at {s}\n";

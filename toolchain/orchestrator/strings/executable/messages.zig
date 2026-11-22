@@ -8,6 +8,4 @@ pub const OUT_OF_MEMORY = "Build artifact declarations ran out of memory";
 pub const COMPILER_DESCRIPTION = "Build the hosted native executable and bundle tool";
 pub const DESCRIPTION = "Build and install the declared native binaries";
 pub const INSTALL = "Install {s}";
-pub const MANIFEST_LINE = "{s}\n";
-pub const INVALID_PATH = "Installed artifacts require canonical relative locations";
-pub const FORBIDDEN_PATH_BYTES = "\\:\x00\r\n";
+pub const INVALID_RESOURCE = "Resources must be ordinary files and directories";

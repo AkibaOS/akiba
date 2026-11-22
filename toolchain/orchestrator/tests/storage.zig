@@ -2,10 +2,13 @@
 
 const std = @import("std");
 
+const assemble = @import("../stage/assemble.zig");
 const inputs = @import("../../../tests/fixtures/constants/storage.zig");
 const strings = @import("../../../tests/fixtures/strings/storage.zig");
 
-pub fn add(builder: *std.Build, stage: *std.Build.Step.WriteFile) void {
+const Output = @import("../types/executable/artifacts.zig").Output;
+
+pub fn add(builder: *std.Build, stage: *std.Build.Step.WriteFile, outputs: *std.ArrayList(Output)) void {
     for (0..inputs.UNIT_COUNT) |index| {
         var identity: [inputs.IDENTITY_BYTES]u8 = @splat(inputs.NAME_BYTE);
         const value = index * inputs.IDENTITY_STRIDE;
@@ -17,6 +20,6 @@ pub fn add(builder: *std.Build, stage: *std.Build.Step.WriteFile) void {
         std.mem.writeInt(u32, payload[0..inputs.PAYLOAD_INDEX_BYTES], @intCast(index), .little);
         @memcpy(payload[inputs.PAYLOAD_INDEX_BYTES..], &inputs.PAYLOAD_SUFFIX);
         const location = builder.fmt(strings.LOCATION_FORMAT, .{&identity});
-        _ = stage.add(location, &payload);
+        assemble.add(builder, outputs, location, stage.add(location, &payload));
     }
 }
