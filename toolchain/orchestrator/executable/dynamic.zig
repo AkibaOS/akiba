@@ -7,11 +7,9 @@ const linker = @import("../strings/linker.zig");
 const names = @import("../strings/names.zig");
 const types = @import("../types/modules/dependencies.zig");
 
-const Definition = @import("../types/executable/definition.zig").Definition;
-
-pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definition, source: *std.Build.Module) std.Build.LazyPath {
+pub fn artifact(builder: *std.Build, modules: types.Modules, name: []const u8, source: *std.Build.Module, libraries: []const std.Build.LazyPath) std.Build.LazyPath {
     const object = builder.addObject(.{
-        .name = definition.Name,
+        .name = name,
         .root_module = binding.module(builder, modules.Sdk, source, true),
         .use_llvm = true,
     });
@@ -21,8 +19,9 @@ pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definit
     const link = builder.addSystemCommand(&.{builder.graph.zig_exe});
     link.addArgs(&linker.NATIVE_PIE);
     link.addArgs(&.{ names.ENTRY_BINARY, linker.OUTPUT });
-    const executable = link.addOutputFileArg(definition.Name);
+    const executable = link.addOutputFileArg(name);
     link.addFileArg(object.getEmittedBin());
     link.addFileArg(modules.BinaryEntry);
+    for (libraries) |library| link.addFileArg(library);
     return executable;
 }

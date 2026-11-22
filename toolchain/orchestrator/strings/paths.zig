@@ -74,5 +74,6 @@ pub const DYNAMIC_FIXTURE_ROOT = "tests/fixtures/elf/dynamic.zig";
 pub const DYNAMIC_FIXTURE_LIBRARY = "tests/fixtures/elf/library.zig";
 pub const DIAGNOSTIC_TRIM_ROOT = "tests/fixtures/elf/trim.zig";
 pub const ORDINARY_FIXTURE_SOURCE = "tests/fixtures/elf/ordinary.zig";
+pub const LINKED_FIXTURE_SOURCE = "tests/fixtures/elf/linked.zig";
 pub const WEAVER_FIXTURE_ROOT = "tests/fixtures/elf/weaver.zig";
 pub const WEAVER_TEST_ROOT = "tests/fast/weaver/run.zig";

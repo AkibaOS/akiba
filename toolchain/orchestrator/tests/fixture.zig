@@ -36,6 +36,13 @@ pub fn ordinary(builder: *std.Build, modules: Modules) *std.Build.Step.Compile {
     return executable;
 }
 
+pub fn linked(builder: *std.Build, modules: Modules, name: []const u8, library: std.Build.LazyPath) std.Build.LazyPath {
+    const program = builder.createModule(.{ .root_source_file = builder.path(paths.LINKED_FIXTURE_SOURCE) });
+    program.addImport(names.MODULE_TESTS, checks(builder));
+    program.addImport(names.MODULE_SDK, modules.Sdk);
+    return entry.dynamic.artifact(builder, modules, name, program, &.{library});
+}
+
 pub fn dynamic(builder: *std.Build) Dynamic {
     const assembly = builder.createModule(.{ .root_source_file = builder.path(paths.ELF_FIXTURE_ASSEMBLY) });
     assembly.addImport(names.MODULE_FIXTURE_ASSEMBLY, assembly);

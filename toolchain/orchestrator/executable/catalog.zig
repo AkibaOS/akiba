@@ -47,7 +47,7 @@ pub fn build(builder: *std.Build, modules: Modules) Collection {
         const index = @intFromEnum(@field(ID, field.name));
         result.Files[index] = switch (definition.Recipe.Profile) {
             .Fixed, .Init => compile.artifact(builder, modules, definition, source).getEmittedBin(),
-            .Dynamic => dynamic.artifact(builder, modules, definition, source),
+            .Dynamic => dynamic.artifact(builder, modules, definition.Name, source, &.{}),
         };
         result.Manifests[index] = manifest.add(builder, manifests, definition);
     }

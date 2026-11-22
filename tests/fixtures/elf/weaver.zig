@@ -93,6 +93,22 @@ fn invoke(context: *anyopaque, ticket: u64, operation: wire.Operation, argument:
     const request: *types.Request = @ptrCast(@alignCast(context));
     if (operation == .Begin) request.Receipt.Begins += 1;
     const result = refused: {
+        if (operation == .Seal and request.Mode == .WritableRecord and argument == inputs.STARTUP_ADDRESS + elf.PAGE_BYTES) {
+            request.Receipt.Alterations += 1;
+            break :refused invocation.call(provision.SERVICE, ticket, @intFromEnum(operation), argument, @intFromEnum(wire.Protection.ReadWrite));
+        }
+        if (operation == .Load and request.Mode == .MissingRecordPage) {
+            const supplied: *const wire.Load = @ptrFromInt(argument);
+            if (supplied.Destination == inputs.STARTUP_ADDRESS and supplied.Length == inputs.RECORD_HEADER_BYTES) {
+                const header: *const [inputs.RECORD_HEADER_BYTES]u8 = @ptrFromInt(supplied.Source);
+                var changed = header.*;
+                std.mem.writeInt(u64, changed[inputs.PARAMETER_LENGTH_OFFSET..][0..@sizeOf(u64)], 2 * elf.PAGE_BYTES, .little);
+                var invalid = supplied.*;
+                invalid.Source = @intFromPtr(&changed);
+                request.Receipt.Alterations += 1;
+                break :refused invocation.call(provision.SERVICE, ticket, @intFromEnum(operation), @intFromPtr(&invalid), @intFromEnum(protection));
+            }
+        }
         if (operation == .AttachVerified) {
             if (request.Mode == .Mismatch) {
                 const supplied: *const wire.AttachVerified = @ptrFromInt(argument);

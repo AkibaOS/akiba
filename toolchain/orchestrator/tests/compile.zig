@@ -112,6 +112,8 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     }
     addFile(builder, &entries, paths.GUEST_OUTPUT, progress.compact(builder, modules.Shared, guest.getEmittedBin()));
     addFile(builder, &entries, diskfixture.PATH, dynamic.Program);
+    addFile(builder, &entries, installed.ORDINARY_BINARY, fixture.linked(builder, modules, installed.ORDINARY_IDENTITY, dynamic.Library));
+    addFile(builder, &entries, installed.ORDINARY_MANIFEST, fixtures.add(installed.ORDINARY_MANIFEST, installed.MANIFEST));
     addFile(builder, &entries, installed.INSTALLED_BINARY, dynamic.Program);
     addFile(builder, &entries, installed.INSTALLED_MANIFEST, fixtures.add(installed.INSTALLED_MANIFEST, installed.MANIFEST));
     addFile(builder, &entries, installed.GUI_BINARY, dynamic.Program);

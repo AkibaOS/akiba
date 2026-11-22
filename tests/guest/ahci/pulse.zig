@@ -21,6 +21,7 @@ const kata = @import("mirai").kata;
 const keyboard = @import("tests").guest.ahci.keyboard;
 const launch = @import("mirai").bootstrap.pulse.launch;
 const locators = @import("mirai").device.constants.instance.limits;
+const ordinary = @import("tests").guest.ahci.ordinary;
 const policy = @import("tests").guest.ahci.policy;
 const ports = @import("mirai").drivers.constants.keyboard.ports;
 const postman = @import("mirai").postman;
@@ -115,6 +116,7 @@ fn exercise(context: *const Context) !bool {
     if (!exchanged) return false;
     const launched = installed.prove(context.WeaverID) catch |failure| return if (failure == error.DriveLimit) WitnessError.InstalledLaunchDeadline else failure;
     if (!launched) return false;
+    try ordinary.prove(context.WeaverID);
     try inventory.prove(context.PulseID);
     try storage.prove(context.PulseID, context.DiskID);
     if (!authority.readyFor(context.PulseID, context.DiskID) or !afs.readyFor(context.PulseID, context.AfsID)) return false;
