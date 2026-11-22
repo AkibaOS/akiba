@@ -1,7 +1,7 @@
 //! Start The First Kata From The Exact Core Pulse Unit
 
-const afs = @import("mirai").bootstrap.driver.afs;
-const driver = @import("mirai").bootstrap.driver.handoff;
+const afs = @import("mirai").bootstrap.storage.afs;
+const ahci = @import("mirai").bootstrap.storage.ahci;
 const embedded = @import("shared").pulse.boot.image;
 const guard = @import("asm").interrupts.guard;
 const handoff = @import("mirai").bootstrap.storage.handoff;
@@ -27,7 +27,7 @@ pub fn start(volume: Volume) !Prepared {
     const file = try storage.unit(volume, .{ .Parents = &install.CORE_PARTS, .Unit = install.PULSE_UNIT }, allocator);
     defer allocator.free(file.Bytes);
     const payload = try embedded.weaver(file.Bytes);
-    const ahci = try embedded.ahci(file.Bytes);
+    const disk_driver = try embedded.ahci(file.Bytes);
     const filesystem = try embedded.afs(file.Bytes);
     const prepared = try image.prepare.prepare(kernel, file.Bytes, .{
         .StackBase = stack.BASE,
@@ -38,8 +38,8 @@ pub fn start(volume: Volume) !Prepared {
     if (!kata.lifecycle.designatePulse(prepared.Owner)) return PulseError.DesignationRefused;
     if (!handoff.arm(prepared.Owner, file.Location, volume)) return PulseError.BootDiskHandoffRefused;
     errdefer handoff.disarm(prepared.Owner);
-    try driver.arm(prepared.Owner, ahci);
-    errdefer driver.disarm(prepared.Owner);
+    try ahci.arm(prepared.Owner, disk_driver);
+    errdefer ahci.disarm(prepared.Owner);
     try afs.arm(prepared.Owner, filesystem);
     errdefer afs.disarm(prepared.Owner);
     try weaver.arm(prepared.Owner, payload);

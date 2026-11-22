@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const abi = @import("shared").persona.types.call;
+const abi = @import("sdk").postman.types.call;
 const bootstrap = @import("mirai").bootstrap;
 const completion = @import("tests").guest.completion.support;
 const copy = @import("mirai").user.copy.transfer;

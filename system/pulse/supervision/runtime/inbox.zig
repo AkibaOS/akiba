@@ -5,15 +5,15 @@ const std = @import("std");
 const drive = @import("pulse").supervision.runtime.drive;
 const invoke = @import("shared").invocation.call.native;
 const legacy = @import("shared").pulse.constants.status;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const policy = @import("pulse").supervision.plan.model;
 const protocol = @import("shared").pulse.constants.supervision.protocol;
 const pulse = @import("pulse").supervision.inbox;
 
 const Context = @import("pulse").supervision.types.runtime.context.Context;
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 const Snapshot = @import("shared").pulse.types.supervision.report.Snapshot;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn listen(context: *Context) noreturn {
     var payload: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;

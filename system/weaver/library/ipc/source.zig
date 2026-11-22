@@ -6,10 +6,10 @@ const afs = @import("shared").afs;
 const invoke = @import("shared").invocation.call.native;
 const letters = afs.constants.service.postman;
 
-const Call = @import("shared").persona.types.call.Call;
+const Call = @import("sdk").postman.types.call.Call;
 const Client = @import("shared").afs.types.service.client.Client;
 const ReadError = @import("weaver").library.errors.library.ReadError;
-const Result = @import("shared").persona.types.result.Result;
+const Result = @import("sdk").invocation.types.protocol.Result;
 const Source = @import("weaver").library.types.source.Source;
 
 pub fn source(endpoint: *const u64) Source {

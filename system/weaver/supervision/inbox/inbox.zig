@@ -5,13 +5,13 @@ const std = @import("std");
 const invoke = @import("shared").invocation.call.native;
 const launch = @import("weaver").supervision.service.launch;
 const letters = @import("shared").launch.constants.service.postman;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const protocol = @import("shared").pulse.constants.boot.weaver;
 const request = @import("shared").launch.service.request;
 
 const BinaryType = @import("shared").bundle.types.manifest.recipe.BinaryType;
-const Header = @import("shared").persona.types.letter.Header;
-const Status = @import("shared").persona.types.invocation.Status;
+const Header = @import("sdk").postman.types.letter.Header;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn listen(pulse: u64) noreturn {
     var payload: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;

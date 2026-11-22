@@ -1,11 +1,11 @@
 //! Resident Pulse Mailbox And Bootstrap Status Replies
 
 const invoke = @import("shared").invocation.call.native;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const protocol = @import("shared").pulse.constants.status;
 
-const Header = @import("shared").persona.types.letter.Header;
-const Status = @import("shared").persona.types.invocation.Status;
+const Header = @import("sdk").postman.types.letter.Header;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn listen() noreturn {
     var payload: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;

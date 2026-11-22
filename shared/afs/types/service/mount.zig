@@ -1,4 +1,4 @@
-//! Trusted Initial AFS Driver Startup Parameters
+//! Trusted Initial AFS Service Mount Parameters
 
 pub const Mount = extern struct {
     WeaverID: u64,

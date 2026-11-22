@@ -1,10 +1,10 @@
-//! Reuse Demand Mapped Scratch Pages Across Persona Requests
+//! Reuse Demand Mapped Scratch Across Launch Requests
 
 const std = @import("std");
 
 const sizes = @import("common").constants.memory.sizes;
 
-const State = @import("shared").persona.types.memory.arena.State;
+const State = @import("shared").launch.types.memory.arena.State;
 
 pub fn reset(state: *State) std.mem.Allocator {
     state.Used = 0;

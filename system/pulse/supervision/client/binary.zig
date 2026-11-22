@@ -4,13 +4,13 @@ const codec = @import("shared").launch.service.request;
 const defaults = @import("pulse").world.constants.defaults;
 const invoke = @import("shared").invocation.call.native;
 const letters = @import("shared").launch.constants.service.postman;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const service = @import("pulse").supervision.client.service;
 
-const Call = @import("shared").persona.types.call.Call;
-const Header = @import("shared").persona.types.letter.Header;
+const Call = @import("sdk").postman.types.call.Call;
+const Header = @import("sdk").postman.types.letter.Header;
 const Job = @import("pulse").world.types.parse.document.Job;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn start(weaver: u64, job: Job) !u64 {
     if (job.Admission != .Launch) return error.LaunchFailed;

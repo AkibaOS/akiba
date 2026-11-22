@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-const arena = @import("shared").persona.memory.arena;
+const arena = @import("shared").launch.memory.arena;
 const invoke = @import("shared").invocation.call.native;
 
 const Operation = @import("shared").pulse.types.boot.control.Operation;
-const State = @import("shared").persona.types.memory.arena.State;
-const Status = @import("shared").persona.types.invocation.Status;
+const State = @import("shared").launch.types.memory.arena.State;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 var state: State = .{ .Grow = grow };
 

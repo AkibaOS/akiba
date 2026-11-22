@@ -15,7 +15,6 @@ pub const invocation = @import("invocation/invocation.zig");
 pub const keyboard = @import("keyboard/keyboard.zig");
 pub const launch = @import("launch/launch.zig");
 pub const location = @import("location/location.zig");
-pub const persona = @import("persona/persona.zig");
 pub const pulse = @import("pulse/pulse.zig");
 pub const raster = @import("raster/raster.zig");
 pub const sfnt = @import("sfnt/sfnt.zig");

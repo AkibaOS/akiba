@@ -1,4 +1,4 @@
-//! Postman Copied Persona Letter Header
+//! Copied Postman Letter Header
 
 pub const Header = extern struct {
     Sender: u64,

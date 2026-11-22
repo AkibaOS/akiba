@@ -3,7 +3,7 @@
 const data = @import("sdk").entry.record.data;
 const inbox = @import("display").service.inbox;
 
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn main() noreturn {
     const launch = data.current() orelse inbox.stop(@intFromEnum(Status.InvalidArgument));

@@ -2,15 +2,15 @@
 
 const invoke = @import("shared").invocation.call.native;
 const letters = @import("shared").afs.constants.service.postman;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const request = @import("afs").service.request;
 
 const Catalog = @import("shared").afs.types.reader.Catalog;
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 const Mount = @import("shared").afs.types.service.mount.Mount;
 const RecentUnit = @import("afs").types.service.unit.RecentUnit;
 const Reply = @import("afs").types.service.reply.Reply;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn listen(catalog: *const Catalog, settings: Mount, supervisor: u64, scratch: []u8) noreturn {
     var incoming: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;

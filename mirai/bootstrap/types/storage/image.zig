@@ -1,4 +1,4 @@
-//! Owned Initial AHCI Driver Bytes
+//! Owned Initial Storage Executable Bytes
 
 pub const Image = struct {
     PulseID: u64,

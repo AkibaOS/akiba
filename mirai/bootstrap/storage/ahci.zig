@@ -8,10 +8,10 @@ const instances = @import("mirai").device.instance.registry;
 const memory = @import("mirai").memory.allocator.native;
 const postman = @import("mirai").postman;
 const rollback = @import("mirai").bootstrap.strings.image.rollback;
-const stack = @import("mirai").bootstrap.constants.driver.stack;
+const stack = @import("mirai").bootstrap.constants.storage.ahci;
 const storage = @import("mirai").bootstrap.storage.handoff;
 
-const Image = @import("mirai").bootstrap.types.driver.image.Image;
+const Image = @import("mirai").bootstrap.types.storage.image.Image;
 const Kata = @import("mirai").kata.types.kata.Kata;
 const Thread = @import("mirai").thread.types.thread.Thread;
 

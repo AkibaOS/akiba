@@ -2,8 +2,8 @@
 
 const std = @import("std");
 
-const abi = @import("shared").persona.types.invocation;
-const arguments = @import("shared").persona.types.call;
+const abi = @import("shared").invocation.types.protocol;
+const arguments = @import("sdk").postman.types.call;
 const constants = @import("tests").guest.constants.postman.transport;
 const copy = @import("mirai").user.copy.transfer;
 const guard = @import("asm").interrupts.guard;
@@ -23,7 +23,7 @@ const user = @import("mirai").user;
 
 const Actor = types.Actor;
 const FixtureError = types.FixtureError;
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 const InvocationResult = types.InvocationResult;
 const Operation = types.Operation;
 const Resources = types.Resources;

@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const abi = @import("shared").persona.types.invocation;
+const abi = @import("shared").invocation.types.protocol;
 const handoff = @import("mirai").bootstrap.weaver.handoff;
 
 const Frame = @import("mirai").interrupts.types.frame.InterruptFrame;

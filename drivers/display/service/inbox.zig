@@ -2,14 +2,14 @@
 
 const blit = @import("display").raster.blit;
 const invoke = @import("shared").invocation.call.native;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const protocol = @import("shared").display.constants.postman;
 const service = @import("shared").pulse.constants.supervision.protocol;
 
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 const Mode = @import("shared").display.types.mode.Mode;
 const Operation = @import("shared").device.types.operation.Operation;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn listen(supervisor: u64) noreturn {
     const assignment = invoke.call(.Device, @intFromEnum(Operation.Lease), 0, 0, 0);

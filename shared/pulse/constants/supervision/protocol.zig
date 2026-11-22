@@ -1,6 +1,6 @@
 //! Service Supervision And Private Pulse Control Letters
 
-const wire = @import("sdk").persona.constants.postman;
+const wire = @import("sdk").postman.constants.protocol;
 
 pub const REPORT: u64 = 0x50554c530001;
 pub const SNAPSHOT: u64 = 0x50554c530002;

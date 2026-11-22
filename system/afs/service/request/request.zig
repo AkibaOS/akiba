@@ -3,8 +3,8 @@
 const std = @import("std");
 
 const afs = @import("shared").afs;
-const limits = @import("shared").persona.constants.postman;
 const letters = @import("shared").afs.constants.service.postman;
+const limits = @import("sdk").postman.constants.protocol;
 
 const Catalog = afs.types.reader.Catalog;
 const RecentUnit = @import("afs").types.service.unit.RecentUnit;

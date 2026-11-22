@@ -1,6 +1,6 @@
 //! Copied Letter Views
 
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 
 pub const View = struct {
     Header: Header,

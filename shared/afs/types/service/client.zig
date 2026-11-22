@@ -1,7 +1,7 @@
 //! Authenticated AFS Client Transport
 
-const Call = @import("shared").persona.types.call.Call;
-const Result = @import("shared").persona.types.result.Result;
+const Call = @import("sdk").postman.types.call.Call;
+const Result = @import("sdk").invocation.types.protocol.Result;
 
 pub const Client = struct {
     Endpoint: u64,

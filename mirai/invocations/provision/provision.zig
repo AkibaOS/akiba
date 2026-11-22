@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const abi = @import("shared").persona.types.invocation;
+const abi = @import("shared").invocation.types.protocol;
 const copy = @import("mirai").user.copy.transfer;
 const letters = @import("shared").launch.constants.service.postman;
 const messages = @import("mirai").launch.strings.transaction;

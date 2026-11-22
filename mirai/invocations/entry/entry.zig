@@ -15,7 +15,7 @@ const resource = @import("mirai").invocations.device.resource;
 const selectors = @import("mirai").boot.constants.gdt.selectors;
 const sensei = @import("mirai").sensei;
 const thread = @import("mirai").thread;
-const types = @import("shared").persona.types.invocation;
+const types = @import("shared").invocation.types.protocol;
 
 const InterruptFrame = @import("mirai").interrupts.types.frame.InterruptFrame;
 
@@ -45,7 +45,7 @@ export fn invocation_dispatch(frame: *InterruptFrame) void {
         .ObserveCompletion, .WaitCompletion, .CollectCompletion, .WaitCompletionTimed => completion.dispatch.dispatch(current, frame, @intFromEnum(service)),
         .StopChild => lifecycle.child.dispatch(current, frame),
         .BootstrapWeaver => bootstrap.weaver.dispatch(current, frame),
-        .BootstrapDriver => bootstrap.driver.dispatch(current, frame),
+        .BootstrapStorage => bootstrap.storage.dispatch(current, frame),
         .Device => resource.dispatch(current, frame),
         .DeviceInventory => inventory.dispatch(current, frame),
         .Provision => provision.dispatch(current, frame),

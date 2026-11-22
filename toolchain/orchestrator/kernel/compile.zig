@@ -42,6 +42,7 @@ pub fn artifact(builder: *std.Build, modules: types.modules.dependencies.Modules
         checks.addImport(names.MODULE_TESTS, checks);
         checks.addImport(names.MODULE_COMMON, modules.Common);
         checks.addImport(names.MODULE_SHARED, modules.Shared);
+        checks.addImport(names.MODULE_SDK, modules.Sdk);
         checks.addImport(names.MODULE_ASSEMBLY, modules.Assembly);
         checks.addImport(names.EXECUTABLE_HIKARI, hikari);
         checks.addImport(names.EXECUTABLE_MIRAI, module);

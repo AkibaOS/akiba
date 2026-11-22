@@ -1,4 +1,4 @@
-//! Admit The Shipped AFS Driver With The Confirmed AHCI Endpoint
+//! Admit The Shipped AFS Service With The Confirmed AHCI Endpoint
 
 const std = @import("std");
 
@@ -10,14 +10,14 @@ const kata = @import("mirai").kata;
 const memory = @import("mirai").memory.allocator.native;
 const postman = @import("mirai").postman;
 const rollback = @import("mirai").bootstrap.strings.image.rollback;
-const stack = @import("mirai").bootstrap.constants.driver.afs;
+const stack = @import("mirai").bootstrap.constants.storage.afs;
 const storage = @import("mirai").bootstrap.storage.handoff;
 const weaver = @import("mirai").bootstrap.weaver.handoff;
 
-const Image = @import("mirai").bootstrap.types.driver.image.Image;
+const Image = @import("mirai").bootstrap.types.storage.image.Image;
 const Kata = kata.types.kata.Kata;
 const Mount = @import("shared").afs.types.service.mount.Mount;
-const Started = @import("mirai").bootstrap.types.driver.started.Started;
+const Started = @import("mirai").bootstrap.types.storage.afs.Started;
 const Thread = @import("mirai").thread.types.thread.Thread;
 
 var pending: ?Image = null;
@@ -62,7 +62,7 @@ pub fn start(caller: *Thread, ahci: u64) !u64 {
     try authority.bindAfs(caller.Owner.ID, ahci, prepared.Owner);
     errdefer authority.unbindAfs(prepared.Owner);
     const identifier = try image.start.start(prepared);
-    started = .{ .PulseID = caller.Owner.ID, .DriverID = identifier };
+    started = .{ .PulseID = caller.Owner.ID, .ServiceID = identifier };
     pending = null;
     memory.get().free(source.Bytes);
     return identifier;
@@ -78,22 +78,22 @@ pub fn confirm(caller: *Thread, identifier: u64) !void {
     current.Confirmed = true;
 }
 
-pub fn readyFor(pulse: u64, driver: u64) bool {
+pub fn readyFor(pulse: u64, service_id: u64) bool {
     const flags = guard.acquire();
     defer guard.release(flags);
     const current = started orelse return false;
-    return current.Confirmed and usable(current, pulse, driver);
+    return current.Confirmed and usable(current, pulse, service_id);
 }
 
 pub fn ready(pulse: u64) bool {
     const flags = guard.acquire();
     defer guard.release(flags);
     const current = started orelse return false;
-    return current.Confirmed and usable(current, pulse, current.DriverID);
+    return current.Confirmed and usable(current, pulse, current.ServiceID);
 }
 
-fn usable(current: Started, pulse: u64, driver: u64) bool {
-    if (current.PulseID != pulse or current.DriverID != driver) return false;
-    const owner = kata.state.findByID(driver) orelse return false;
+fn usable(current: Started, pulse: u64, service_id: u64) bool {
+    if (current.PulseID != pulse or current.ServiceID != service_id) return false;
+    const owner = kata.state.findByID(service_id) orelse return false;
     return owner.State == .Alive or owner.State == .Sleeping;
 }

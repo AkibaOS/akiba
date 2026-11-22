@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const arguments = @import("shared").persona.types.call;
+const arguments = @import("sdk").postman.types.call;
 const budget = @import("tests").guest.support.allocation;
 const copy = @import("mirai").user.copy.transfer;
 const harness = @import("tests").guest.postman.harness;
@@ -12,7 +12,7 @@ const postman = @import("mirai").postman;
 const postmanwire = @import("tests").fixtures.constants.postman;
 const user = @import("mirai").user;
 const verify = @import("tests").guest.support.verify;
-const wire = @import("shared").persona.constants.postman;
+const wire = @import("sdk").postman.constants.protocol;
 
 var payload: [wire.MAX_PAYLOAD_BYTES]u8 = undefined;
 var received: [wire.MAX_PAYLOAD_BYTES]u8 = undefined;

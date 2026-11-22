@@ -2,7 +2,7 @@
 
 const kata = @import("mirai").kata;
 const thread = @import("mirai").thread;
-const types = @import("shared").persona.types.invocation;
+const types = @import("shared").invocation.types.protocol;
 
 const InterruptFrame = @import("mirai").interrupts.types.frame.InterruptFrame;
 

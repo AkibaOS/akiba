@@ -10,7 +10,7 @@ const registry = @import("mirai").device.instance.registry;
 
 const Frame = @import("mirai").interrupts.types.frame.InterruptFrame;
 const Operation = @import("shared").device.types.inventory.Operation;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 const Thread = @import("mirai").thread.types.thread.Thread;
 
 pub fn dispatch(caller: *Thread, frame: *Frame) void {

@@ -9,7 +9,7 @@ const harness = @import("tests").guest.postman.harness;
 const kata = @import("mirai").kata;
 const labels = @import("tests").guest.strings.ahci.bundle;
 const letters = @import("shared").afs.constants.service.postman;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const locations = @import("tests").guest.constants.postman.transport;
 const memory = @import("mirai").user.memory;
 const policy = @import("tests").guest.ahci.policy;
@@ -19,7 +19,7 @@ const verify = @import("tests").guest.support.verify;
 const witness = @import("tests").guest.constants.ahci.fixture;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
-const Call = @import("shared").persona.types.call.Call;
+const Call = @import("sdk").postman.types.call.Call;
 const Entry = @import("shared").afs.types.read.list.Entry;
 const Inventory = @import("shared").device.types.inventory.Entry;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;

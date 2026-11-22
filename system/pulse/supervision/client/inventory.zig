@@ -5,7 +5,7 @@ const invoke = @import("shared").invocation.call.native;
 
 const Entry = @import("shared").device.types.inventory.Entry;
 const Operation = @import("shared").device.types.inventory.Operation;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn collect(output: *[bounds.MAX_INSTANCES]Entry) ![]const Entry {
     var previous: u64 = 0;

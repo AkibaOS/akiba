@@ -1,4 +1,4 @@
-//! Initial AFS Driver Stack Geometry
+//! Initial AFS Service Stack Geometry
 
 const memory = @import("common").constants.memory;
 

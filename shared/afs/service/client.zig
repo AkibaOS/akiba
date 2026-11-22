@@ -4,16 +4,16 @@ const std = @import("std");
 
 const codec = @import("shared").afs.service.request;
 const letters = @import("shared").afs.constants.service.postman;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 
-const Call = @import("shared").persona.types.call.Call;
+const Call = @import("sdk").postman.types.call.Call;
 const Client = @import("shared").afs.types.service.client.Client;
 const ClientError = @import("shared").afs.errors.service.client.ClientError;
 const Entry = @import("shared").afs.types.read.list.Entry;
 const EntryKind = @import("shared").afs.types.read.list.Kind;
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 const Reply = @import("shared").afs.types.service.client.Reply;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn readAll(client: Client, allocator: std.mem.Allocator, path: []const u8) ClientError!?[]u8 {
     return readWithin(client, allocator, path, std.math.maxInt(usize));

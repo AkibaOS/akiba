@@ -6,7 +6,7 @@ const limits = @import("mirai").postman.constants.limits;
 const memory = @import("mirai").memory;
 const messages = @import("mirai").postman.strings.invariants;
 const pmm = @import("mirai").pmm;
-const wire = @import("shared").persona.constants.postman;
+const wire = @import("sdk").postman.constants.protocol;
 
 const Envelope = @import("mirai").postman.types.envelope.Envelope;
 const EnvelopeStore = memory.types.pool.store.create(Envelope);

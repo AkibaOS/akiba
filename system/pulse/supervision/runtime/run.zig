@@ -21,8 +21,8 @@ const Context = @import("pulse").supervision.types.runtime.context.Context;
 const Document = @import("pulse").world.types.parse.document.Document;
 const Entry = @import("shared").device.types.inventory.Entry;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
-const Query = @import("shared").persona.types.invocation.Query;
-const Status = @import("shared").persona.types.invocation.Status;
+const Query = @import("shared").invocation.types.protocol.Query;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn start(weaver: u64, afs: u64, disk: BootDisk) noreturn {
     run(weaver, afs, disk) catch {

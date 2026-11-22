@@ -1,4 +1,4 @@
-//! Prove The Installed Weaver Launches Through The Actual AFS Driver
+//! Prove Installed Weaver Launches Through The Actual AFS Service
 
 const std = @import("std");
 
@@ -18,7 +18,7 @@ const request = @import("shared").launch.service.request;
 const services = @import("tests").fixtures.strings.service;
 const verify = @import("tests").guest.support.verify;
 
-const Call = @import("shared").persona.types.call.Call;
+const Call = @import("sdk").postman.types.call.Call;
 
 fn rejected(server: u64, kind: u64, payload: []const u8, expected: u64) !bool {
     var client = try harness.create();

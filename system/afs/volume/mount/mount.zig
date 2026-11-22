@@ -8,11 +8,11 @@ const invoke = @import("shared").invocation.call.native;
 const protocol = @import("shared").ahci.constants.device.postman;
 const wire = @import("shared").ahci.constants.command.dma;
 
-const Call = @import("shared").persona.types.call.Call;
-const Header = @import("shared").persona.types.letter.Header;
+const Call = @import("sdk").postman.types.call.Call;
+const Header = @import("sdk").postman.types.letter.Header;
 const Mount = afs.types.service.mount.Mount;
 const SectorVolume = afs.types.read.sectors.SectorVolume;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 const View = @import("sdk").entry.types.record.view.View;
 
 pub fn parameters(launch: View) !Mount {

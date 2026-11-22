@@ -1,7 +1,7 @@
 //! Ordinary Pulse Activation Refusals
 
 pub const PulseBootError = error{
-    AfsDriverNotReady,
+    AfsServiceNotReady,
     AhciDriverNotReady,
     BootVolumeMissing,
     PulseDidNotEnterPersona,

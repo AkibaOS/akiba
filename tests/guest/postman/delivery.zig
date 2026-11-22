@@ -6,7 +6,7 @@ const labels = @import("tests").guest.strings.postman.witnesses;
 const postman = @import("mirai").postman;
 const types = @import("tests").guest.types.postman.fixtures;
 const verify = @import("tests").guest.support.verify;
-const wire = @import("shared").persona.constants.postman;
+const wire = @import("sdk").postman.constants.protocol;
 
 const Operation = types.Operation;
 

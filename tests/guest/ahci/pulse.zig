@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("mirai").bootstrap.driver.afs;
+const afs = @import("mirai").bootstrap.storage.afs;
 const authority = @import("mirai").bootstrap.storage.provider;
 const bundle = @import("tests").guest.ahci.bundle;
 const display = @import("tests").guest.ahci.display;
@@ -13,9 +13,9 @@ const halt = @import("asm").cpu.halt;
 const handoff = @import("mirai").bootstrap.storage.handoff;
 const harness = @import("tests").guest.postman.harness;
 const input = @import("tests").guest.drivers.input;
-const inventory = @import("tests").guest.ahci.inventory;
 const installed = @import("tests").guest.ahci.weaver;
 const instances = @import("mirai").device.instance.registry;
+const inventory = @import("tests").guest.ahci.inventory;
 const inventory_limits = @import("shared").device.constants.inventory;
 const kata = @import("mirai").kata;
 const keyboard = @import("tests").guest.ahci.keyboard;

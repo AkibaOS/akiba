@@ -1,7 +1,7 @@
-//! Initial AFS Driver Admission State
+//! Initial AFS Service Admission State
 
 pub const Started = struct {
     PulseID: u64,
-    DriverID: u64,
+    ServiceID: u64,
     Confirmed: bool = false,
 };

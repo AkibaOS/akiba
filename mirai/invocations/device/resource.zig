@@ -10,8 +10,8 @@ const stream = @import("mirai").device.keyboard.stream;
 
 const Frame = @import("mirai").interrupts.types.frame.InterruptFrame;
 const Operation = @import("shared").device.types.operation.Operation;
-const Result = @import("shared").persona.types.result.Result;
-const Status = @import("shared").persona.types.invocation.Status;
+const Result = @import("sdk").invocation.types.protocol.Result;
+const Status = @import("shared").invocation.types.protocol.Status;
 const Thread = @import("mirai").thread.types.thread.Thread;
 
 pub fn dispatch(caller: *Thread, frame: *Frame) void {

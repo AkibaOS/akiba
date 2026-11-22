@@ -4,13 +4,13 @@ const std = @import("std");
 
 const disk = @import("ahci").device.disk;
 const invoke = @import("shared").invocation.call.native;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const protocol = @import("shared").ahci.constants.device.postman;
 const service = @import("shared").pulse.constants.supervision.protocol;
 const wire = @import("shared").ahci.constants.command.dma;
 
-const Header = @import("shared").persona.types.letter.Header;
-const Status = @import("shared").persona.types.invocation.Status;
+const Header = @import("sdk").postman.types.letter.Header;
+const Status = @import("shared").invocation.types.protocol.Status;
 const Volume = @import("shared").boot.types.volume.Volume;
 
 pub fn listen(volume: Volume, supervisor: u64) noreturn {

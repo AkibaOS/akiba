@@ -2,11 +2,11 @@
 
 const std = @import("std");
 
-const arena = @import("shared").persona.memory.arena;
+const arena = @import("shared").launch.memory.arena;
 const sizes = @import("common").constants.memory.sizes;
 
 const Backing = @import("tests").fast.pulse.types.memory.Backing;
-const State = @import("shared").persona.types.memory.arena.State;
+const State = @import("shared").launch.types.memory.arena.State;
 
 var backing: Backing = .{};
 

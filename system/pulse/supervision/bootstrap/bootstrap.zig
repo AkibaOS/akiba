@@ -3,14 +3,14 @@
 const std = @import("std");
 
 const inbox = @import("pulse").supervision.inbox;
-const letters = @import("shared").launch.constants.service.postman;
 const invoke = @import("shared").invocation.call.native;
+const letters = @import("shared").launch.constants.service.postman;
 const status = @import("shared").pulse.constants.boot.weaver;
 
-const Call = @import("shared").persona.types.call.Call;
-const Header = @import("shared").persona.types.letter.Header;
+const Call = @import("sdk").postman.types.call.Call;
+const Header = @import("sdk").postman.types.letter.Header;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn start() u64 {
     const launched = invoke.call(.BootstrapWeaver, @intFromEnum(Operation.Start), 0, 0, 0);

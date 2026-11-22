@@ -6,12 +6,12 @@ const ahci = @import("shared").ahci;
 const gpt = @import("shared").gpt.read;
 const invoke = @import("shared").invocation.call.native;
 
-const BootstrapOperation = @import("shared").pulse.types.boot.driver.Operation;
+const BootstrapOperation = @import("shared").pulse.types.boot.storage.Operation;
 const DiskError = @import("ahci").errors.device.disk.DiskError;
 const Operation = @import("shared").device.types.operation.Operation;
 const Read = ahci.types.device.invocation.Read;
 const Source = @import("shared").storage.types.sector.Source;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 const Volume = @import("shared").boot.types.volume.Volume;
 const wire = ahci.constants.command.dma;
 
@@ -43,7 +43,7 @@ pub fn available() bool {
 }
 
 pub fn acceptsBootClient(peer: u64) bool {
-    const result = invoke.call(.BootstrapDriver, @intFromEnum(BootstrapOperation.CheckAfsClient), handle, peer, 0);
+    const result = invoke.call(.BootstrapStorage, @intFromEnum(BootstrapOperation.CheckAfsClient), handle, peer, 0);
     return result.Status == @intFromEnum(Status.Success);
 }
 

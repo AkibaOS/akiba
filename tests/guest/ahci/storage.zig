@@ -20,7 +20,7 @@ const timing = @import("tests").fixtures.constants.service;
 const verify = @import("tests").guest.support.verify;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
-const Call = @import("shared").persona.types.call.Call;
+const Call = @import("sdk").postman.types.call.Call;
 const DeviceOperation = @import("shared").device.types.operation.Operation;
 const Operation = @import("tests").guest.types.postman.fixtures.Operation;
 const Read = @import("shared").ahci.types.device.invocation.Read;

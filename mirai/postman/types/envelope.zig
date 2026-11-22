@@ -1,9 +1,9 @@
 //! Stable Copied Letter Header And Owner Membership
 
 const limits = @import("mirai").postman.constants.limits;
-const wire = @import("shared").persona.constants.postman;
+const wire = @import("sdk").postman.constants.protocol;
 
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 const Lease = @import("mirai").postman.types.lease.Lease;
 const Mailbox = @import("mirai").postman.types.mailbox.queues.Mailbox;
 const Record = @import("mirai").postman.types.record.delivery.Record;

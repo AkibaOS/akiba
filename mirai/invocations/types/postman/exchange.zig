@@ -1,11 +1,11 @@
 //! Postman Invocation Argument And Result Types
 
-const abi = @import("shared").persona.types.invocation;
+const abi = @import("shared").invocation.types.protocol;
 const strings = @import("mirai").invocations.strings.postman.diagnostic;
 
-const Header = @import("shared").persona.types.letter.Header;
+const Header = @import("sdk").postman.types.letter.Header;
 
-const Call = @import("shared").persona.types.call.Call;
+const Call = @import("sdk").postman.types.call.Call;
 
 pub const Result = struct {
     Status: abi.Status = .Success,

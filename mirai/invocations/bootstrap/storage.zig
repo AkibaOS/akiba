@@ -1,14 +1,14 @@
-//! Validate Initial Driver Start And Confirmation Requests
+//! Validate Initial Storage Start And Confirmation Requests
 
 const std = @import("std");
 
-const afs = @import("mirai").bootstrap.driver.afs;
-const ahci = @import("mirai").bootstrap.driver.handoff;
+const afs = @import("mirai").bootstrap.storage.afs;
+const ahci = @import("mirai").bootstrap.storage.ahci;
 const provider = @import("mirai").bootstrap.storage.provider;
 
 const Frame = @import("mirai").interrupts.types.frame.InterruptFrame;
-const Operation = @import("shared").pulse.types.boot.driver.Operation;
-const Status = @import("shared").persona.types.invocation.Status;
+const Operation = @import("shared").pulse.types.boot.storage.Operation;
+const Status = @import("shared").invocation.types.protocol.Status;
 const Thread = @import("mirai").thread.types.thread.Thread;
 
 pub fn dispatch(caller: *Thread, frame: *Frame) void {

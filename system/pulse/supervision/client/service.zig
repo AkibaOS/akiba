@@ -3,10 +3,10 @@
 const invoke = @import("shared").invocation.call.native;
 const protocol = @import("shared").pulse.constants.supervision.protocol;
 
-const Call = @import("shared").persona.types.call.Call;
-const Header = @import("shared").persona.types.letter.Header;
-const Record = @import("shared").persona.types.completion.Record;
-const Status = @import("shared").persona.types.invocation.Status;
+const Call = @import("sdk").postman.types.call.Call;
+const Header = @import("sdk").postman.types.letter.Header;
+const Record = @import("shared").invocation.types.completion.Record;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn ready(identifier: u64, ticks: u64) bool {
     return exchange(identifier, ticks, protocol.SERVICE_QUERY, protocol.SERVICE_READY);

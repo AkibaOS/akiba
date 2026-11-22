@@ -5,7 +5,7 @@ const limits = @import("mirai").postman.constants.limits;
 const sensei = @import("mirai").sensei;
 const state = @import("mirai").postman.state;
 const thread = @import("mirai").thread;
-const wire = @import("shared").persona.constants.postman;
+const wire = @import("sdk").postman.constants.protocol;
 
 const PostError = @import("mirai").postman.errors.transport.PostError;
 const Thread = thread.types.thread.Thread;

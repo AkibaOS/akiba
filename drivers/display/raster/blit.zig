@@ -5,14 +5,14 @@ const std = @import("std");
 const format = @import("shared").display.constants.format;
 const geometry = @import("shared").display.geometry.rectangle;
 const invoke = @import("shared").invocation.call.native;
-const limits = @import("shared").persona.constants.postman;
+const limits = @import("sdk").postman.constants.protocol;
 const pixels = @import("display").raster.row;
 
 const Mode = @import("shared").display.types.mode.Mode;
 const Operation = @import("shared").device.types.operation.Operation;
 const Rectangle = @import("shared").display.types.rectangle.Rectangle;
 const Row = @import("shared").display.types.row.Row;
-const Status = @import("shared").persona.types.invocation.Status;
+const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn present(handle: u64, mode: Mode, payload: []const u8) bool {
     const header_bytes = @sizeOf(Rectangle);

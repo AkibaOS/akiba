@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const abi = @import("shared").persona.types.invocation;
+const abi = @import("shared").invocation.types.protocol;
 const arguments = @import("mirai").invocations.errors.arguments;
 const copy = @import("mirai").user.copy.transfer;
 const kata = @import("mirai").kata;
@@ -13,8 +13,8 @@ const sensei = @import("mirai").sensei;
 const types = @import("mirai").invocations.types.postman.exchange;
 
 const ArgumentError = arguments.ArgumentError;
-const Call = @import("shared").persona.types.call.Call;
-const Header = @import("shared").persona.types.letter.Header;
+const Call = @import("sdk").postman.types.call.Call;
+const Header = @import("sdk").postman.types.letter.Header;
 const InterruptFrame = @import("mirai").interrupts.types.frame.InterruptFrame;
 const Result = types.Result;
 const Thread = @import("mirai").thread.types.thread.Thread;

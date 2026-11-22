@@ -5,8 +5,8 @@ const instances = @import("mirai").device.instance.registry;
 const postman = @import("mirai").postman;
 const sensei = @import("mirai").sensei;
 
-const Result = @import("shared").persona.types.result.Result;
-const Status = @import("shared").persona.types.invocation.Status;
+const Result = @import("sdk").invocation.types.protocol.Result;
+const Status = @import("shared").invocation.types.protocol.Status;
 const Stream = @import("mirai").device.types.keyboard.stream.Stream;
 const Thread = @import("mirai").thread.types.thread.Thread;
 

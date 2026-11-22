@@ -1,6 +1,6 @@
 //! Start Pulse In Ordinary Boot On Supported Native Storage
 
-const afs = @import("mirai").bootstrap.driver.afs;
+const afs = @import("mirai").bootstrap.storage.afs;
 const collapse = @import("mirai").crimson.panic.collapse;
 const halt = @import("asm").cpu.halt;
 const launch = @import("mirai").bootstrap.pulse.launch;
@@ -31,7 +31,7 @@ pub fn activate(info: *const BootInfo) !void {
     if (!prepared.Thread.Started or prepared.Thread.Mode != .Persona) return PulseBootError.PulseDidNotEnterPersona;
     if (!weaver.readyFor(prepared.ID)) return PulseBootError.WeaverNotReady;
     if (provider.readyDriver(prepared.ID) == null) return PulseBootError.AhciDriverNotReady;
-    if (!afs.ready(prepared.ID)) return PulseBootError.AfsDriverNotReady;
+    if (!afs.ready(prepared.ID)) return PulseBootError.AfsServiceNotReady;
     print.log(messages.LINE, .{messages.PULSE_ENTERED});
     print.log(messages.LINE, .{messages.WEAVER_READY});
 }

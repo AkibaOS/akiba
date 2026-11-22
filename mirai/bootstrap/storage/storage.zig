@@ -1,5 +1,7 @@
 //! Boot Only Storage Exports
 
+pub const afs = @import("afs.zig");
+pub const ahci = @import("ahci.zig");
 pub const handoff = @import("handoff.zig");
 pub const identity = @import("identity.zig");
 pub const provider = @import("provider.zig");
