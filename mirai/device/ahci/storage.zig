@@ -17,6 +17,7 @@ const Description = @import("shared").ahci.types.device.invocation.Description;
 const Disk = @import("mirai").device.types.ahci.disk.Disk;
 const Handoff = @import("mirai").bootstrap.types.storage.handoff.Handoff;
 const Kata = kata.types.kata.Kata;
+const Location = @import("shared").ahci.types.discover.selection.Location;
 const Operation = @import("shared").ahci.types.command.operation.Operation;
 const Thread = @import("mirai").thread.types.thread.Thread;
 const Volume = @import("shared").boot.types.volume.Volume;
@@ -29,8 +30,15 @@ pub fn locate(key: u64) !u64 {
     defer guard.release(flags);
     const location = try codec.decode(key);
     try attachment.verifyDetached(location);
+    return register(location);
+}
+
+pub fn register(location: Location) error{CapacityReached}!u64 {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    const key = codec.encode(location);
     if (instances.find(.Ahci, key)) |identifier| return identifier;
-    const identifier = instances.register(.Ahci, key) orelse return error.OutOfMemory;
+    const identifier = instances.register(.Ahci, key) orelse return error.CapacityReached;
     records[@intCast(identifier - 1)] = .{ .ID = identifier, .Location = location };
     return identifier;
 }

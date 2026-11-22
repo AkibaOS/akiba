@@ -13,6 +13,7 @@ const halt = @import("asm").cpu.halt;
 const handoff = @import("mirai").bootstrap.storage.handoff;
 const harness = @import("tests").guest.postman.harness;
 const input = @import("tests").guest.drivers.input;
+const inventory = @import("tests").guest.ahci.inventory;
 const installed = @import("tests").guest.ahci.weaver;
 const instances = @import("mirai").device.instance.registry;
 const kata = @import("mirai").kata;
@@ -110,6 +111,7 @@ fn exercise(context: *const Context) !bool {
     if (!exchanged) return false;
     const launched = installed.prove(context.WeaverID) catch |failure| return if (failure == error.DriveLimit) WitnessError.InstalledLaunchDeadline else failure;
     if (!launched) return false;
+    try inventory.prove(context.PulseID);
     try storage.prove(context.PulseID, context.DiskID);
     try display.prove(context.PulseID, context.DisplayID);
     const supervised = supervisor.prove(context.PulseID) catch |failure| return if (failure == error.DriveLimit) WitnessError.SupervisorExerciseDeadline else failure;

@@ -6,6 +6,7 @@ const guard = @import("asm").interrupts.guard;
 const limits = @import("mirai").device.constants.instance.limits;
 const state = @import("mirai").kata.state;
 
+const Entry = @import("shared").device.types.inventory.Entry;
 const Instance = @import("mirai").device.types.instance.record.Instance;
 const Kata = @import("mirai").kata.types.kata.Kata;
 const Kind = @import("mirai").device.types.instance.record.Kind;
@@ -33,6 +34,20 @@ pub fn find(kind: Kind, location: u64) ?u64 {
         if (entry.Device.Kind == kind and entry.Device.Location == location) return entry.Device.ID;
     }
     return null;
+}
+
+pub fn next(after: u64) error{InvalidArgument}!?Entry {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    if (after > count) return error.InvalidArgument;
+    if (after == count) return null;
+    const item = records[@intCast(after)];
+    return .{
+        .ID = item.Device.ID,
+        .Kind = item.Device.Kind,
+        .Availability = if (item.Available) .Available else .Unavailable,
+        .Assignment = if (item.Assignment) |held| if (held.Committed) .Committed else .Reserved else .None,
+    };
 }
 
 pub fn reserve(identifier: u64, owner: *const Kata) !u64 {

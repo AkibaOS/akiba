@@ -23,6 +23,12 @@ pub fn designatePulse(owner: *Kata) bool {
     return true;
 }
 
+pub fn isPulse(owner: *const Kata) bool {
+    const previous_flags = guard.acquire();
+    defer guard.release(previous_flags);
+    return state.owns(owner) and pulse_id == owner.ID and (owner.State == .Alive or owner.State == .Sleeping);
+}
+
 pub fn discard(owner: *const Kata) void {
     const previous_flags = guard.acquire();
     defer guard.release(previous_flags);

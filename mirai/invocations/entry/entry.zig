@@ -1,9 +1,12 @@
 //! Controlled Persona Mode Invocation Dispatch
 
+const std = @import("std");
+
 const bootstrap = @import("mirai").invocations.bootstrap;
 const completion = @import("mirai").invocations.completion;
 const constants = @import("mirai").invocations.constants.abi;
 const cpu = @import("asm").cpu;
+const inventory = @import("mirai").invocations.device.inventory;
 const ipc = @import("mirai").invocations.postman;
 const lifecycle = @import("mirai").invocations.lifecycle;
 const messages = @import("mirai").thread.strings.shift.messages;
@@ -32,46 +35,34 @@ export fn invocation_dispatch(frame: *InterruptFrame) void {
     if (!thread.user.validReturn(current, frame.RIP, frame.RSP))
         thread.user.fault(constants.INVALID_RETURN_VECTOR, 0, frame.RIP, frame.RIP, frame.RSP);
     frame.RFLAGS = (frame.RFLAGS & constants.USER_FLAGS_MASK) | constants.USER_FLAGS_REQUIRED;
-    const service = frame.RAX;
-    if ((service >= @intFromEnum(types.Service.Send) and service <= @intFromEnum(types.Service.Close)) or service == @intFromEnum(types.Service.CallTimed) or service == @intFromEnum(types.Service.ReceiveActivity)) {
-        ipc.dispatch(current, frame, service);
+    const service = std.enums.fromInt(types.Service, frame.RAX) orelse {
+        frame.RAX = @intFromEnum(types.Status.Unsupported);
+        frame.RDX = 0;
         return;
-    }
-    if ((service >= @intFromEnum(types.Service.ObserveCompletion) and service <= @intFromEnum(types.Service.CollectCompletion)) or
-        service == @intFromEnum(types.Service.WaitCompletionTimed))
-    {
-        completion.dispatch.dispatch(current, frame, service);
-        return;
-    }
-    if (service == @intFromEnum(types.Service.StopChild)) {
-        lifecycle.child.dispatch(current, frame);
-        return;
-    }
-    if (service == @intFromEnum(types.Service.BootstrapWeaver)) {
-        bootstrap.weaver.dispatch(current, frame);
-        return;
-    }
-    if (service == @intFromEnum(types.Service.BootstrapDriver)) {
-        bootstrap.driver.dispatch(current, frame);
-        return;
-    }
-    if (service == @intFromEnum(types.Service.Device)) {
-        resource.dispatch(current, frame);
-        return;
-    }
-    if (service == @intFromEnum(types.Service.Provision)) {
-        provision.dispatch(current, frame);
-        return;
-    }
-    frame.RAX = @intFromEnum(types.Status.Success);
-    frame.RDX = 0;
+    };
     switch (service) {
-        @intFromEnum(types.Service.Query) => switch (frame.RDI) {
-            @intFromEnum(types.Query.ABI) => frame.RDX = constants.VERSION,
-            @intFromEnum(types.Query.Kata) => frame.RDX = current.Owner.ID,
-            else => frame.RAX = @intFromEnum(types.Status.InvalidArgument),
+        .Send, .Receive, .Call, .Reply, .CollectReply, .Close, .CallTimed, .ReceiveActivity => ipc.dispatch(current, frame, @intFromEnum(service)),
+        .ObserveCompletion, .WaitCompletion, .CollectCompletion, .WaitCompletionTimed => completion.dispatch.dispatch(current, frame, @intFromEnum(service)),
+        .StopChild => lifecycle.child.dispatch(current, frame),
+        .BootstrapWeaver => bootstrap.weaver.dispatch(current, frame),
+        .BootstrapDriver => bootstrap.driver.dispatch(current, frame),
+        .Device => resource.dispatch(current, frame),
+        .DeviceInventory => inventory.dispatch(current, frame),
+        .Provision => provision.dispatch(current, frame),
+        .Query => {
+            frame.RAX = @intFromEnum(types.Status.Success);
+            frame.RDX = 0;
+            switch (frame.RDI) {
+                @intFromEnum(types.Query.ABI) => frame.RDX = constants.VERSION,
+                @intFromEnum(types.Query.Kata) => frame.RDX = current.Owner.ID,
+                else => frame.RAX = @intFromEnum(types.Status.InvalidArgument),
+            }
         },
-        @intFromEnum(types.Service.Yield) => sensei.run.reschedule(false),
-        else => frame.RAX = @intFromEnum(types.Status.Unsupported),
+        .Yield => {
+            frame.RAX = @intFromEnum(types.Status.Success);
+            frame.RDX = 0;
+            sensei.run.reschedule(false);
+        },
+        .FinishThread, .Exit => unreachable,
     }
 }

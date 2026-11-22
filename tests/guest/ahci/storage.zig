@@ -30,6 +30,7 @@ pub fn prove(pulse: u64, primary: u64) !void {
     const secondary = instances.assignedOwner(device) orelse return error.SecondaryDriverMissing;
     const identifier = secondary.ID;
     const previous = instances.handleFor(secondary) orelse return error.SecondaryDriverMissing;
+    try inventory(primary, device);
     var client = try harness.attach(.{ .Owner = kata.state.findByID(pulse).?, .ID = pulse, .Code = fixture.CODE, .Data = fixture.DATA, .Stack = fixture.STACK });
     try harness.install(&client, &([_]Operation{harness.call(&client)} ** 10));
     try read(&client, primary, 1, false);
@@ -60,6 +61,9 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 const location = try codec.decode(fixture.LOCATION);
                 try attachment.verifyDetached(location);
                 quarantine.retain(location.Address);
+                const unavailable = (try instances.next(device - 1)) orelse return error.SecondaryDeviceMissing;
+                verify.require(unavailable.ID == device and unavailable.Availability == .Unavailable and
+                    unavailable.Assignment == .Committed, labels.INVENTORY_UNAVAILABLE);
                 const pending = try kata.create.createFor(client.Owner);
                 defer kata.destroy.destroy(pending) catch @panic(labels.DISK_CLEANUP);
                 if (instances.reserve(device, pending)) |_| return error.UnavailableDiskRebound else |failure| {
@@ -78,6 +82,26 @@ pub fn prove(pulse: u64, primary: u64) !void {
         try sensei.run.yield();
     }
     return error.SecondaryRebindDeadline;
+}
+
+fn inventory(primary: u64, secondary: u64) !void {
+    const owner = kata.state.findByID(primary) orelse return error.PrimaryDeviceMissing;
+    const handle = instances.handleFor(owner) orelse return error.PrimaryDeviceMissing;
+    const first = instances.resolve(owner, handle) orelse return error.PrimaryDeviceMissing;
+    var seen_primary = false;
+    var seen_secondary = false;
+    var cursor: u64 = 0;
+    while (try instances.next(cursor)) |entry| {
+        if (entry.ID <= cursor) return error.InvalidInventoryOrder;
+        cursor = entry.ID;
+        if (entry.ID == first.ID or entry.ID == secondary) {
+            if (entry.Kind != .Ahci or entry.Availability != .Available or entry.Assignment != .Committed) return error.InvalidInventoryState;
+            if (entry.ID == first.ID) seen_primary = true;
+            if (entry.ID == secondary) seen_secondary = true;
+        }
+    }
+    const refused = if (instances.next(std.math.maxInt(u64))) |_| false else |failure| failure == error.InvalidArgument;
+    verify.require(first.ID != secondary and seen_primary and seen_secondary and refused, labels.INVENTORY_DISKS);
 }
 
 fn read(client: *const Actor, identifier: u64, step: usize, secondary: bool) !void {

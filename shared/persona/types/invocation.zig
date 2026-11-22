@@ -25,6 +25,7 @@ pub const Service = enum(u64) {
     StopChild = 19,
     WaitCompletionTimed = 20,
     Device = @intFromEnum(Native.Device),
+    DeviceInventory = 24,
     Provision = provision.SERVICE,
 };
 

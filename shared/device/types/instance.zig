@@ -1,12 +1,6 @@
-//! Address Free Device Inventory Data
+//! Device Kind And Transitional Numeric World Key
 
 pub const Kind = enum(u64) { Keyboard, Framebuffer, Ahci };
-
-pub const Instance = extern struct {
-    ID: u64,
-    Kind: Kind,
-    Location: u64,
-};
 
 pub const Key = struct {
     Kind: Kind,
