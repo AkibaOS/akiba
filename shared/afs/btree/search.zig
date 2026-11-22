@@ -9,7 +9,7 @@ const StackRecord = types.catalog.StackRecord;
 const ThreadRecord = types.catalog.ThreadRecord;
 const UnitRecord = types.catalog.UnitRecord;
 
-pub fn compareKeys(parent_node_id: u32, identity: []const u16, key: *align(1) const IndexKey) i32 {
+pub fn compareKeys(parent_node_id: u32, identity: []align(1) const u16, key: *align(1) const IndexKey) i32 {
     if (parent_node_id < key.ParentNodeId) {
         return -1;
     }

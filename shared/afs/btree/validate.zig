@@ -2,6 +2,7 @@
 
 const constants = @import("shared").afs.constants;
 const node = @import("shared").afs.btree.node;
+const search = @import("shared").afs.btree.search;
 const types = @import("shared").afs.types;
 
 pub fn catalogNode(buffer: []const u8) bool {
@@ -11,6 +12,7 @@ pub fn catalogNode(buffer: []const u8) bool {
     const offset_bytes = @as(usize, descriptor.RecordCount) * @sizeOf(u16);
     if (offset_bytes > buffer.len - @sizeOf(types.btree.records.NodeDescriptor)) return false;
     const record_limit = buffer.len - offset_bytes;
+    var previous: ?*align(1) const types.btree.records.IndexKey = null;
     var record_index: u16 = 0;
     while (record_index < descriptor.RecordCount) : (record_index += 1) {
         const start: usize = node.getRecordOffset(buffer.ptr, @intCast(buffer.len), record_index);
@@ -30,6 +32,10 @@ pub fn catalogNode(buffer: []const u8) bool {
         {
             return false;
         }
+        if (previous) |prior| {
+            if (search.compareKeys(prior.ParentNodeId, prior.Identity[0..prior.getIdentityLength()], key) >= 0) return false;
+        }
+        previous = key;
         const payload = buffer[start + key.KeyLength .. end];
         if (descriptor.isIndex()) {
             if (payload.len < @sizeOf(u32)) return false;

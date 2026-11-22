@@ -11,9 +11,12 @@ const separators = @import("shared").location.constants.separators;
 const BlockReader = afs.types.block.BlockReader;
 const Catalog = afs.types.reader.Catalog;
 const Header = afs.types.btree.records.HeaderRecord;
+const Key = afs.types.btree.records.IndexKey;
+const Leaf = afs.types.read.leaf.Leaf;
 const LocationIterator = @import("shared").location.types.iterator.LocationIterator;
 const Node = afs.types.btree.records.NodeDescriptor;
 const ReadError = afs.errors.read.transfers.ReadError;
+const Stack = afs.types.catalog.StackRecord;
 const Unit = afs.types.catalog.UnitRecord;
 const Volume = afs.types.volume.VolumeHeader;
 
@@ -62,8 +65,7 @@ pub fn stack(catalog: *const Catalog, parents: []const []const u8, scratch: []u8
     var wide: [@as(afs.types.btree.records.IndexKey, undefined).Identity.len]u16 = undefined;
     for (parents) |component| {
         const identity = try widen(component, &wide);
-        const leaf = (try findLeaf(catalog, parent_id, identity, scratch)) orelse return null;
-        const record = search.searchLeafForStack(leaf.ptr, catalog.Index.NodeSize, descriptor(leaf).RecordCount, parent_id, identity) orelse return null;
+        const record = (try exact(Stack, catalog, parent_id, identity, scratch)) orelse return null;
         if (record.NodeId < afs.constants.nodes.FIRST_USER or record.NodeId == parent_id) return error.InvalidCatalog;
         parent_id = record.NodeId;
     }
@@ -74,10 +76,9 @@ pub fn open(catalog: *const Catalog, parents: []const []const u8, name: []const 
     const parent_id = (try stack(catalog, parents, scratch)) orelse return null;
     var wide: [@as(afs.types.btree.records.IndexKey, undefined).Identity.len]u16 = undefined;
     const identity = try widen(name, &wide);
-    const leaf = (try findLeaf(catalog, parent_id, identity, scratch)) orelse return null;
-    const unit = search.searchLeafForUnit(leaf.ptr, catalog.Index.NodeSize, descriptor(leaf).RecordCount, parent_id, identity) orelse return null;
+    const unit = (try exact(Unit, catalog, parent_id, identity, scratch)) orelse return null;
     if (unit.NodeId < afs.constants.nodes.FIRST_USER) return error.InvalidCatalog;
-    return unit.*;
+    return unit;
 }
 
 pub fn openLocation(catalog: *const Catalog, path: []const u8, scratch: []u8) ReadError!?Unit {
@@ -87,21 +88,19 @@ pub fn openLocation(catalog: *const Catalog, path: []const u8, scratch: []u8) Re
     var wide: [@as(afs.types.btree.records.IndexKey, undefined).Identity.len]u16 = undefined;
     while (true) {
         const identity = try widen(name, &wide);
-        const leaf = (try findLeaf(catalog, parent_id, identity, scratch)) orelse return null;
-        const count = descriptor(leaf).RecordCount;
         if (components.next()) |next| {
-            if (search.searchLeafForStack(leaf.ptr, catalog.Index.NodeSize, count, parent_id, identity)) |parent| {
+            if (try exact(Stack, catalog, parent_id, identity, scratch)) |parent| {
                 if (parent.NodeId < afs.constants.nodes.FIRST_USER or parent.NodeId == parent_id) return error.InvalidCatalog;
                 parent_id = parent.NodeId;
                 name = next;
                 continue;
             }
-            if (search.searchLeafForUnit(leaf.ptr, catalog.Index.NodeSize, count, parent_id, identity) != null) return error.NotAStack;
+            if (try exact(Unit, catalog, parent_id, identity, scratch) != null) return error.NotAStack;
             return null;
         }
-        const unit = search.searchLeafForUnit(leaf.ptr, catalog.Index.NodeSize, count, parent_id, identity) orelse return null;
+        const unit = (try exact(Unit, catalog, parent_id, identity, scratch)) orelse return null;
         if (unit.NodeId < afs.constants.nodes.FIRST_USER) return error.InvalidCatalog;
-        return unit.*;
+        return unit;
     }
 }
 
@@ -117,14 +116,45 @@ pub fn nodeAt(catalog: *const Catalog, index: u32, scratch: []u8) ReadError![]co
     return bytes;
 }
 
-fn findLeaf(catalog: *const Catalog, parent_id: u32, identity: []const u16, scratch: []u8) ReadError!?[]const u8 {
+fn exact(comptime Record: type, catalog: *const Catalog, parent: u32, identity: []const u16, scratch: []u8) ReadError!?Record {
+    const leaf = (try findLeaf(catalog, parent, identity, scratch)) orelse return null;
+    const header = descriptor(leaf.Bytes);
+    const last = header.RecordCount - 1;
+    const lookup = if (Record == Unit) search.searchLeafForUnit else search.searchLeafForStack;
+    const located = lookup(leaf.Bytes.ptr, catalog.Index.NodeSize, header.RecordCount, parent, identity) orelse return null;
+    const result = located.*;
+    const first_equal = search.compareKeys(parent, identity, keyAt(leaf.Bytes, 0)) == 0;
+    const last_equal = search.compareKeys(parent, identity, keyAt(leaf.Bytes, last)) == 0;
+    if (first_equal) try boundary(catalog, leaf.Number, header.BackwardLink, true, parent, identity, scratch);
+    if (last_equal) try boundary(catalog, leaf.Number, header.ForwardLink, false, parent, identity, scratch);
+    return result;
+}
+
+fn boundary(catalog: *const Catalog, number: u32, neighbor: u32, before: bool, parent: u32, identity: []const u16, scratch: []u8) ReadError!void {
+    const edge = if (before) catalog.Index.FirstLeafNode else catalog.Index.LastLeafNode;
+    if ((neighbor == 0) != (number == edge) or neighbor == number) return error.InvalidCatalog;
+    if (neighbor == 0) return;
+    const adjacent = try nodeAt(catalog, neighbor, scratch);
+    const header = descriptor(adjacent);
+    const link = if (before) header.ForwardLink else header.BackwardLink;
+    if (!header.isLeaf() or header.Height != 1 or header.RecordCount == 0 or link != number) return error.InvalidCatalog;
+    const key = keyAt(adjacent, if (before) header.RecordCount - 1 else 0);
+    const order = search.compareKeys(parent, identity, key);
+    if (if (before) order <= 0 else order >= 0) return error.InvalidCatalog;
+}
+
+fn keyAt(bytes: []const u8, ordinal: u16) *align(1) const Key {
+    return @ptrCast(afs.btree.node.getRecordPointerConst(bytes.ptr, @intCast(bytes.len), ordinal));
+}
+
+fn findLeaf(catalog: *const Catalog, parent_id: u32, identity: []const u16, scratch: []u8) ReadError!?Leaf {
     var index = catalog.Index.RootNode;
     var depth = catalog.Index.Depth;
     while (depth != 0) : (depth -= 1) {
         const bytes = try nodeAt(catalog, index, scratch);
         const node = descriptor(bytes);
         if (node.Height != depth or node.RecordCount == 0 or node.isLeaf() != (depth == 1)) return error.InvalidCatalog;
-        if (node.isLeaf()) return bytes;
+        if (node.isLeaf()) return .{ .Number = index, .Bytes = bytes };
         index = search.searchIndexNode(bytes.ptr, catalog.Index.NodeSize, node.RecordCount, parent_id, identity) orelse return error.InvalidCatalog;
     }
     return error.InvalidCatalog;

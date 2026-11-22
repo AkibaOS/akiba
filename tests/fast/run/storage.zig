@@ -122,6 +122,10 @@ test "GPT recognizes duplicate identities when the second entry straddles sector
     try sectors.duplicateEntry();
 }
 
+test "AFS exact lookup refuses a duplicate Unit at the adjacent leaf boundary" {
+    try afs.boundary.duplicate();
+}
+
 test "AFS spans fit entirely inside the volume" {
     try afs.bounds.spanBounds();
 }

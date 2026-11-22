@@ -101,6 +101,9 @@ pub fn malformedKeys() !void {
     var index = constants.TREE_INDEX;
     index[constants.FIRST_KEY_OFFSET] = 14;
     try std.testing.expect(!validate.catalogNode(&index));
+    buffer = constants.TREE_LEAF;
+    buffer[constants.SECOND_KEY_OFFSET + @offsetOf(types.IndexKey, "Identity")] = 'A';
+    try std.testing.expect(!validate.catalogNode(&buffer));
 }
 
 pub fn malformedPayloads() !void {
