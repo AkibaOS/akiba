@@ -15,6 +15,7 @@ const user = @import("mirai").user;
 
 const HandoffError = @import("mirai").bootstrap.errors.weaver.handoff.HandoffError;
 const Kata = kata.types.kata.Kata;
+const Startup = @import("shared").pulse.types.boot.control.Startup;
 const State = @import("mirai").bootstrap.types.weaver.state.State;
 const Thread = thread.types.thread.Thread;
 
@@ -84,15 +85,15 @@ pub fn grow(caller: *Thread) !u64 {
     return address;
 }
 
-pub fn reportStartup(caller: *Thread, ready: bool) !void {
+pub fn reportStartup(caller: *Thread, result: Startup) !void {
     const flags = guard.acquire();
     defer guard.release(flags);
     const state = try owned(caller);
     if (state.Startup != null) return HandoffError.InvalidState;
-    state.Startup = ready;
+    state.Startup = result;
 }
 
-pub fn startupState(identifier: u64) ?bool {
+pub fn startupState(identifier: u64) ?Startup {
     const flags = guard.acquire();
     defer guard.release(flags);
     const state = handoff orelse return null;
@@ -100,7 +101,8 @@ pub fn startupState(identifier: u64) ?bool {
 }
 
 pub fn startupFinished(identifier: u64) bool {
-    return startupState(identifier) orelse false;
+    const result = startupState(identifier) orelse return false;
+    return result == .Ready;
 }
 
 pub fn assignedTo(identifier: u64) ?u64 {

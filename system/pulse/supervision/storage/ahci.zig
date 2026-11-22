@@ -5,7 +5,6 @@ const std = @import("std");
 const invoke = @import("shared").invocation.call.native;
 const magic = @import("shared").afs.constants.magic;
 const protocol = @import("shared").ahci.constants.device.postman;
-const pulse = @import("pulse").supervision.inbox;
 const wire = @import("shared").ahci.constants.command.dma;
 
 const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;
@@ -14,14 +13,12 @@ const Header = @import("sdk").postman.types.letter.Header;
 const Operation = @import("shared").pulse.types.boot.storage.Operation;
 const Status = @import("shared").invocation.types.protocol.Status;
 
-pub fn start() BootDisk {
+pub fn start() !BootDisk {
     const launched = invoke.call(.BootstrapStorage, @intFromEnum(Operation.StartAhci), 0, 0, 0);
-    if (launched.Status != @intFromEnum(Status.Success)) pulse.stop(launched.Status);
-    if (launched.Value == 0) pulse.stop(@intFromEnum(Status.InvalidState));
-    if (!firstSector(launched.Value)) pulse.stop(@intFromEnum(Status.InvalidReply));
+    if (launched.Status != @intFromEnum(Status.Success) or launched.Value == 0) return error.AhciStartRefused;
+    if (!firstSector(launched.Value)) return error.AhciHandshakeRefused;
     const confirmed = invoke.call(.BootstrapStorage, @intFromEnum(Operation.ConfirmAhci), launched.Value, 0, 0);
-    if (confirmed.Status != @intFromEnum(Status.Success)) pulse.stop(confirmed.Status);
-    if (confirmed.Value == 0) pulse.stop(@intFromEnum(Status.InvalidReply));
+    if (confirmed.Status != @intFromEnum(Status.Success) or confirmed.Value == 0) return error.AhciHandshakeRefused;
     return .{ .KataID = launched.Value, .InstanceID = confirmed.Value };
 }
 

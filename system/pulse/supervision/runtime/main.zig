@@ -13,9 +13,13 @@ const WEAVER = @embedFile(asset.WEAVER_IMPORT);
 export const weaver_bootstrap: [WEAVER.len]u8 linksection(asset.WEAVER_SECTION) = WEAVER[0..WEAVER.len].*;
 
 pub fn main() noreturn {
-    const weaver = bootstrap.start();
-    const ahci = storage.ahci.start();
-    const afs = storage.afs.start(ahci.KataID, &afs_bootstrap);
-    bootstrap.configure(weaver, afs);
+    boot() catch |failure| runtime.failed(if (failure == error.AfsServiceRejected) .AfsBundle else .Services);
+}
+
+fn boot() !noreturn {
+    const weaver = try bootstrap.start();
+    const ahci = try storage.ahci.start();
+    const afs = try storage.afs.start(ahci.KataID, &afs_bootstrap);
+    try bootstrap.configure(weaver, afs);
     runtime.start(weaver, afs, ahci);
 }

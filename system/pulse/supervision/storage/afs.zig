@@ -6,18 +6,17 @@ const bundle = @import("shared").bundle.installed;
 const install = @import("shared").location.strings.installed.paths;
 const invoke = @import("shared").invocation.call.native;
 const memory = @import("pulse").supervision.memory;
-const pulse = @import("pulse").supervision.inbox;
 const storage = @import("pulse").supervision.client.storage;
 
 const Operation = @import("shared").pulse.types.boot.storage.Operation;
 const Status = @import("shared").invocation.types.protocol.Status;
 
-pub fn start(ahci: u64, expected: []const u8) u64 {
+pub fn start(ahci: u64, expected: []const u8) !u64 {
     const launched = invoke.call(.BootstrapStorage, @intFromEnum(Operation.StartAfs), ahci, 0, 0);
-    if (launched.Status != @intFromEnum(Status.Success)) pulse.stop(launched.Status);
-    if (launched.Value == 0 or !verified(launched.Value, expected)) pulse.stop(@intFromEnum(Status.InvalidReply));
+    if (launched.Status != @intFromEnum(Status.Success) or launched.Value == 0) return error.AfsStartRefused;
+    if (!verified(launched.Value, expected)) return error.AfsServiceRejected;
     const confirmed = invoke.call(.BootstrapStorage, @intFromEnum(Operation.ConfirmAfs), launched.Value, 0, 0);
-    if (confirmed.Status != @intFromEnum(Status.Success)) pulse.stop(confirmed.Status);
+    if (confirmed.Status != @intFromEnum(Status.Success)) return error.AfsHandshakeRefused;
     return launched.Value;
 }
 

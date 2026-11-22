@@ -27,7 +27,13 @@ pub fn activate(info: *const BootInfo) !void {
         try scheduler.yield();
         if (weaver.startupState(prepared.ID) == null) halt.waitForInterrupt();
     }
-    if (!weaver.startupFinished(prepared.ID)) return PulseBootError.ServiceStartupFailed;
+    switch (weaver.startupState(prepared.ID).?) {
+        .Ready => {},
+        .Failed => |reason| return switch (reason) {
+            .AfsBundle => PulseBootError.AfsServiceRejected,
+            .Services => PulseBootError.ServiceStartupFailed,
+        },
+    }
     if (!prepared.Thread.Started or prepared.Thread.Mode != .Persona) return PulseBootError.PulseDidNotEnterPersona;
     if (!weaver.readyFor(prepared.ID)) return PulseBootError.WeaverNotReady;
     if (provider.readyDriver(prepared.ID) == null) return PulseBootError.AhciDriverNotReady;

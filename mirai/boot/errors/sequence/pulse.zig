@@ -2,6 +2,7 @@
 
 pub const PulseBootError = error{
     AfsServiceNotReady,
+    AfsServiceRejected,
     AhciDriverNotReady,
     BootVolumeMissing,
     PulseDidNotEnterPersona,

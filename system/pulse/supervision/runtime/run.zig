@@ -20,15 +20,13 @@ const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;
 const Context = @import("pulse").supervision.types.runtime.context.Context;
 const Document = @import("pulse").world.types.parse.document.Document;
 const Entry = @import("shared").device.types.inventory.Entry;
+const Failure = @import("shared").pulse.types.boot.control.Failure;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
 const Query = @import("shared").invocation.types.protocol.Query;
 const Status = @import("shared").invocation.types.protocol.Status;
 
 pub fn start(weaver: u64, afs: u64, disk: BootDisk) noreturn {
-    run(weaver, afs, disk) catch {
-        report(false);
-        pulse.listen();
-    };
+    run(weaver, afs, disk) catch failed(.Services);
 }
 
 fn run(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
@@ -45,7 +43,7 @@ fn run(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
         policy.shutdown(&plan);
     };
     const ready = drive.startupReady(&context);
-    report(ready);
+    report(if (ready) null else .Services);
     if (context.Phase == .Starting) context.Phase = if (drive.degraded(&context)) .Degraded else .Running;
     inbox.listen(&context);
 }
@@ -66,8 +64,13 @@ fn configured(allocator: std.mem.Allocator, afs: u64, boot_instance: u64) !Docum
     return jobs.make(allocator, &world, drivers.Candidates, services.Candidates, devices, boot_instance);
 }
 
-fn report(ready: bool) void {
-    const operation: Operation = if (ready) .StartupReady else .StartupFailed;
-    const result = invoke.call(.BootstrapWeaver, @intFromEnum(operation), 0, 0, 0);
+pub fn failed(reason: Failure) noreturn {
+    report(reason);
+    pulse.listen();
+}
+
+fn report(reason: ?Failure) void {
+    const operation: Operation = if (reason == null) .StartupReady else .StartupFailed;
+    const result = invoke.call(.BootstrapWeaver, @intFromEnum(operation), if (reason) |failure| @intFromEnum(failure) else 0, 0, 0);
     if (result.Status != @intFromEnum(Status.Success)) pulse.stop(result.Status);
 }

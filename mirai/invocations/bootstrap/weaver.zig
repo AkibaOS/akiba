@@ -5,6 +5,7 @@ const std = @import("std");
 const abi = @import("shared").invocation.types.protocol;
 const handoff = @import("mirai").bootstrap.weaver.handoff;
 
+const Failure = @import("shared").pulse.types.boot.control.Failure;
 const Frame = @import("mirai").interrupts.types.frame.InterruptFrame;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
 const Thread = @import("mirai").thread.types.thread.Thread;
@@ -35,9 +36,14 @@ fn perform(caller: *Thread, frame: *const Frame) !u64 {
             try handoff.confirm(caller, frame.RSI);
             break :confirmed 0;
         },
-        .StartupReady, .StartupFailed => reported: {
+        .StartupReady => reported: {
             if (frame.RSI != 0) return error.InvalidArgument;
-            try handoff.reportStartup(caller, operation == .StartupReady);
+            try handoff.reportStartup(caller, .Ready);
+            break :reported 0;
+        },
+        .StartupFailed => reported: {
+            const reason = std.enums.fromInt(Failure, frame.RSI) orelse return error.InvalidArgument;
+            try handoff.reportStartup(caller, .{ .Failed = reason });
             break :reported 0;
         },
     };

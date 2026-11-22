@@ -2,7 +2,6 @@
 
 const std = @import("std");
 
-const inbox = @import("pulse").supervision.inbox;
 const invoke = @import("shared").invocation.call.native;
 const letters = @import("shared").launch.constants.service.postman;
 const status = @import("shared").pulse.constants.boot.weaver;
@@ -12,10 +11,9 @@ const Header = @import("sdk").postman.types.letter.Header;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
 const Status = @import("shared").invocation.types.protocol.Status;
 
-pub fn start() u64 {
+pub fn start() !u64 {
     const launched = invoke.call(.BootstrapWeaver, @intFromEnum(Operation.Start), 0, 0, 0);
-    if (launched.Status != @intFromEnum(Status.Success)) inbox.stop(launched.Status);
-    if (launched.Value == 0) inbox.stop(@intFromEnum(Status.InvalidState));
+    if (launched.Status != @intFromEnum(Status.Success) or launched.Value == 0) return error.WeaverStartRefused;
     var header: Header = undefined;
     const query: Call = .{
         .Destination = launched.Value,
@@ -27,15 +25,14 @@ pub fn start() u64 {
         .Metadata = @intFromPtr(&header),
     };
     const replied = invoke.call(.Call, @intFromPtr(&query), 0, 0, 0);
-    if (replied.Status != @intFromEnum(Status.Success)) inbox.stop(replied.Status);
-    if (replied.Value != 0 or header.Sender != launched.Value or header.Type != status.READY or
-        header.Length != 0 or header.ReplyTicket != 0) inbox.stop(@intFromEnum(Status.InvalidReply));
+    if (replied.Status != @intFromEnum(Status.Success) or replied.Value != 0 or header.Sender != launched.Value or
+        header.Type != status.READY or header.Length != 0 or header.ReplyTicket != 0) return error.WeaverHandshakeRefused;
     const confirmation = invoke.call(.BootstrapWeaver, @intFromEnum(Operation.Confirm), launched.Value, 0, 0);
-    if (confirmation.Status != @intFromEnum(Status.Success)) inbox.stop(confirmation.Status);
+    if (confirmation.Status != @intFromEnum(Status.Success)) return error.WeaverHandshakeRefused;
     return launched.Value;
 }
 
-pub fn configure(weaver: u64, afs: u64) void {
+pub fn configure(weaver: u64, afs: u64) !void {
     var payload: [@sizeOf(u64)]u8 = undefined;
     std.mem.writeInt(u64, &payload, afs, .little);
     var header: Header = undefined;
@@ -49,7 +46,6 @@ pub fn configure(weaver: u64, afs: u64) void {
         .Metadata = @intFromPtr(&header),
     };
     const response = invoke.call(.Call, @intFromPtr(&query), 0, 0, 0);
-    if (response.Status != @intFromEnum(Status.Success)) inbox.stop(response.Status);
-    if (response.Value != 0 or header.Sender != weaver or header.Type != letters.CONFIGURED or
-        header.Length != 0 or header.ReplyTicket != 0) inbox.stop(@intFromEnum(Status.InvalidReply));
+    if (response.Status != @intFromEnum(Status.Success) or response.Value != 0 or header.Sender != weaver or
+        header.Type != letters.CONFIGURED or header.Length != 0 or header.ReplyTicket != 0) return error.WeaverConfigurationRefused;
 }

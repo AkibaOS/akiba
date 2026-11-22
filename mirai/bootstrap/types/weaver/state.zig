@@ -2,6 +2,8 @@
 
 const memory = @import("shared").launch.constants.service.memory;
 
+const Startup = @import("shared").pulse.types.boot.control.Startup;
+
 pub const State = struct {
     PulseID: u64,
     Image: ?[]u8,
@@ -9,5 +11,5 @@ pub const State = struct {
     Confirmed: bool = false,
     HeapEnd: u64 = memory.BASE,
     PulseHeapEnd: u64 = memory.BASE,
-    Startup: ?bool = null,
+    Startup: ?Startup = null,
 };
