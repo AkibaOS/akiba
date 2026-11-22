@@ -2,6 +2,7 @@
 zig-out
 .zig-cache/
 iso/
+/.iso.generations/
 
 # Legacy reference files
 akiba.old

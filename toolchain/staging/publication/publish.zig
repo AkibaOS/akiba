@@ -1,85 +1,108 @@
-//! Publish The Completed Image Without Losing Its Prior Working Stage
+//! Activate A Complete Disk And Source Generation Together
 
 const std = @import("std");
 
+const compare = @import("staging").tree.compare;
 const copy = @import("staging").tree.copy;
 const labels = @import("staging").strings.command;
 const links = @import("staging").tree.links;
 
+const Target = @import("staging").types.publication.target.Target;
+
 pub fn disk(allocator: std.mem.Allocator, source: []const u8, image: []const u8, destination: []const u8) !void {
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
+    const owned = arena.allocator();
     const cwd = std.fs.cwd();
+    const name = std.fs.path.basename(destination);
+    if (name.len == 0 or std.mem.eql(u8, name, ".") or std.mem.eql(u8, name, "..")) return error.InvalidPublicationTarget;
+    const folder = std.fs.path.dirname(destination) orelse ".";
+    try ordinary(folder);
     try ordinary(destination);
     try links.ordinary(image);
-    cwd.makeDir(destination) catch |failure| if (failure != error.PathAlreadyExists) return failure;
-    var parent = try cwd.openDir(destination, .{ .iterate = true, .no_follow = true });
+    if ((try cwd.statFile(image)).kind != .file) return error.InvalidStageSource;
+    var parent = try cwd.openDir(folder, .{ .no_follow = true });
     defer parent.close();
-    parent.makeDir(labels.PUBLICATION_LOCK) catch |failure| {
-        if (failure == error.PathAlreadyExists) return error.PublicationBusy;
-        return failure;
+    const storage = try std.fmt.allocPrint(owned, labels.GENERATIONS_FORMAT, .{name});
+    const storage_path = try std.fs.path.join(owned, &.{ folder, storage });
+    try ordinary(storage_path);
+    parent.makeDir(storage) catch |failure| if (failure != error.PathAlreadyExists) return failure;
+    var generations = try parent.openDir(storage, .{ .no_follow = true });
+    defer generations.close();
+    try ordinary(try std.fs.path.join(owned, &.{ storage_path, labels.PUBLICATION_LOCK }));
+    var lock = generations.createFile(labels.PUBLICATION_LOCK, .{ .read = true, .truncate = false, .lock = .exclusive, .lock_nonblocking = true }) catch |failure| {
+        return if (failure == error.WouldBlock or failure == error.FileBusy) error.PublicationBusy else failure;
     };
-    defer parent.deleteDir(labels.PUBLICATION_LOCK) catch |failure| std.debug.print(labels.CLEANUP_FAILED, .{ labels.PUBLICATION_LOCK, @errorName(failure) });
-    const old = try present(allocator, parent, destination, labels.STABLE_TREE, .directory);
-    _ = try present(allocator, parent, destination, labels.STABLE_IMAGE, .file);
-    const scratch = try copy.reserve(allocator, parent);
-    defer allocator.free(scratch);
+    defer lock.close();
+    const old = try current(owned, destination);
+    const published = try std.fs.path.join(owned, &.{ destination, labels.STABLE_IMAGE });
+    const staged = try std.fs.path.join(owned, &.{ destination, labels.STABLE_TREE });
+    if (old.Image and old.Tree and try compare.files(image, published) and try compare.trees(owned, source, staged)) {
+        std.debug.print(labels.UNCHANGED, .{published});
+        return;
+    }
+    const scratch = try copy.reserve(owned, generations);
     var retained = false;
-    defer if (!retained) copy.remove(parent, scratch);
-    const previous = try std.fs.path.join(allocator, &.{ scratch, labels.PREVIOUS });
-    defer allocator.free(previous);
-    const candidate = try std.fs.path.join(allocator, &.{ scratch, labels.TREE });
-    defer allocator.free(candidate);
-    const pending_image = try std.fs.path.join(allocator, &.{ scratch, labels.STABLE_IMAGE });
-    defer allocator.free(pending_image);
-    const saved = try std.fs.path.join(allocator, &.{ destination, previous });
-    defer allocator.free(saved);
-    const published = try std.fs.path.join(allocator, &.{ destination, labels.STABLE_IMAGE });
-    defer allocator.free(published);
-    {
-        try parent.makeDir(candidate);
-        var next = try parent.openDir(candidate, .{ .no_follow = true });
-        defer next.close();
-        try copy.tree(allocator, source, next);
-        if ((try cwd.statFile(image)).kind != .file) return error.InvalidStageSource;
-        try cwd.copyFile(image, parent, pending_image, .{});
-    }
-    if ((try present(allocator, parent, destination, labels.STABLE_TREE, .directory)) != old) return error.PublicationChanged;
-    _ = try present(allocator, parent, destination, labels.STABLE_IMAGE, .file);
-    var archived = false;
-    var moved = false;
-    errdefer {
-        if (moved) parent.rename(labels.STABLE_TREE, candidate) catch {
-            retained = true;
-        };
-        if (archived) parent.rename(previous, labels.STABLE_TREE) catch {
-            retained = true;
+    defer if (!retained) copy.remove(generations, scratch);
+    try prepare(owned, generations, scratch, source, image);
+    if (!std.meta.eql(old, try current(owned, destination))) return error.PublicationChanged;
+    const previous = try std.fs.path.join(owned, &.{ storage, scratch, labels.PREVIOUS });
+    const candidate = try std.fs.path.join(owned, &.{ storage, scratch, labels.TREE });
+    const saved = try std.fs.path.join(owned, &.{ folder, previous });
+    errdefer if (retained) {
+        if (parent.rename(previous, name)) |_| {
+            retained = false;
+        } else |_| {
             std.debug.print(labels.ROLLBACK_FAILED, .{saved});
-        };
-    }
-    if (old) {
-        try parent.rename(labels.STABLE_TREE, previous);
-        archived = true;
-    }
-    try parent.rename(candidate, labels.STABLE_TREE);
-    moved = true;
-    try parent.rename(pending_image, labels.STABLE_IMAGE);
-    if (archived) {
+        }
+    };
+    if (old.Exists) {
+        try parent.rename(name, previous);
         retained = true;
-        std.debug.print(labels.PRESERVED, .{saved});
     }
+    try parent.rename(candidate, name);
+    if (retained) std.debug.print(labels.PRESERVED, .{saved});
     std.debug.print(labels.PUBLISHED, .{published});
 }
 
-fn present(allocator: std.mem.Allocator, parent: std.fs.Dir, directory: []const u8, name: []const u8, kind: std.fs.File.Kind) !bool {
-    var it = parent.iterate();
-    while (try it.next()) |entry| {
-        if (!std.ascii.eqlIgnoreCase(entry.name, name)) continue;
-        if (!std.mem.eql(u8, name, entry.name) or entry.kind != kind) return error.InvalidPublicationTarget;
-        const path = try std.fs.path.join(allocator, &.{ directory, entry.name });
+fn prepare(allocator: std.mem.Allocator, generations: std.fs.Dir, scratch: []const u8, source: []const u8, image: []const u8) !void {
+    const tree = try std.fs.path.join(allocator, &.{ scratch, labels.TREE, labels.STABLE_TREE });
+    const staged_image = try std.fs.path.join(allocator, &.{ scratch, labels.TREE, labels.STABLE_IMAGE });
+    try generations.makePath(tree);
+    var output = try generations.openDir(tree, .{ .no_follow = true });
+    defer output.close();
+    try copy.tree(allocator, source, output);
+    try std.fs.cwd().copyFile(image, generations, staged_image, .{});
+}
+
+fn current(allocator: std.mem.Allocator, destination: []const u8) !Target {
+    try ordinary(destination);
+    var directory = std.fs.cwd().openDir(destination, .{ .iterate = true, .no_follow = true }) catch |failure| switch (failure) {
+        error.FileNotFound => return .{},
+        else => return failure,
+    };
+    defer directory.close();
+    var result: Target = .{ .Exists = true };
+    var entries = directory.iterate();
+    while (try entries.next()) |entry| {
+        if (std.mem.eql(u8, entry.name, labels.STABLE_TREE) and entry.kind == .directory) {
+            result.Tree = true;
+        } else if (std.mem.eql(u8, entry.name, labels.STABLE_IMAGE) and entry.kind == .file) {
+            result.Image = true;
+        } else if (entry.kind != .directory or !legacyArchive(entry.name)) return error.InvalidPublicationTarget;
+        const path = try std.fs.path.join(allocator, &.{ destination, entry.name });
         defer allocator.free(path);
         try ordinary(path);
+    }
+    return result;
+}
+
+fn legacyArchive(name: []const u8) bool {
+    if (std.mem.startsWith(u8, name, labels.TEMPORARY_PREFIX)) {
+        _ = std.fmt.parseInt(u64, name[labels.TEMPORARY_PREFIX.len..], 16) catch return false;
         return true;
     }
-    return false;
+    return name.len > labels.LEGACY_HISTORY_PREFIX.len and std.mem.startsWith(u8, name, labels.LEGACY_HISTORY_PREFIX);
 }
 
 fn ordinary(path: []const u8) !void {

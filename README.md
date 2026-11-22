@@ -19,4 +19,6 @@ Use Zig 0.15.2 from the repository root. Booting also requires x86-64 QEMU and c
 | `zig build test-guest` | Run the diagnostic guest explicitly. Pass `-- --unattended` to bypass its boot menu. |
 | `zig build test-guest-runner` | Build the diagnostic runner and disk without launching QEMU. |
 
+When the disk or stage changes, the previous complete generation is retained under `.iso.generations/`. An unchanged build does not create another copy. Keep manually maintained files outside the generated `iso/` directory.
+
 For the stock launch, set `-Dqemu` for a non-default QEMU executable. Set `-Dfirmware-code` and `-Dfirmware-vars` to override firmware discovery (`AKIBA_UEFI_CODE` and `AKIBA_UEFI_VARS` also work). The launcher copies the variables template rather than modifying it. `-Dserial-log` captures serial output, `-Dqmp-port` enables local QMP, and arguments after `--` go to QEMU.
