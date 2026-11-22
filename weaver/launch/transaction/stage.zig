@@ -2,6 +2,7 @@
 
 const launch = @import("weaver").launch;
 const shared = @import("shared").launch;
+const records = @import("sdk").entry.record.wire;
 const sizes = @import("common").constants.memory.sizes;
 const weaver = @import("weaver");
 
@@ -22,12 +23,12 @@ pub fn stage(channel: Channel, plan: *const Plan, options: Options, spans: Spans
         _ = try invoke(channel, .Allocate, address, .ReadOnly);
         _ = try invoke(channel, .Seal, address, .ReadWrite);
     }
-    try startup(channel, options, spans);
+    try record(channel, options, spans);
     const request: wire.Start = .{
         .Entry = plan.Placement.Executable.Image.Entry,
         .StackBase = options.StackBase,
         .StackLength = spans.StackLength,
-        .Startup = options.StartupBase,
+        .Record = options.RecordBase,
     };
     return invoke(channel, .Start, @intFromPtr(&request), .ReadOnly);
 }
@@ -79,16 +80,16 @@ fn image(channel: Channel, plan: *const Plan, cache: ?*Cache, boundary: usize) R
     }
 }
 
-fn startup(channel: Channel, options: Options, spans: Spans) RequestError!void {
-    var address = spans.Startup.Start;
-    while (address < spans.Startup.End) : (address += sizes.PAGE_SIZE) _ = try invoke(channel, .Allocate, address, .ReadOnly);
-    const header = shared.startup.encode(options.Identity.len, options.Parameters.len);
-    const identity = spans.Startup.Start + header.len;
-    try copy(channel, spans.Startup.Start, &header);
+fn record(channel: Channel, options: Options, spans: Spans) RequestError!void {
+    var address = spans.Record.Start;
+    while (address < spans.Record.End) : (address += sizes.PAGE_SIZE) _ = try invoke(channel, .Allocate, address, .ReadOnly);
+    const header = records.encode(options.Identity.len, options.Parameters.len, options.LauncherID);
+    const identity = spans.Record.Start + header.len;
+    try copy(channel, spans.Record.Start, &header);
     try copy(channel, identity, options.Identity);
     try copy(channel, identity + options.Identity.len, options.Parameters);
-    address = spans.Startup.Start;
-    while (address < spans.Startup.End) : (address += sizes.PAGE_SIZE) _ = try invoke(channel, .Seal, address, .ReadOnly);
+    address = spans.Record.Start;
+    while (address < spans.Record.End) : (address += sizes.PAGE_SIZE) _ = try invoke(channel, .Seal, address, .ReadOnly);
 }
 
 fn copy(channel: Channel, destination: u64, bytes: []const u8) RequestError!void {

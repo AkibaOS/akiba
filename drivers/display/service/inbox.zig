@@ -1,7 +1,7 @@
 //! Serve Mode Queries And Complete Present Requests From Pulse
 
 const blit = @import("display").raster.blit;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const limits = @import("shared").persona.constants.postman;
 const protocol = @import("shared").display.constants.postman;
 const service = @import("shared").pulse.constants.supervision.protocol;

@@ -22,7 +22,7 @@ pub fn run() !void {
     const image = try bootstrap.image.prepare.prepare(thread.state.getCurrent().?.Owner, &IMAGE_BYTES, .{
         .StackBase = stack_base,
         .StackPages = stack_pages,
-        .Startup = .{ .Identity = labels.STARTUP_IDENTITY, .Parameters = &.{} },
+        .Record = .{ .Identity = labels.STARTUP_IDENTITY, .Parameters = &.{} },
     });
     defer bootstrap.image.abort.abort(image) catch |failure| verify.failure(failure);
     const first_guard = stack_base - inputs.PAGE_BYTES;

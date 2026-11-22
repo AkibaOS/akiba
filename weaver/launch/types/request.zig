@@ -11,7 +11,8 @@ pub const Options = struct {
     Policy: Policy,
     StackBase: u64,
     StackPages: u64,
-    StartupBase: u64,
+    RecordBase: u64,
+    LauncherID: u64,
     Identity: []const u8,
     Parameters: []const u8,
     Cache: ?*Cache = null,
@@ -19,7 +20,7 @@ pub const Options = struct {
 
 pub const Spans = struct {
     GuardedStack: image.Interval,
-    Startup: image.Interval,
+    Record: image.Interval,
     StackLength: u64,
 };
 

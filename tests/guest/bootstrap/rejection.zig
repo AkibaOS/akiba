@@ -49,11 +49,11 @@ pub fn run() !void {
     bad.StackBase = inputs.CODE_ADDRESS - 2 * inputs.PAGE_BYTES;
     correct = rejects(&VALID, bad, error.StackOverlap) and correct;
     bad = options;
-    bad.Startup = .{ .Identity = &.{}, .Parameters = &.{} };
-    correct = rejects(&VALID, bad, error.InvalidStartup) and correct;
-    bad.Startup = .{ .Identity = labels.STARTUP_IDENTITY, .Parameters = &.{} };
+    bad.Record = .{ .Identity = &.{}, .Parameters = &.{} };
+    correct = rejects(&VALID, bad, error.InvalidRecord) and correct;
+    bad.Record = .{ .Identity = labels.STARTUP_IDENTITY, .Parameters = &.{} };
     bad.Argument = inputs.ARGUMENT;
-    correct = rejects(&VALID, bad, error.InvalidStartup) and correct;
+    correct = rejects(&VALID, bad, error.InvalidRecord) and correct;
     const next = try kata.create.create();
     const unchanged_ids = next.ID == identifier + 1;
     try kata.destroy.destroy(next);

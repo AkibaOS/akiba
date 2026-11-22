@@ -2,8 +2,8 @@
 
 const std = @import("std");
 
+const executable = @import("../executable/executable.zig");
 const names = @import("../strings/names.zig");
-const native = @import("../persona/native.zig");
 const paths = @import("../strings/paths.zig");
 const types = @import("../types/modules/dependencies.zig");
 
@@ -38,8 +38,9 @@ pub fn create(builder: *std.Build) types.Modules {
     return .{
         .Common = common,
         .Shared = shared,
+        .Sdk = sdk,
         .Assembly = assembly,
         .Compiler = compiler,
-        .PersonaStartup = native.artifact(builder, common),
+        .BinaryEntry = executable.native.object(builder),
     };
 }

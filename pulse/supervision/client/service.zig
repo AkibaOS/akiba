@@ -1,6 +1,6 @@
 //! Bound Service Readiness And Shutdown By Actual Replies And Outcomes
 
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const protocol = @import("shared").pulse.constants.supervision.protocol;
 
 const Call = @import("shared").persona.types.call.Call;

@@ -24,5 +24,4 @@ pub const TRIGGER_SHUTDOWN: u64 = 0x544553540001;
 pub const FAIL: u64 = 0x544553540002;
 pub const ACK: u64 = 0x544553540003;
 pub const EXIT_RESULT: u64 = 37;
-pub const PARAMETER_PREFIX = @sizeOf(u64);
-pub const HEADER_BYTES = 3 * @sizeOf(u64);
+pub const HEADER_BYTES = 4 * @sizeOf(u64);

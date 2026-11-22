@@ -41,6 +41,7 @@ pub fn run() !void {
     try harness.waitBlocked(&server);
     try refuse(server.ID, .Missing);
     try refuse(server.ID, .RefuseLoad);
+    try refuse(server.ID, .WrongLauncher);
     try execute(server.ID);
     try exerciseCache(server.ID);
 }
@@ -55,6 +56,9 @@ fn refuse(server: u64, comptime mode: types.Mode) !void {
     const cleanup = user.state.ledger.count() == before and kataCount() == katas and result.Child == 0;
     if (mode == .Missing) {
         verify.require(cleanup and result.State == .MissingLibrary and result.Begins == 0 and result.Allocations == 0 and result.Aborts == 0, labels.MISSING);
+    } else if (mode == .WrongLauncher) {
+        verify.require(cleanup and result.State == .Refused and result.Begins == 1 and result.Allocations > 2 and result.Aborts == 1 and
+            result.RejectedStatus == inputs.INVALID_ARGUMENT, labels.WRONG_LAUNCHER);
     } else {
         verify.require(cleanup and result.State == .Refused and result.Begins == 1 and result.Allocations == 2 and result.Aborts == 1 and
             result.RejectedStatus == inputs.INVALID_ADDRESS, labels.ROLLBACK);

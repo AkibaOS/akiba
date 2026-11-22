@@ -4,7 +4,7 @@ const std = @import("std");
 
 const inbox = @import("pulse").supervision.inbox;
 const letters = @import("shared").launch.constants.service.postman;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const status = @import("shared").pulse.constants.boot.weaver;
 
 const Call = @import("shared").persona.types.call.Call;

@@ -37,7 +37,7 @@ fn startupMatches(argument: u64) bool {
     if (argument < values.PAGE_SIZE or argument > values.USER_LAST + 1 - length or argument % values.PAGE_SIZE != 0) return false;
     const bytes: [*]const volatile u8 = @ptrFromInt(argument);
     if (word(bytes, 0) != values.STARTUP_VERSION or word(bytes, field_bytes) != startup.IDENTITY.len or
-        word(bytes, 2 * field_bytes) != values.STARTUP_PARAMETER_BYTES) return false;
+        word(bytes, 2 * field_bytes) != values.STARTUP_PARAMETER_BYTES or word(bytes, 3 * field_bytes) == 0) return false;
     for (startup.IDENTITY, 0..) |expected, index| if (bytes[identity + index] != expected) return false;
     for (0..values.STARTUP_PARAMETER_BYTES) |index| {
         const expected = @as(u8, @truncate(index)) ^ @as(u8, @truncate(index >> @bitSizeOf(u8))) ^ values.STARTUP_PARAMETER_MASK;

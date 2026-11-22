@@ -29,7 +29,11 @@ pub fn start(volume: Volume) !Prepared {
     const payload = try embedded.weaver(file.Bytes);
     const ahci = try embedded.ahci(file.Bytes);
     const filesystem = try embedded.afs(file.Bytes);
-    const prepared = try image.prepare.prepare(kernel, file.Bytes, .{ .StackBase = stack.BASE, .StackPages = stack.PAGES });
+    const prepared = try image.prepare.prepare(kernel, file.Bytes, .{
+        .StackBase = stack.BASE,
+        .StackPages = stack.PAGES,
+        .Record = .{ .Identity = install.FLAT_PULSE_PATH, .Parameters = &.{} },
+    });
     errdefer image.abort.abort(prepared) catch @panic(labels.ROLLBACK_FAILED);
     if (!kata.lifecycle.designatePulse(prepared.Owner)) return PulseError.DesignationRefused;
     if (!handoff.arm(prepared.Owner, file.Location, volume)) return PulseError.BootDiskHandoffRefused;

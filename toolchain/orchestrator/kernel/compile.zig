@@ -30,6 +30,7 @@ pub fn artifact(builder: *std.Build, modules: types.modules.dependencies.Modules
     });
     module.addImport(names.MODULE_COMMON, modules.Common);
     module.addImport(names.MODULE_SHARED, modules.Shared);
+    module.addImport(names.MODULE_SDK, modules.Sdk);
     module.addImport(names.MODULE_ASSEMBLY, modules.Assembly);
     module.addImport(names.EXECUTABLE_MIRAI, module);
     const options = builder.addOptions();
@@ -46,12 +47,14 @@ pub fn artifact(builder: *std.Build, modules: types.modules.dependencies.Modules
         checks.addImport(names.EXECUTABLE_MIRAI, module);
         checks.addAnonymousImport(names.IMPORT_ELF_IMAGE, .{ .root_source_file = fixture.artifact(builder).getEmittedBin() });
         checks.addAnonymousImport(names.IMPORT_PROVISION_IMAGE, .{ .root_source_file = fixture.provision(builder).getEmittedBin() });
+        checks.addAnonymousImport(names.IMPORT_ORDINARY_IMAGE, .{ .root_source_file = fixture.ordinary(builder, modules).getEmittedBin() });
         checks.addAnonymousImport(names.IMPORT_DYNAMIC_IMAGE, .{ .root_source_file = dynamic.Program });
         checks.addAnonymousImport(names.IMPORT_DYNAMIC_LIBRARY, .{ .root_source_file = dynamic.Library });
         const weaver = builder.createModule(.{ .root_source_file = builder.path(paths.WEAVER_ROOT) });
         weaver.addImport(names.MODULE_WEAVER, weaver);
         weaver.addImport(names.MODULE_COMMON, modules.Common);
         weaver.addImport(names.MODULE_SHARED, modules.Shared);
+        weaver.addImport(names.MODULE_SDK, modules.Sdk);
         checks.addImport(names.MODULE_WEAVER, weaver);
         checks.addAnonymousImport(names.IMPORT_WEAVER_FIXTURE, .{ .root_source_file = fixture.weaverRequest(builder, modules, weaver, dynamic).getEmittedBin() });
         const probes = builder.createModule(.{

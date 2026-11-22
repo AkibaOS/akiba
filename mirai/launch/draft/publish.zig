@@ -9,11 +9,11 @@ const thread = @import("mirai").thread;
 
 const Transaction = @import("mirai").launch.types.transaction.Transaction;
 
-pub fn start(draft: *Transaction, entry: u64, stack_base: u64, stack_length: u64, startup_address: u64) !u64 {
+pub fn start(draft: *Transaction, entry: u64, stack_base: u64, stack_length: u64, record: u64, launcher: u64) !u64 {
     const owner = try pages.child(draft);
     if (draft.LoadingPages != 0) return error.InvalidState;
-    try bootstrap.image.startup.validate(owner, startup_address);
-    const initial = try thread.user.create(owner, entry, stack_base, stack_length, startup_address);
+    try bootstrap.image.record.validate(owner, record, launcher);
+    const initial = try thread.user.create(owner, entry, stack_base, stack_length, record);
     errdefer thread.destroy.destroy(initial) catch @panic(messages.ROLLBACK_THREAD);
     const identifier = try bootstrap.image.start.start(.{
         .ID = owner.ID,

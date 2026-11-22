@@ -28,10 +28,12 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     checks.addImport(names.MODULE_TESTS, checks);
     checks.addImport(names.MODULE_COMMON, modules.Common);
     checks.addImport(names.MODULE_SHARED, modules.Shared);
+    checks.addImport(names.MODULE_SDK, modules.Sdk);
     const weaver = builder.createModule(.{ .root_source_file = builder.path(paths.WEAVER_ROOT) });
     weaver.addImport(names.MODULE_WEAVER, weaver);
     weaver.addImport(names.MODULE_COMMON, modules.Common);
     weaver.addImport(names.MODULE_SHARED, modules.Shared);
+    weaver.addImport(names.MODULE_SDK, modules.Sdk);
     checks.addImport(names.MODULE_WEAVER, weaver);
     const supervisor = builder.createModule(.{ .root_source_file = builder.path(paths.PULSE_ROOT) });
     supervisor.addImport(names.EXECUTABLE_PULSE, supervisor);
@@ -72,6 +74,7 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
         }
         if (std.mem.eql(u8, suite.Root, paths.WEAVER_TEST_ROOT)) {
             root.addAnonymousImport(names.IMPORT_AHCI_IMAGE, .{ .root_source_file = personas.file(.Ahci) });
+            root.addAnonymousImport(names.IMPORT_ORDINARY_IMAGE, .{ .root_source_file = fixture.ordinary(builder, modules).getEmittedBin() });
             root.addAnonymousImport(names.IMPORT_DYNAMIC_IMAGE, .{ .root_source_file = dynamic.Program });
             root.addAnonymousImport(names.IMPORT_DYNAMIC_LIBRARY, .{ .root_source_file = dynamic.Library });
         }
@@ -101,6 +104,7 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     _ = stage.addCopyFile(guest.getEmittedBin(), paths.GUEST_OUTPUT);
     _ = stage.addCopyFile(dynamic.Program, diskfixture.PATH);
     _ = stage.addCopyFile(dynamic.Program, installed.INSTALLED_ELF);
+    _ = stage.addCopyFile(dynamic.Program, services.INSTALLED_SERVICE);
     _ = stage.addCopyFile(dynamic.Program, bundles.CHECK_BINARY);
     _ = stage.add(bundles.CHECK_MANIFEST, bundles.DESCRIPTOR);
     _ = stage.addCopyFile(dynamic.Library, installed.INSTALLED_LIBRARY);

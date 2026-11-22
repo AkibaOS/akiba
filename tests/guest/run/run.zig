@@ -42,9 +42,10 @@ const groups = .{
     .{ grouptext.MEMORY_GROUP_OWNED, .{ guest.user.regressions.run, guest.user.population.run, guest.user.failure.run } },
     .{ grouptext.GUEST_GROUP_MEMORY, .{ guest.user.memory.run, guest.user.sharing.run, guest.user.reference.run } },
     .{ grouptext.ELF_GROUP, .{
-        guest.bootstrap.image.run,   guest.bootstrap.rejection.run,    guest.bootstrap.pressure.run,
-        guest.bootstrap.growth.run,  guest.bootstrap.finalization.run, guest.bootstrap.order.run,
-        guest.bootstrap.startup.run, guest.bootstrap.execution.run,    guest.bootstrap.dynamic.run,
+        guest.bootstrap.image.run,    guest.bootstrap.rejection.run,    guest.bootstrap.pressure.run,
+        guest.bootstrap.growth.run,   guest.bootstrap.finalization.run, guest.bootstrap.order.run,
+        guest.bootstrap.startup.run,  guest.bootstrap.execution.run,    guest.bootstrap.dynamic.run,
+        guest.bootstrap.ordinary.run,
     } },
     .{ grouptext.SENSEI_GROUP, .{ guest.sensei.admission.run, guest.sensei.waiting.run, guest.sensei.deferral.run, guest.sensei.population.run, guest.sensei.width.run } },
     .{ grouptext.RETENTION_GROUP, .{ guest.kata.retention.run, guest.kata.race.run } },

@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const drive = @import("pulse").supervision.runtime.drive;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const legacy = @import("shared").pulse.constants.status;
 const limits = @import("shared").persona.constants.postman;
 const policy = @import("pulse").supervision.plan.model;

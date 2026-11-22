@@ -1,6 +1,6 @@
 //! Serve AFS Requests From The Initial System Owner
 
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const letters = @import("shared").afs.constants.service.postman;
 const limits = @import("shared").persona.constants.postman;
 const request = @import("afs").service.request;
@@ -11,7 +11,7 @@ const Mount = @import("shared").afs.types.service.mount.Mount;
 const Reply = @import("afs").types.service.reply.Reply;
 const Status = @import("shared").persona.types.invocation.Status;
 
-pub fn listen(catalog: *const Catalog, settings: Mount, scratch: []u8) noreturn {
+pub fn listen(catalog: *const Catalog, settings: Mount, supervisor: u64, scratch: []u8) noreturn {
     var incoming: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;
     var output: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;
     var header: Header = undefined;
@@ -19,7 +19,7 @@ pub fn listen(catalog: *const Catalog, settings: Mount, scratch: []u8) noreturn 
         const arrived = invoke.call(.Receive, @intFromPtr(&incoming), incoming.len, @intFromPtr(&header), 0);
         if (arrived.Status != @intFromEnum(Status.Success)) stop(arrived.Status);
         if (header.ReplyTicket == 0) continue;
-        const response: Reply = if ((header.Sender == settings.PulseID or header.Sender == settings.WeaverID) and
+        const response: Reply = if ((header.Sender == supervisor or header.Sender == settings.WeaverID) and
             arrived.Value == header.Length and arrived.Value <= incoming.len)
             request.respond(catalog, header.Type, incoming[0..@intCast(arrived.Value)], &output, scratch)
         else

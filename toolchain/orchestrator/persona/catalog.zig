@@ -35,10 +35,11 @@ pub fn build(builder: *std.Build, modules: Modules) Collection {
     var result: Collection = .{};
     inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
         const definition = @field(declarations.BINARIES, field.name);
+        const source = compile.program(builder, modules, definition);
+        if (definition.Profile == .Pulse) embed(source, &result);
         result.Files[@intFromEnum(@field(ID, field.name))] = switch (definition.Profile) {
-            .Fixed => compile.artifact(builder, modules, definition).getEmittedBin(),
-            .Dynamic => dynamic.artifact(builder, modules, definition),
-            .Pulse => embedded(builder, modules, definition, &result),
+            .Fixed, .Pulse => compile.artifact(builder, modules, definition, source).getEmittedBin(),
+            .Dynamic => dynamic.artifact(builder, modules, definition, source),
         };
     }
     return result;
@@ -74,10 +75,8 @@ pub fn outputs(builder: *std.Build, artifacts: *const Collection, prefix: []cons
     return result;
 }
 
-fn embedded(builder: *std.Build, modules: Modules, definition: Definition, artifacts: *const Collection) std.Build.LazyPath {
-    const executable = compile.artifact(builder, modules, definition);
-    executable.root_module.addAnonymousImport(asset.WEAVER_IMPORT, .{ .root_source_file = artifacts.file(.Weaver) });
-    executable.root_module.addAnonymousImport(asset.AHCI_IMPORT, .{ .root_source_file = artifacts.file(.Ahci) });
-    executable.root_module.addAnonymousImport(asset.AFS_IMPORT, .{ .root_source_file = artifacts.file(.Afs) });
-    return executable.getEmittedBin();
+fn embed(source: *std.Build.Module, artifacts: *const Collection) void {
+    source.addAnonymousImport(asset.WEAVER_IMPORT, .{ .root_source_file = artifacts.file(.Weaver) });
+    source.addAnonymousImport(asset.AHCI_IMPORT, .{ .root_source_file = artifacts.file(.Ahci) });
+    source.addAnonymousImport(asset.AFS_IMPORT, .{ .root_source_file = artifacts.file(.Afs) });
 }

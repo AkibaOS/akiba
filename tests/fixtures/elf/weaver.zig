@@ -40,7 +40,7 @@ export fn akiba_fixture_main(_: u64) callconv(.{ .x86_64_sysv = .{} }) noreturn 
             std.enums.fromInt(types.Mode, payload[0])
         else
             null;
-        const receipt = if (mode) |selected| launch(&cache, selected, header.ReplyTicket) else types.Receipt{};
+        const receipt = if (mode) |selected| launch(&cache, selected, header.ReplyTicket, header.Sender) else types.Receipt{};
         const sent = invocation.call(inputs.REPLY, header.ReplyTicket, @intFromPtr(&receipt), @sizeOf(types.Receipt), postmanwire.REPLY_TYPE);
         if (sent.Status != provision.SUCCESS) invocation.exit(inputs.REJECTED_STARTUP_RESULT);
     }
@@ -50,7 +50,7 @@ pub fn panic(_: []const u8, _: ?*std.builtin.StackTrace, _: ?usize) noreturn {
     invocation.exit(inputs.REJECTED_STARTUP_RESULT);
 }
 
-fn launch(cache: *weaver.launch.types.cache.state.Cache, mode: types.Mode, ticket: u64) types.Receipt {
+fn launch(cache: *weaver.launch.types.cache.state.Cache, mode: types.Mode, ticket: u64, requester: u64) types.Receipt {
     var request: types.Request = .{ .Mode = mode };
     const channel: weaver.launch.types.request.Channel = .{ .Ticket = ticket, .Context = &request, .Invoke = invoke };
     if (mode == .Evict) {
@@ -71,7 +71,8 @@ fn launch(cache: *weaver.launch.types.cache.state.Cache, mode: types.Mode, ticke
         .Policy = .{ .MinimumAddress = elf.PAGE_BYTES, .MaximumAddress = elf.USER_END, .MaximumPages = elf.MAXIMUM_PAGES },
         .StackBase = elf.STACK_ADDRESS,
         .StackPages = 1,
-        .StartupBase = inputs.STARTUP_ADDRESS,
+        .RecordBase = inputs.STARTUP_ADDRESS,
+        .LauncherID = if (mode == .WrongLauncher) requester +% 1 else requester,
         .Identity = labels.IDENTITY,
         .Parameters = &parameters,
         .Cache = if (mode == .Cached or mode == .Mismatch or mode == .ProtectionMismatch) cache else null,

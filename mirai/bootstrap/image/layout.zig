@@ -25,7 +25,7 @@ pub fn separate(plan: *const Plan, options: types.Options, top: u64) ImageError!
     }
 }
 
-pub fn placeStartup(plan: *const Plan, options: types.Options, top: u64, length: u64) ImageError!types.StartupSpan {
+pub fn placeRecord(plan: *const Plan, options: types.Options, top: u64, length: u64) ImageError!types.RecordSpan {
     const lower = options.StackBase - sizes.PAGE_SIZE;
     const upper = top + sizes.PAGE_SIZE;
     var cursor = sizes.PAGE_SIZE;
@@ -33,7 +33,7 @@ pub fn placeStartup(plan: *const Plan, options: types.Options, top: u64, length:
         if (fit(cursor, range.Start, lower, upper, length)) |start| return .{ .Start = start, .End = start + length };
         cursor = @max(cursor, range.End);
     }
-    const start = fit(cursor, address.USER_SPACE_END + 1, lower, upper, length) orelse return ImageError.NoStartupSpace;
+    const start = fit(cursor, address.USER_SPACE_END + 1, lower, upper, length) orelse return ImageError.NoRecordSpace;
     return .{ .Start = start, .End = start + length };
 }
 

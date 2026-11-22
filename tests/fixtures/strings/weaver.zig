@@ -7,6 +7,7 @@ pub const INSTALLED_ELF = "system/binaries/" ++ INSTALLED_IDENTITY;
 pub const INSTALLED_LIBRARY = "system/libraries/linked.lib";
 pub const MISSING = "Persona Weaver finds no system library in the AFS catalog and never begins a draft";
 pub const ROLLBACK = "Persona Weaver aborts after two allocated pages and a real refused provisioning copy";
+pub const WRONG_LAUNCHER = "Mirai rejects a sealed launch record for a different requester without publishing a draft";
 pub const OWNERSHIP = "authenticated Persona Weaver replies with the linked child owned by the requester";
 pub const EXECUTION = "requester collects the linked child result including its sealed multi-page startup record";
 pub const CACHE_REUSE = "Persona Weaver shares real linked library code but does not share writable library data";

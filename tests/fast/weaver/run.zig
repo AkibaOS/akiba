@@ -267,12 +267,20 @@ test "Weaver discards cache handles from an aborted launch" {
     try request.discardsPending();
 }
 
-test "Launch startup bytes and page extent preserve the private record" {
-    try startup.preservesWire();
+test "ordinary main links to a native ELF entry without an author entry symbol" {
+    try elf.read.executable.check(@embedFile("ordinaryimage"));
 }
 
-test "Launch startup rejects unknown versions missing identities and overflowing extents" {
-    try startup.rejectsOutOfBounds();
+test "SDK launch record preserves all four ABI words and the exact byte length" {
+    try startup.preservesRecord();
+}
+
+test "SDK launch record refuses truncated headers, old versions and overflowing extents" {
+    try startup.rejectsRecord();
+}
+
+test "launch placement rounds the complete record to owned pages without crossing the limit" {
+    try startup.mapsPages();
 }
 
 test "Weaver materializes linked file bytes and split relocations before final page permissions" {

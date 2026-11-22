@@ -7,15 +7,15 @@ pub const Options = struct {
     StackBase: u64,
     StackPages: u64,
     Argument: u64 = 0,
-    Startup: ?Startup = null,
+    Record: ?Record = null,
 };
 
-pub const Startup = struct {
+pub const Record = struct {
     Identity: []const u8,
     Parameters: []const u8,
 };
 
-pub const StartupSpan = struct {
+pub const RecordSpan = struct {
     Start: u64,
     End: u64,
 };

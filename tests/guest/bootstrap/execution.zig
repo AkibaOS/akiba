@@ -56,7 +56,7 @@ fn execute(comptime failure: u64) !void {
         .StackBase = inputs.STACK_ADDRESS,
         .StackPages = 2,
         .Argument = if (has_startup) 0 else inputs.ARGUMENT ^ 1,
-        .Startup = if (has_startup) .{ .Identity = &identity, .Parameters = &parameters } else null,
+        .Record = if (has_startup) .{ .Identity = &identity, .Parameters = &parameters } else null,
     });
     defer completion.dispose(image.ID);
     const identity_byte: *volatile u8 = &identity[0];

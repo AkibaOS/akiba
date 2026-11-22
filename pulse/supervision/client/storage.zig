@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const afs = @import("shared").afs;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const limits = @import("pulse").world.constants.defaults;
 
 const Call = @import("shared").persona.types.call.Call;

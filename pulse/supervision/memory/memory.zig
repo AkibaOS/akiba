@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const arena = @import("shared").persona.memory.arena;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 
 const Operation = @import("shared").pulse.types.boot.control.Operation;
 const State = @import("shared").persona.types.memory.arena.State;

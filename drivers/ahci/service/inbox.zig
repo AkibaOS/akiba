@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const disk = @import("ahci").device.disk;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const limits = @import("shared").persona.constants.postman;
 const protocol = @import("shared").ahci.constants.device.postman;
 const service = @import("shared").pulse.constants.supervision.protocol;

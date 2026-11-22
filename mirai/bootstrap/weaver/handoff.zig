@@ -3,6 +3,7 @@
 const authority = @import("mirai").launch.request.authority;
 const guard = @import("asm").interrupts.guard;
 const image = @import("mirai").bootstrap.image;
+const install = @import("shared").location.strings.installed.paths;
 const kata = @import("mirai").kata;
 const labels = @import("mirai").bootstrap.strings.image.rollback;
 const memory = @import("mirai").memory.allocator.native;
@@ -43,7 +44,11 @@ pub fn start(caller: *Thread) !u64 {
     defer guard.release(flags);
     const state = try owned(caller);
     const bytes = state.Image orelse return HandoffError.InvalidState;
-    const prepared = try image.prepare.prepare(caller.Owner, bytes, .{ .StackBase = stack.BASE, .StackPages = stack.PAGES, .Argument = caller.Owner.ID });
+    const prepared = try image.prepare.prepare(caller.Owner, bytes, .{
+        .StackBase = stack.BASE,
+        .StackPages = stack.PAGES,
+        .Record = .{ .Identity = install.WEAVER_UNIT, .Parameters = &.{} },
+    });
     errdefer image.abort.abort(prepared) catch @panic(labels.ROLLBACK_FAILED);
     if (!authority.grant(prepared.Owner)) return HandoffError.InvalidState;
     const identifier = try image.start.start(prepared);

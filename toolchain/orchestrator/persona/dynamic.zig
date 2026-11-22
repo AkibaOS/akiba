@@ -2,17 +2,17 @@
 
 const std = @import("std");
 
-const compile = @import("compile.zig");
+const entry = @import("../executable/executable.zig");
 const linker = @import("../strings/linker.zig");
 const names = @import("../strings/names.zig");
 const types = @import("../types/modules/dependencies.zig");
 
 const Definition = @import("../types/persona/definition.zig").Definition;
 
-pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definition) std.Build.LazyPath {
+pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definition, source: *std.Build.Module) std.Build.LazyPath {
     const object = builder.addObject(.{
         .name = definition.Name,
-        .root_module = compile.module(builder, modules, definition, true),
+        .root_module = entry.binding.module(builder, modules.Sdk, source, true),
         .use_llvm = true,
     });
     object.bundle_compiler_rt = true;
@@ -29,11 +29,11 @@ pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definit
         linker.LINK_OPTION,
         linker.EAGER,
         linker.ENTRY,
-        names.ENTRY_PERSONA,
+        names.ENTRY_BINARY,
         linker.OUTPUT,
     });
     const executable = link.addOutputFileArg(definition.Name);
     link.addFileArg(object.getEmittedBin());
-    link.addFileArg(modules.PersonaStartup);
+    link.addFileArg(modules.BinaryEntry);
     return executable;
 }

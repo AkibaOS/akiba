@@ -7,7 +7,7 @@ const catalog = @import("../persona/catalog.zig");
 const disk = @import("../disk/disk.zig");
 const kernel = @import("../kernel/kernel.zig");
 const modules = @import("../modules/modules.zig");
-const native = @import("../persona/native.zig");
+const native = @import("../executable/native.zig");
 const paths = @import("../strings/paths.zig");
 const preview = @import("../preview/preview.zig");
 const steps = @import("../steps/steps.zig");
@@ -15,7 +15,7 @@ const tests = @import("../tests/tests.zig");
 
 pub fn build(builder: *std.Build) void {
     const module_set = modules.create.create(builder);
-    native.exportSdk(builder, module_set.PersonaStartup);
+    native.exportSdk(builder, module_set.BinaryEntry);
     const bootloader_artifact = bootloader.compile.artifact(builder, module_set, false);
     const disk_artifact = disk.compile.artifact(builder, module_set);
     const kernel_artifact = kernel.compile.artifact(builder, module_set, null);

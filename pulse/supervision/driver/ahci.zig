@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const magic = @import("shared").afs.constants.magic;
 const protocol = @import("shared").ahci.constants.device.postman;
 const pulse = @import("pulse").supervision.inbox;

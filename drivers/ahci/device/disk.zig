@@ -4,7 +4,7 @@ const std = @import("std");
 
 const ahci = @import("shared").ahci;
 const gpt = @import("shared").gpt.read;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 
 const Description = ahci.types.device.invocation.Description;
 const DiskError = @import("ahci").errors.device.disk.DiskError;

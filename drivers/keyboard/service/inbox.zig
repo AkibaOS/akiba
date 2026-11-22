@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const decode = @import("keyboard").input.decode;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const limits = @import("shared").persona.constants.postman;
 const protocol = @import("shared").keyboard.constants.postman;
 const queue = @import("keyboard").service.queue;

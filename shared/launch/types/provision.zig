@@ -2,8 +2,6 @@
 
 const std = @import("std");
 
-const wire = @import("shared").launch.constants.provision;
-
 pub const Operation = enum(u64) {
     Begin = 0,
     Abort = 1,
@@ -33,7 +31,7 @@ pub const Start = extern struct {
     Entry: u64,
     StackBase: u64,
     StackLength: u64,
-    Startup: u64,
+    Record: u64,
 };
 
 pub const Attach = extern struct {
@@ -47,10 +45,7 @@ pub const AttachVerified = extern struct {
     Source: u64,
 };
 
-pub const Result = struct {
-    Status: u64 = wire.SUCCESS,
-    Value: u64 = 0,
-};
+pub const Result = @import("sdk").invocation.types.protocol.Result;
 
 comptime {
     std.debug.assert(@sizeOf(Load) == 3 * @sizeOf(u64));

@@ -3,6 +3,7 @@
 const authority = @import("mirai").device.ahci.storage;
 const guard = @import("asm").interrupts.guard;
 const image = @import("mirai").bootstrap.image;
+const install = @import("shared").location.strings.installed.paths;
 const instances = @import("mirai").device.instance.registry;
 const memory = @import("mirai").memory.allocator.native;
 const postman = @import("mirai").postman;
@@ -39,7 +40,11 @@ pub fn startAhci(caller: *Thread) !u64 {
     const disk = storage.forPulse(caller.Owner) orelse return error.InvalidCaller;
     const source = pending orelse return error.InvalidState;
     if (source.PulseID != caller.Owner.ID) return error.InvalidCaller;
-    const prepared = try image.prepare.prepare(caller.Owner, source.Bytes, .{ .StackBase = stack.BASE, .StackPages = stack.PAGES });
+    const prepared = try image.prepare.prepare(caller.Owner, source.Bytes, .{
+        .StackBase = stack.BASE,
+        .StackPages = stack.PAGES,
+        .Record = .{ .Identity = install.FLAT_AHCI_PATH, .Parameters = &.{} },
+    });
     errdefer image.abort.abort(prepared) catch @panic(rollback.ROLLBACK_FAILED);
     try authority.grant(prepared.Owner, disk);
     errdefer authority.rollback(prepared.Owner);

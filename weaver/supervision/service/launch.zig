@@ -1,6 +1,6 @@
 //! Construct Installed Binaries For Their Authenticated Requester
 
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const layout = @import("weaver").supervision.constants.service.layout;
 const memory = @import("weaver").memory.arena;
 const origin = @import("shared").location.strings.installed.paths;
@@ -12,7 +12,7 @@ const wire = @import("shared").launch.types.provision;
 const Channel = @import("weaver").launch.types.request.Channel;
 const Request = @import("shared").launch.types.service.request.Request;
 
-pub fn start(endpoint: u64, request: Request, ticket: u64, driver: bool) !u64 {
+pub fn start(endpoint: u64, request: Request, ticket: u64, launcher: u64, driver: bool) !u64 {
     const allocator = memory.reset();
     var afs = endpoint;
     const provider = source.source(&afs);
@@ -28,7 +28,8 @@ pub fn start(endpoint: u64, request: Request, ticket: u64, driver: bool) !u64 {
         },
         .StackBase = layout.STACK_BASE,
         .StackPages = layout.STACK_PAGES,
-        .StartupBase = layout.STARTUP_BASE,
+        .RecordBase = layout.RECORD_BASE,
+        .LauncherID = launcher,
         .Identity = request.Identity,
         .Parameters = request.Parameters,
     }, channel);

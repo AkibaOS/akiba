@@ -1,6 +1,6 @@
 //! Resident Pulse Mailbox And Bootstrap Status Replies
 
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const limits = @import("shared").persona.constants.postman;
 const protocol = @import("shared").pulse.constants.status;
 

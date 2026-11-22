@@ -21,6 +21,7 @@ const launch = @import("mirai").bootstrap.pulse.launch;
 const locators = @import("mirai").device.constants.instance.limits;
 const ports = @import("mirai").drivers.constants.keyboard.ports;
 const postman = @import("mirai").postman;
+const record = @import("tests").guest.ahci.record;
 const sensei = @import("mirai").sensei;
 const status = @import("shared").pulse.constants.status;
 const storage = @import("tests").guest.ahci.storage;
@@ -53,6 +54,7 @@ pub fn prove(volume: Volume) !bool {
     const files = kata.state.next(driver) orelse return false;
     if (pulse.Owner.CanProvision or !resident.CanProvision or driver.CanProvision or files.CanProvision or
         !authority.readyFor(pulse.ID, driver.ID) or !afs.readyFor(pulse.ID, files.ID)) return false;
+    try record.prove(pulse.Owner, resident, driver, files);
     var child = kata.state.next(files);
     while (child) |owner| : (child = kata.state.next(owner)) {
         if (owner.CanProvision or kata.completion.storage.ownerOf(owner.ID) != pulse.ID) return false;

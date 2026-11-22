@@ -4,7 +4,7 @@ const std = @import("std");
 
 const format = @import("shared").display.constants.format;
 const geometry = @import("shared").display.geometry.rectangle;
-const invoke = @import("personaasm").invoke;
+const invoke = @import("shared").invocation.call.native;
 const limits = @import("shared").persona.constants.postman;
 const pixels = @import("display").raster.row;
 

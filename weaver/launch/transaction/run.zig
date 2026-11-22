@@ -15,7 +15,7 @@ pub fn run(allocator: std.mem.Allocator, source: Source, executable: []const u8,
     const spans = try launch.reserve.reserve(options);
     var graph = try weaver.library.load.collect.collect(allocator, source, executable);
     defer graph.deinit();
-    var placement = try weaver.image.place.place(allocator, &graph, options.Biases, options.Policy, &.{ spans.GuardedStack, spans.Startup });
+    var placement = try weaver.image.place.place(allocator, &graph, options.Biases, options.Policy, &.{ spans.GuardedStack, spans.Record });
     defer placement.deinit();
     var linked = try weaver.link.plan.plan(allocator, &placement);
     defer linked.deinit();

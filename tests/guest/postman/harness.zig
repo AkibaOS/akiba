@@ -154,6 +154,12 @@ pub fn untouched(actor: *const Actor) !bool {
     return true;
 }
 
+pub fn launchRecord(actor: *const Actor, launcher: u64) !void {
+    var bytes = constants.PROVISION_RECORD;
+    std.mem.writeInt(u64, bytes[constants.PROVISION_LAUNCHER_OFFSET..][0..@sizeOf(u64)], launcher, .little);
+    try input(actor, &bytes);
+}
+
 pub fn input(actor: *const Actor, bytes: []const u8) !void {
     try copy.write(actor.Owner, actor.Data + constants.INPUT_OFFSET, bytes);
 }

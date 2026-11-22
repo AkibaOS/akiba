@@ -16,6 +16,7 @@ pub const SYSTEM_BINARY_PARTS = [_][]const u8{ SYSTEM, BINARIES };
 pub const SYSTEM_DRIVER_PARTS = [_][]const u8{ SYSTEM, DRIVERS };
 pub const SYSTEM_LIBRARY_PARTS = [_][]const u8{ SYSTEM, LIBRARIES };
 pub const PULSE_UNIT = "pulse.init";
+pub const WEAVER_UNIT = "weaver";
 pub const PULSE_PATH = SYSTEM_CORE ++ "/" ++ PULSE_UNIT;
 pub const MIRAI_UNIT = "mirai.kernel";
 pub const MIRAI_PATH = SYSTEM_CORE ++ "/" ++ MIRAI_UNIT;

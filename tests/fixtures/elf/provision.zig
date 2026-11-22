@@ -15,7 +15,7 @@ export fn akiba_fixture_main(argument: u64) callconv(.{ .x86_64_sysv = .{} }) no
         invocation.exit(values.BAD_ARGUMENT);
     const words: [*]const volatile u64 = @ptrFromInt(argument);
     const body: [*]const volatile u8 = @ptrFromInt(argument + values.STARTUP_FIELDS * @sizeOf(u64));
-    if (words[0] != values.STARTUP_VERSION or words[1] != 1 or words[2] != 1 or
+    if (words[0] != values.STARTUP_VERSION or words[1] != 1 or words[2] != 1 or words[3] == 0 or
         body[0] != values.PROVISION_IDENTITY or body[1] != values.PROVISION_PARAMETER)
         invocation.exit(values.BAD_ARGUMENT);
     invocation.exit(values.PROVISION_RESULT);

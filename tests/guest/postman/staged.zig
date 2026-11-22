@@ -43,7 +43,7 @@ pub fn run() !void {
     try user.memory.allocate.allocate(server.Owner, source);
     try user.memory.load.load(server.Owner, source, bytes);
     try user.memory.finalize.finalize(server.Owner, source, .ReadOnly);
-    try harness.input(&server, &constants.PROVISION_STARTUP);
+    try harness.launchRecord(&server, client.ID);
     try installClient(&client, server.ID);
     try installServer(&server);
     try harness.start(&server);
@@ -66,7 +66,7 @@ pub fn run() !void {
     try harness.advance(&server, 8);
     try harness.waitStep(&server, 9);
     for (5..10) |step| try harness.check(try harness.resultIs(&server, step, .Success, 0));
-    try descriptor(&server, &.{ constants.DATA_BASE, server.Data + constants.INPUT_OFFSET, constants.PROVISION_STARTUP.len });
+    try descriptor(&server, &.{ constants.DATA_BASE, server.Data + constants.INPUT_OFFSET, constants.PROVISION_RECORD.len });
     try next(&server, 10);
     try harness.check(try harness.resultIs(&server, 10, .Success, 0));
     try descriptor(&server, &.{ plan.Entry, constants.STACK_BASE, constants.PAGE_BYTES, constants.DATA_BASE });

@@ -30,10 +30,12 @@ pub const PROVISION_READ: u64 = 0;
 pub const PROVISION_WRITE: u64 = 1;
 pub const PROVISION_EXECUTE: u64 = 2;
 pub const PROVISION_RESULT: u64 = 0x3456fedc789abcde;
-pub const PROVISION_STARTUP = [_]u8{
+pub const PROVISION_LAUNCHER_OFFSET: usize = 24;
+pub const PROVISION_RECORD = [_]u8{
+    2,    0,    0, 0, 0, 0, 0, 0,
     1,    0,    0, 0, 0, 0, 0, 0,
     1,    0,    0, 0, 0, 0, 0, 0,
-    1,    0,    0, 0, 0, 0, 0, 0,
+    0,    0,    0, 0, 0, 0, 0, 0,
     0x57, 0xa5,
 };
 pub const LETTER_TYPE: u64 = 0x4123;

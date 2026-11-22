@@ -7,19 +7,18 @@ const labels = @import("tests").fixtures.strings.service;
 const Header = @import("tests").fixtures.types.weaver.Header;
 
 pub fn recognizes(address: u64) bool {
-    const header: *const [3]u64 = @ptrFromInt(address);
-    if (header[0] != 1 or header[1] != labels.IDENTITY.len or header[2] < inputs.PARAMETER_PREFIX) return false;
+    const header: *const [4]u64 = @ptrFromInt(address);
+    if (header[0] != 2 or header[1] != labels.IDENTITY.len or header[3] == 0) return false;
     const identity: [*]const u8 = @ptrFromInt(address + inputs.HEADER_BYTES);
     for (labels.IDENTITY, 0..) |expected, index| if (identity[index] != expected) return false;
     return true;
 }
 
 pub fn run(address: u64) noreturn {
-    const header: *const [3]u64 = @ptrFromInt(address);
+    const header: *const [4]u64 = @ptrFromInt(address);
     const parameters: [*]const u8 = @ptrFromInt(address + inputs.HEADER_BYTES + header[1]);
-    var pulse: u64 = 0;
-    for (0..@sizeOf(u64)) |index| pulse |= @as(u64, parameters[index]) << @intCast(index * 8);
-    const text = parameters[inputs.PARAMETER_PREFIX..@intCast(header[2])];
+    const pulse = header[3];
+    const text = parameters[0..@intCast(header[2])];
     if (equal(text, labels.FAILURE)) invocation.exit(inputs.EXIT_RESULT);
     var incoming: Header = undefined;
     while (true) {

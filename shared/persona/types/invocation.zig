@@ -2,7 +2,7 @@
 
 const provision = @import("shared").launch.constants.provision;
 
-const Native = @import("sdk").persona.types.invocation.Service;
+const Native = @import("sdk").invocation.types.protocol.Service;
 
 pub const Service = enum(u64) {
     Query = @intFromEnum(Native.Query),
@@ -33,4 +33,4 @@ pub const Query = enum(u64) {
     Kata = 1,
 };
 
-pub const Status = @import("sdk").persona.types.invocation.Status;
+pub const Status = @import("sdk").invocation.types.protocol.Status;

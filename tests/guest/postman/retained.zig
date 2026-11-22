@@ -102,10 +102,9 @@ fn publish(server: *Actor) ![2]u64 {
     try user.memory.allocate.allocate(server.Owner, payload);
     try user.memory.load.load(server.Owner, payload, bytes);
     try user.memory.finalize.finalize(server.Owner, payload, .ReadOnly);
-    try harness.input(server, &constants.PROVISION_STARTUP);
-
     var client = try harness.create();
     defer harness.dispose(client.ID);
+    try harness.launchRecord(server, client.ID);
     const descriptor = server.Data + constants.CALL_OFFSET;
     var reply = harness.reply(server);
     reply.Third = @sizeOf(u64);
@@ -130,7 +129,7 @@ fn publish(server: *Actor) ![2]u64 {
     const frame = kagami.extract.extract(draft.AddressSpace.?, constants.CODE_BASE) orelse return error.InvalidFixture;
     const retained = try result(server, 6);
     try harness.check(retained.Status == 0 and retained.Value != 0);
-    try fields(server, &.{ constants.DATA_BASE, server.Data + constants.INPUT_OFFSET, constants.PROVISION_STARTUP.len });
+    try fields(server, &.{ constants.DATA_BASE, server.Data + constants.INPUT_OFFSET, constants.PROVISION_RECORD.len });
     try advance(server, 11);
     try fields(server, &.{ image.Entry, constants.STACK_BASE, constants.PAGE_BYTES, constants.DATA_BASE });
     try advance(server, 12);

@@ -5,5 +5,5 @@ pub const layout = @import("layout.zig");
 pub const memory = @import("memory.zig");
 pub const preflight = @import("preflight.zig");
 pub const prepare = @import("prepare.zig");
+pub const record = @import("record.zig");
 pub const start = @import("start.zig");
-pub const startup = @import("startup.zig");

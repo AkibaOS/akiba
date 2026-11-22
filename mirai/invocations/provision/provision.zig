@@ -63,7 +63,7 @@ fn perform(current: *Thread, frame: *const Frame) !u64 {
         .Start => {
             const fields = try input(types.Start, current, frame.RDX);
             const attached = draft.Attached;
-            const child = try publish.start(draft, fields.Entry, fields.StackBase, fields.StackLength, fields.Startup);
+            const child = try publish.start(draft, fields.Entry, fields.StackBase, fields.StackLength, fields.Record, envelope.Header.Sender);
             if (attached) {
                 var payload: [@sizeOf(u64)]u8 = undefined;
                 std.mem.writeInt(u64, &payload, child, .little);
@@ -96,7 +96,8 @@ fn input(comptime T: type, current: *const Thread, address: u64) !T {
 fn status(failure: anyerror) abi.Status {
     return switch (failure) {
         error.InvalidCaller, error.InvalidThread => .InvalidCaller,
-        error.InvalidArgument, error.InvalidStartup => .InvalidArgument,
+        error.InvalidArgument, error.InvalidRecord => .InvalidArgument,
+        error.NoRecordSpace => .TooLarge,
         error.InvalidUserRange, error.InvalidAddress, error.AddressNotAligned, error.NotOwned, error.InvalidOwnedMapping, error.InvalidPhysmap => .InvalidAddress,
         error.CopyTooLarge => .TooLarge,
         error.InvalidReply => .InvalidReply,

@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const entry = @import("../executable/executable.zig");
 const linker = @import("../strings/linker.zig");
 const names = @import("../strings/names.zig");
 const paths = @import("../strings/paths.zig");
@@ -15,6 +16,24 @@ pub fn artifact(builder: *std.Build) *std.Build.Step.Compile {
 
 pub fn provision(builder: *std.Build) *std.Build.Step.Compile {
     return build(builder, paths.PROVISION_FIXTURE_ROOT, paths.PROVISION_FIXTURE_LINKER, names.EXECUTABLE_PROVISION_FIXTURE);
+}
+
+pub fn ordinary(builder: *std.Build, modules: Modules) *std.Build.Step.Compile {
+    const program = builder.createModule(.{ .root_source_file = builder.path(paths.ORDINARY_FIXTURE_SOURCE) });
+    program.addImport(names.MODULE_TESTS, checks(builder));
+    const root = entry.binding.module(builder, modules.Sdk, program, false);
+    root.addObjectFile(modules.BinaryEntry);
+    const executable = builder.addExecutable(.{
+        .name = names.EXECUTABLE_ORDINARY_FIXTURE,
+        .root_module = root,
+        .linkage = .static,
+        .use_llvm = true,
+        .use_lld = true,
+    });
+    executable.entry = .{ .symbol_name = names.ENTRY_BINARY };
+    executable.pie = false;
+    executable.setLinkerScript(builder.path(paths.PROVISION_FIXTURE_LINKER));
+    return executable;
 }
 
 pub fn dynamic(builder: *std.Build) Dynamic {

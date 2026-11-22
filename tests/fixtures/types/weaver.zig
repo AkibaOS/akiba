@@ -1,6 +1,6 @@
 //! Diagnostic Weaver Call Payload And Observations
 
-pub const Mode = enum(u8) { Missing, RefuseLoad, Launch, Cached, Mismatch, ProtectionMismatch, Evict };
+pub const Mode = enum(u8) { Missing, RefuseLoad, Launch, Cached, Mismatch, ProtectionMismatch, Evict, WrongLauncher };
 pub const Outcome = enum(u64) { Started, MissingLibrary, Refused, Failed, Evicted };
 
 pub const Header = extern struct {

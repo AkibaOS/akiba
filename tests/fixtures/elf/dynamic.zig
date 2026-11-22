@@ -24,8 +24,8 @@ export fn akiba_fixture_main(argument: u64) callconv(.{ .x86_64_sysv = .{} }) no
 }
 
 fn verifyStartup(address: u64) bool {
-    const header: *const volatile [3]u64 = @ptrFromInt(address);
-    if (header[0] != 1) return false;
+    const header: *const volatile [4]u64 = @ptrFromInt(address);
+    if (header[0] != 2 or header[3] == 0) return false;
     if (header[1] == labels.INSTALLED_IDENTITY.len and header[2] == inputs.INSTALLED_PARAMETERS.len) return verifyInstalled(address);
     if (address != inputs.STARTUP_ADDRESS or header[1] != labels.IDENTITY.len or header[2] != inputs.PARAMETER_COUNT) return false;
     const payload: [*]const volatile u8 = @ptrFromInt(address + elf.STARTUP_HEADER_BYTES);

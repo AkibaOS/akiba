@@ -1,9 +1,9 @@
 //! Operate On This Kata's Assigned Device
 
-const invoke = @import("sdk").persona.call.invoke;
+const invoke = @import("sdk").invocation.call.native;
 
 const Operation = @import("sdk").device.types.operation.Operation;
-const Result = @import("sdk").persona.types.invocation.Result;
+const Result = @import("sdk").invocation.types.protocol.Result;
 
 pub fn assigned() Result {
     return perform(.Lease, 0);

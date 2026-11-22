@@ -27,7 +27,7 @@ pub fn run() !void {
     const options: bootstrap.types.image.preparation.Options = .{ .StackBase = inputs.STACK_ADDRESS, .StackPages = inputs.PRESSURE_PAGES };
     try refuse(options, labels.ROLLBACK);
     var handoff = options;
-    handoff.Startup = .{ .Identity = labels.STARTUP_IDENTITY, .Parameters = &PARAMETERS };
+    handoff.Record = .{ .Identity = labels.STARTUP_IDENTITY, .Parameters = &PARAMETERS };
     try refuse(handoff, labels.STARTUP_ROLLBACK);
 }
 
@@ -37,7 +37,7 @@ fn refuse(options: bootstrap.types.image.preparation.Options, comptime label: []
     defer budget.clear();
     const launcher = thread.state.getCurrent().?.Owner;
     const warm = try bootstrap.image.prepare.prepare(launcher, &VALID, options);
-    startup_address = if (options.Startup != null) warm.Thread.User.Argument else null;
+    startup_address = if (options.Record != null) warm.Thread.User.Argument else null;
     saw_startup = false;
     try bootstrap.image.abort.abort(warm);
     const before = pmm.state.getStatistics();
