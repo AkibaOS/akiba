@@ -18,20 +18,9 @@ pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definit
     object.bundle_compiler_rt = true;
     object.link_function_sections = true;
     object.link_data_sections = true;
-    const link = builder.addSystemCommand(&.{
-        builder.graph.zig_exe,
-        linker.LLD,
-        linker.PIE,
-        linker.NATIVE,
-        linker.SYSV_HASH,
-        linker.COLLECT_SECTIONS,
-        linker.STRIP_SYMBOLS,
-        linker.LINK_OPTION,
-        linker.EAGER,
-        linker.ENTRY,
-        names.ENTRY_BINARY,
-        linker.OUTPUT,
-    });
+    const link = builder.addSystemCommand(&.{builder.graph.zig_exe});
+    link.addArgs(&linker.NATIVE_PIE);
+    link.addArgs(&.{ names.ENTRY_BINARY, linker.OUTPUT });
     const executable = link.addOutputFileArg(definition.Name);
     link.addFileArg(object.getEmittedBin());
     link.addFileArg(modules.BinaryEntry);

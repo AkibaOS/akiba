@@ -5,6 +5,7 @@ pub const DUPLICATE_INSTALL = "Executable declarations must not share an install
 pub const INVALID_RECIPE = "Executable declaration has an unsupported type or incompatible native profile";
 pub const MANIFEST_PATH = "{s}/{s}";
 pub const OUT_OF_MEMORY = "Build artifact declarations ran out of memory";
+pub const COMPILER_DESCRIPTION = "Build the hosted native executable and bundle tool";
 pub const DESCRIPTION = "Build and install the declared native binaries";
 pub const INSTALL = "Install {s}";
 pub const MANIFEST_LINE = "{s}\n";

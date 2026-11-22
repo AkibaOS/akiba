@@ -1,6 +1,7 @@
 //! Build Paths
 
 const installed = @import("../../../shared/location/strings/installed/paths.zig");
+const sdk = @import("sdk.zig");
 
 pub const COMMON_ROOT = "common/common.zig";
 pub const SHARED_ROOT = "shared/shared.zig";
@@ -24,10 +25,16 @@ pub const AHCI_ROOT = "drivers/ahci/ahci.zig";
 pub const AHCI_SOURCE = "drivers/ahci/service/run.zig";
 pub const BINARY_ASSEMBLY_ROOT = "asm/binary/binary.zig";
 pub const BINARY_ENTRY_SOURCE = "asm/binary/entry/native.zig";
-pub const ZIG_MAIN_BINDING = "sdk/entry/zig/bridge.zig";
 pub const SDK_DIRECTORY = "sdk";
-pub const SDK_ROOT = SDK_DIRECTORY ++ "/sdk.zig";
-pub const SDK_ENTRY_OBJECT = SDK_DIRECTORY ++ "/entry.o";
+pub const ZIG_MAIN_BINDING = SDK_DIRECTORY ++ "/" ++ sdk.ZIG_BINDING;
+pub const SDK_ROOT = SDK_DIRECTORY ++ "/" ++ sdk.ROOT;
+pub const SDK_ENTRY_OBJECT = SDK_DIRECTORY ++ "/" ++ sdk.ENTRY_OBJECT;
+pub const MKBINARY_ROOT = "toolchain/mkbinary/mkbinary.zig";
+pub const MKBINARY_ENTRY = "toolchain/mkbinary/entry/entry.zig";
+pub const NATIVE_COMPILER_OPTIONS = "toolchain/orchestrator/strings/compiler.zig";
+pub const NATIVE_LINKER_OPTIONS = "toolchain/orchestrator/strings/linker.zig";
+pub const NATIVE_SDK_PATHS = "toolchain/orchestrator/strings/sdk.zig";
+pub const NATIVE_NAMES = "toolchain/orchestrator/strings/names.zig";
 pub const WEAVER_ROOT = "system/weaver/weaver.zig";
 pub const WEAVER_SOURCE = "system/weaver/supervision/inbox/main.zig";
 pub const MKAFSDISK_ROOT = "toolchain/mkafsdisk/mkafsdisk.zig";

@@ -12,10 +12,12 @@ const paths = @import("../strings/paths.zig");
 const preview = @import("../preview/preview.zig");
 const steps = @import("../steps/steps.zig");
 const tests = @import("../tests/tests.zig");
+const tool = @import("../executable/tool.zig");
 
 pub fn build(builder: *std.Build) void {
     const module_set = modules.create.create(builder);
     native.exportSdk(builder, module_set.BinaryEntry);
+    tool.install(builder, tool.artifact(builder, module_set));
     const bootloader_artifact = bootloader.compile.artifact(builder, module_set, false);
     const disk_artifact = disk.compile.artifact(builder, module_set);
     const kernel_artifact = kernel.compile.artifact(builder, module_set, null);
