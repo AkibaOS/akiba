@@ -6,6 +6,7 @@ const asset = @import("../../../shared/pulse/strings/bootstrap.zig");
 const compile = @import("compile.zig");
 const declarations = @import("../constants/executable/catalog.zig");
 const dynamic = @import("dynamic.zig");
+const installed = @import("../../../shared/location/strings/installed/paths.zig");
 const manifest = @import("manifest.zig");
 const messages = @import("../strings/executable/messages.zig");
 const names = @import("../strings/names.zig");
@@ -53,32 +54,33 @@ pub fn build(builder: *std.Build, modules: Modules) Collection {
 
 pub fn install(builder: *std.Build, artifacts: *const Collection) *std.Build.Step {
     const group = builder.step(names.STEP_BINARIES, messages.DESCRIPTION);
-    inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
-        const definition = @field(declarations.BINARIES, field.name);
-        if (definition.Install) |path| {
-            const copy = builder.addInstallFile(artifacts.file(@field(ID, field.name)), path);
-            group.dependOn(&copy.step);
-            builder.step(definition.Name, builder.fmt(messages.INSTALL, .{definition.Name})).dependOn(&copy.step);
-        }
+    for (outputs(builder, artifacts, &.{})) |entry| {
+        const copy = builder.addInstallFile(entry.File, entry.Path);
+        group.dependOn(&copy.step);
     }
     return group;
 }
 
 pub fn outputs(builder: *std.Build, artifacts: *const Collection, prefix: []const Output) []const Output {
-    var count = prefix.len;
+    var result: std.ArrayList(Output) = .empty;
+    result.appendSlice(builder.allocator, prefix) catch @panic(messages.OUT_OF_MEMORY);
     inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
-        if (@field(declarations.BINARIES, field.name).Install != null) count += 1;
-    }
-    const result = builder.allocator.alloc(Output, count) catch @panic(messages.OUT_OF_MEMORY);
-    @memcpy(result[0..prefix.len], prefix);
-    var index = prefix.len;
-    inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
-        if (@field(declarations.BINARIES, field.name).Install) |path| {
-            result[index] = .{ .Path = path, .File = artifacts.file(@field(ID, field.name)) };
-            index += 1;
+        const definition = @field(declarations.BINARIES, field.name);
+        if (definition.Install) |path| {
+            const identifier = @field(ID, field.name);
+            if (definition.Recipe.Target == .Init) {
+                add(builder, &result, path, artifacts.file(identifier));
+            } else {
+                add(builder, &result, path ++ "/" ++ installed.BINARY_UNIT, artifacts.file(identifier));
+                add(builder, &result, path ++ "/" ++ installed.MANIFEST_UNIT, artifacts.manifest(identifier) orelse @panic(messages.INVALID_RECIPE));
+            }
         }
     }
-    return result;
+    return result.items;
+}
+
+fn add(builder: *std.Build, outputs_list: *std.ArrayList(Output), path: []const u8, file: std.Build.LazyPath) void {
+    outputs_list.append(builder.allocator, .{ .Path = path, .File = file }) catch @panic(messages.OUT_OF_MEMORY);
 }
 
 fn embed(source: *std.Build.Module, artifacts: *const Collection) void {

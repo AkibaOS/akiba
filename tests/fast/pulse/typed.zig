@@ -114,6 +114,35 @@ pub fn selection() !void {
     try std.testing.expect(policy.requiredReady(&early));
 }
 
+pub fn rejectCliService() !void {
+    var world = try parse.parse(ALLOCATOR, samples.ONLY_SERVICE);
+    defer world.deinit();
+    const cli: Candidate = .{ .Identity = samples.FILES, .State = .{ .Description = .{ .Type = .Cli } } };
+    var compiled = try compile.make(ALLOCATOR, &world, &.{}, &.{cli}, &.{}, null);
+    defer compiled.deinit();
+    try std.testing.expectEqual(.ServiceUnavailable, compiled.Jobs[0].Admission.Refused);
+    var state = try policy.init(ALLOCATOR, &compiled);
+    defer policy.deinit(&state);
+    try std.testing.expectEqual(.Idle, std.meta.activeTag(policy.next(&state)));
+    try std.testing.expect(!policy.requiredReady(&state));
+}
+
+pub fn bootLoss() !void {
+    var world = try parse.parse(ALLOCATOR, samples.RESTARTING);
+    defer world.deinit();
+    var boot = DISKS[0];
+    boot.Assignment = .Committed;
+    var compiled = try compile.make(ALLOCATOR, &world, &.{}, &.{}, &.{boot}, boot.ID);
+    defer compiled.deinit();
+    var state = try policy.init(ALLOCATOR, &compiled);
+    defer policy.deinit(&state);
+    try std.testing.expect(policy.requiredReady(&state));
+    policy.retirePresent(&state, boot.ID, false);
+    try std.testing.expect(!policy.requiredReady(&state));
+    try std.testing.expectEqual(.Idle, std.meta.activeTag(policy.next(&state)));
+    try std.testing.expectEqual(@as(u64, 0), state.Services[0].Starts);
+}
+
 fn candidate(identity: []const u8, bytes: []const u8) !Candidate {
     return .{ .Identity = identity, .State = .{ .Description = try manifest.parse(ALLOCATOR, bytes) } };
 }

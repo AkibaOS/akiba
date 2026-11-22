@@ -79,7 +79,7 @@ fn snapshot(context: *const Context, ordinal: u64) Snapshot {
         .Count = context.Plan.Jobs.len,
         .WeaverID = context.WeaverID,
         .AfsID = context.AfsID,
-        .DiskID = context.DiskID,
+        .DiskID = context.Disk.KataID,
     };
     if (ordinal < context.Plan.Services.len) {
         const job = context.Plan.Jobs[@intCast(ordinal)];

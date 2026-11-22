@@ -52,7 +52,7 @@ pub fn prove(pulse: u64) !bool {
     const missing = try snapshot(&client, pulse, 3, 4);
     const silent = try snapshot(&client, pulse, 4, 5);
     if (early.ID != 0 or early.Starts != 2 or early.Failures != 2 or early.Stage != inputs.FAILED_STAGE or
-        missing.ID != 0 or missing.Starts != 0 or missing.Failures != 1 or missing.Stage != inputs.FAILED_STAGE or
+        missing.ID != 0 or missing.Starts != 0 or missing.Failures != 0 or missing.Stage != inputs.UNAVAILABLE_STAGE or missing.Refusal != .ServiceUnavailable or
         silent.ID != 0 or silent.Starts != 1 or silent.Failures != 1 or silent.Stage != inputs.FAILED_STAGE)
     {
         printSnapshot(2, early);

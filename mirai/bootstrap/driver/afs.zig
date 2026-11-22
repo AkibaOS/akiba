@@ -56,7 +56,7 @@ pub fn start(caller: *Thread, ahci: u64) !u64 {
     const prepared = try image.prepare.prepare(caller.Owner, source.Bytes, .{
         .StackBase = stack.BASE,
         .StackPages = stack.PAGES,
-        .Record = .{ .Identity = install.FLAT_AFS_PATH, .Parameters = std.mem.asBytes(&mount) },
+        .Record = .{ .Identity = install.AFS_IDENTITY, .Parameters = std.mem.asBytes(&mount) },
     });
     errdefer image.abort.abort(prepared) catch @panic(rollback.ROLLBACK_FAILED);
     try authority.bindAfs(caller.Owner.ID, ahci, prepared.Owner);

@@ -9,6 +9,8 @@ pub const RULES =
 ;
 pub const OPTIONAL = "provider block required=false\n";
 pub const REQUIRED = "provider block\n";
+pub const RESTARTING = "provider block restart=1\n";
+pub const ONLY_SERVICE = "service reader binary=files\n";
 pub const PREFERRED = "prefer block binary=alternate\nprovider block\n";
 pub const MISSING_PREFERENCE = "prefer block binary=alternate\n";
 pub const REPEATED_PREFERENCE = "provider block\nprefer block binary=alternate\nprefer block binary=primary\n";

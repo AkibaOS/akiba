@@ -8,6 +8,7 @@ const request = @import("afs").service.request;
 const Catalog = @import("shared").afs.types.reader.Catalog;
 const Header = @import("shared").persona.types.letter.Header;
 const Mount = @import("shared").afs.types.service.mount.Mount;
+const RecentUnit = @import("afs").types.service.unit.RecentUnit;
 const Reply = @import("afs").types.service.reply.Reply;
 const Status = @import("shared").persona.types.invocation.Status;
 
@@ -15,13 +16,14 @@ pub fn listen(catalog: *const Catalog, settings: Mount, supervisor: u64, scratch
     var incoming: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;
     var output: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;
     var header: Header = undefined;
+    var recent: RecentUnit = .{};
     while (true) {
         const arrived = invoke.call(.Receive, @intFromPtr(&incoming), incoming.len, @intFromPtr(&header), 0);
         if (arrived.Status != @intFromEnum(Status.Success)) stop(arrived.Status);
         if (header.ReplyTicket == 0) continue;
         const response: Reply = if ((header.Sender == supervisor or header.Sender == settings.WeaverID) and
             arrived.Value == header.Length and arrived.Value <= incoming.len)
-            request.respond(catalog, header.Type, incoming[0..@intCast(arrived.Value)], &output, scratch)
+            request.respond(catalog, &recent, header.Type, incoming[0..@intCast(arrived.Value)], &output, scratch)
         else
             .{ .Kind = letters.REFUSED };
         const replied = invoke.call(.Reply, header.ReplyTicket, if (response.Length == 0) 0 else @intFromPtr(&output), response.Length, response.Kind);

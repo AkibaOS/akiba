@@ -8,19 +8,21 @@ const protocol = @import("shared").ahci.constants.device.postman;
 const pulse = @import("pulse").supervision.inbox;
 const wire = @import("shared").ahci.constants.command.dma;
 
+const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;
 const Call = @import("shared").persona.types.call.Call;
 const Header = @import("shared").persona.types.letter.Header;
 const Operation = @import("shared").pulse.types.boot.driver.Operation;
 const Status = @import("shared").persona.types.invocation.Status;
 
-pub fn start() u64 {
+pub fn start() BootDisk {
     const launched = invoke.call(.BootstrapDriver, @intFromEnum(Operation.StartAhci), 0, 0, 0);
     if (launched.Status != @intFromEnum(Status.Success)) pulse.stop(launched.Status);
     if (launched.Value == 0) pulse.stop(@intFromEnum(Status.InvalidState));
     if (!firstSector(launched.Value)) pulse.stop(@intFromEnum(Status.InvalidReply));
     const confirmed = invoke.call(.BootstrapDriver, @intFromEnum(Operation.ConfirmAhci), launched.Value, 0, 0);
     if (confirmed.Status != @intFromEnum(Status.Success)) pulse.stop(confirmed.Status);
-    return launched.Value;
+    if (confirmed.Value == 0) pulse.stop(@intFromEnum(Status.InvalidReply));
+    return .{ .KataID = launched.Value, .InstanceID = confirmed.Value };
 }
 
 fn firstSector(driver: u64) bool {

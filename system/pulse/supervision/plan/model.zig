@@ -80,13 +80,21 @@ pub fn stopped(model: *Model, index: usize) void {
     service.StoppedAt = advance(model);
 }
 
+pub fn retirePresent(model: *Model, instance: u64, orderly: bool) void {
+    for (model.Jobs, model.Services, 0..) |job, *service, index| {
+        if (job.Admission != .Present or job.InstanceID != instance or service.Stage != .Ready) continue;
+        if (orderly) stopped(model, index) else failed(model, index);
+        return;
+    }
+}
+
 pub fn shutdown(model: *Model) void {
     model.Stopping = true;
 }
 
 fn eligible(model: *const Model, index: usize) bool {
     const service = model.Services[index];
-    if (model.Stopping or !model.Jobs[index].Enabled or service.ID != 0 or
+    if (model.Stopping or !model.Jobs[index].Enabled or model.Jobs[index].Admission != .Launch or service.ID != 0 or
         (service.Stage != .Pending and service.Stage != .Failed) or service.Failures > model.Jobs[index].Restarts) return false;
     return dependenciesReady(model, index);
 }

@@ -15,7 +15,7 @@ export const weaver_bootstrap: [WEAVER.len]u8 linksection(asset.WEAVER_SECTION) 
 pub fn main() noreturn {
     const weaver = bootstrap.start();
     const ahci = drivers.ahci.start();
-    const afs = drivers.afs.start(ahci);
+    const afs = drivers.afs.start(ahci.KataID, &afs_bootstrap);
     bootstrap.configure(weaver, afs);
     runtime.start(weaver, afs, ahci);
 }

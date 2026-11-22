@@ -24,7 +24,7 @@ pub fn start(volume: Volume) !Prepared {
     const kernel = kata.state.getKernel() orelse return PulseError.KernelOwnerMissing;
     if (kata.state.first() != null) return PulseError.NotFirstKata;
     const allocator = memory.get();
-    const file = try storage.unit(volume, .{ .Parents = &install.CORE_PARTS, .Unit = install.FLAT_PULSE_UNIT }, allocator);
+    const file = try storage.unit(volume, .{ .Parents = &install.CORE_PARTS, .Unit = install.PULSE_UNIT }, allocator);
     defer allocator.free(file.Bytes);
     const payload = try embedded.weaver(file.Bytes);
     const ahci = try embedded.ahci(file.Bytes);
@@ -32,7 +32,7 @@ pub fn start(volume: Volume) !Prepared {
     const prepared = try image.prepare.prepare(kernel, file.Bytes, .{
         .StackBase = stack.BASE,
         .StackPages = stack.PAGES,
-        .Record = .{ .Identity = install.FLAT_PULSE_PATH, .Parameters = &.{} },
+        .Record = .{ .Identity = install.PULSE_PATH, .Parameters = &.{} },
     });
     errdefer image.abort.abort(prepared) catch @panic(labels.ROLLBACK_FAILED);
     if (!kata.lifecycle.designatePulse(prepared.Owner)) return PulseError.DesignationRefused;

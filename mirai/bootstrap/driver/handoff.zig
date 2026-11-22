@@ -43,7 +43,7 @@ pub fn startAhci(caller: *Thread) !u64 {
     const prepared = try image.prepare.prepare(caller.Owner, source.Bytes, .{
         .StackBase = stack.BASE,
         .StackPages = stack.PAGES,
-        .Record = .{ .Identity = install.FLAT_AHCI_PATH, .Parameters = &.{} },
+        .Record = .{ .Identity = install.AHCI_IDENTITY, .Parameters = &.{} },
     });
     errdefer image.abort.abort(prepared) catch @panic(rollback.ROLLBACK_FAILED);
     try authority.attach(caller.Owner, prepared.Owner, disk);
@@ -55,8 +55,8 @@ pub fn startAhci(caller: *Thread) !u64 {
     return identifier;
 }
 
-pub fn confirmAhci(caller: *Thread, driver: u64) !void {
+pub fn confirmAhci(caller: *Thread, driver: u64) !u64 {
     try postman.validate.current(caller);
     if (storage.forPulse(caller.Owner) == null) return error.InvalidCaller;
-    try authority.confirmDriver(caller.Owner.ID, driver);
+    return authority.confirmDriver(caller.Owner.ID, driver);
 }

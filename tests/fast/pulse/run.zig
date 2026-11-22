@@ -2,15 +2,14 @@
 
 const std = @import("std");
 
-const catalog = @import("pulse").devices.catalog;
-const drivers = @import("tests").fast.pulse.strings.drivers;
+const jobs = @import("pulse").world.policy.jobs;
 const memory = @import("tests").fast.pulse.memory;
 const policy = @import("pulse").supervision.plan.model;
 const samples = @import("tests").fast.pulse.strings.world;
 const typed = @import("tests").fast.pulse.typed;
-const world = @import("pulse").world.parse.document;
+const world = @import("pulse").world.parse.supervision;
 
-const Candidate = @import("pulse").devices.types.catalog.records.Candidate;
+const Document = @import("pulse").world.types.parse.document.Document;
 
 const ALLOCATOR = std.testing.allocator;
 
@@ -35,7 +34,7 @@ test "Persona scratch memory reuses a freed tail without requiring new mapped pa
 }
 
 test "Pulse reads the World dialect and orders jobs only after full validation" {
-    var result = try world.parse(ALLOCATOR, samples.VALID);
+    var result = try makeDocument(ALLOCATOR, samples.VALID);
     defer result.deinit();
     try std.testing.expectEqual(@as(usize, 2), result.Jobs.len);
     try std.testing.expectEqualStrings(samples.PROVIDER, result.Jobs[0].Name);
@@ -61,7 +60,7 @@ test "Pulse refuses duplicate services and missing or cyclic dependencies before
 }
 
 test "Pulse accepts multiline raw strings, comments, omission and line continuations" {
-    var result = try world.parse(ALLOCATOR, samples.MULTILINE);
+    var result = try makeDocument(ALLOCATOR, samples.MULTILINE);
     defer result.deinit();
     try std.testing.expectEqual(@as(usize, 1), result.Jobs.len);
     try std.testing.expect(result.Jobs[0].Enabled);
@@ -71,7 +70,7 @@ test "Pulse accepts multiline raw strings, comments, omission and line continuat
 }
 
 test "Pulse recognizes World Unicode whitespace, line boundaries and the optional BOM" {
-    var result = try world.parse(ALLOCATOR, samples.UNICODE_SPACE);
+    var result = try makeDocument(ALLOCATOR, samples.UNICODE_SPACE);
     defer result.deinit();
     try std.testing.expectEqual(@as(usize, 1), result.Jobs.len);
     try std.testing.expectEqualStrings(samples.PROVIDER, result.Jobs[0].Name);
@@ -82,7 +81,7 @@ test "Pulse releases every partially parsed World allocation on refusal" {
 }
 
 test "Pulse waits for readiness, stops dependents and applies the configured restart budget" {
-    var document = try world.parse(ALLOCATOR, samples.VALID);
+    var document = try makeDocument(ALLOCATOR, samples.VALID);
     defer document.deinit();
     var state = try policy.init(ALLOCATOR, &document);
     defer policy.deinit(&state);
@@ -108,7 +107,7 @@ test "Pulse waits for readiness, stops dependents and applies the configured res
 }
 
 test "Pulse inhibits all restarts before stopping services in reverse dependency order" {
-    var document = try world.parse(ALLOCATOR, samples.VALID);
+    var document = try makeDocument(ALLOCATOR, samples.VALID);
     defer document.deinit();
     var state = try policy.init(ALLOCATOR, &document);
     defer policy.deinit(&state);
@@ -125,30 +124,21 @@ test "Pulse inhibits all restarts before stopping services in reverse dependency
     try std.testing.expect(state.Stopping);
 }
 
-test "Pulse selects a compatible driver for the actual instance and rejects an ambiguous catalog" {
-    const first = try catalog.parse.manifest(ALLOCATOR, drivers.KEYBOARD);
-    const second = try catalog.parse.manifest(ALLOCATOR, drivers.OTHER_PORT);
-    const surface = try catalog.parse.manifest(ALLOCATOR, drivers.SURFACE);
-    const entries: []const Candidate = &.{
-        .{ .Identity = drivers.BUILTIN, .Description = first },
-        .{ .Identity = drivers.FOREIGN, .Description = second },
-        .{ .Identity = drivers.WRONG, .Description = surface },
-    };
-    try std.testing.expectEqualStrings(drivers.BUILTIN, try catalog.select.choose(entries, .{ .Kind = .Keyboard, .Location = 1 }, null));
-    try std.testing.expectError(error.AmbiguousDriver, catalog.select.choose(entries, .{ .Kind = .Keyboard, .Location = 2 }, null));
-    try std.testing.expectEqualStrings(drivers.FOREIGN, try catalog.select.choose(entries, .{ .Kind = .Keyboard, .Location = 2 }, drivers.FOREIGN));
-    try std.testing.expectError(error.InvalidSelection, catalog.select.choose(entries, .{ .Kind = .Keyboard, .Location = 1 }, drivers.FOREIGN));
-    try std.testing.expectError(error.InvalidSelection, catalog.select.choose(entries, .{ .Kind = .Keyboard, .Location = 1 }, drivers.WRONG));
-    try std.testing.expectError(error.NoDriver, catalog.select.choose(entries, .{ .Kind = .Framebuffer, .Location = 1 }, null));
+test "a World service refuses an installed CLI with the requested identity" {
+    try typed.rejectCliService();
 }
 
-test "Pulse rejects missing incompatible and conflicting installed driver descriptions" {
-    try std.testing.expectError(error.InvalidManifest, catalog.parse.manifest(ALLOCATOR, drivers.MISSING_VERSION));
-    try std.testing.expectError(error.UnsupportedVersion, catalog.parse.manifest(ALLOCATOR, drivers.WRONG_ABI));
-    try std.testing.expectError(error.InvalidManifest, catalog.parse.manifest(ALLOCATOR, drivers.DUPLICATE_MATCH));
+test "the confirmed boot provider is not restarted through the installed catalog" {
+    try typed.bootLoss();
 }
 
 fn validDocument(allocator: std.mem.Allocator) !void {
-    var result = try world.parse(allocator, samples.VALID);
+    var result = try makeDocument(allocator, samples.VALID);
     defer result.deinit();
+}
+
+fn makeDocument(allocator: std.mem.Allocator, bytes: []const u8) !Document {
+    var parsed = try world.parse(allocator, bytes);
+    defer parsed.deinit();
+    return jobs.make(allocator, &parsed, &.{}, &.{.{ .Identity = samples.BINARY, .State = .{ .Description = .{ .Type = .Service } } }}, &.{}, null);
 }

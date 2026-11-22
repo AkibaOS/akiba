@@ -7,17 +7,19 @@ const limits = @import("shared").persona.constants.postman;
 const letters = @import("shared").afs.constants.service.postman;
 
 const Catalog = afs.types.reader.Catalog;
+const RecentUnit = @import("afs").types.service.unit.RecentUnit;
 const Reply = @import("afs").types.service.reply.Reply;
 const Request = afs.types.service.request.Request;
+const UnitRecord = afs.types.catalog.UnitRecord;
 
-pub fn respond(catalog: *const Catalog, kind: u64, input: []const u8, output: []u8, scratch: []u8) Reply {
+pub fn respond(catalog: *const Catalog, recent: *RecentUnit, kind: u64, input: []const u8, output: []u8, scratch: []u8) Reply {
     const query = afs.service.request.decode(input) orelse return .{ .Kind = letters.REFUSED };
     if (query.Count > output.len) return .{ .Kind = letters.REFUSED };
     var components: [limits.MAX_PAYLOAD_BYTES / 2 + 1][]const u8 = undefined;
     const path = split(query.Path, &components) orelse return .{ .Kind = letters.REFUSED };
     return switch (kind) {
         letters.LIST => if (query.Count == 0) list(catalog, path, query.Offset, output, scratch) else .{ .Kind = letters.REFUSED },
-        letters.STAT, letters.READ => if (path.len != 0) unit(catalog, path, kind, query, output, scratch) else .{ .Kind = letters.REFUSED },
+        letters.STAT, letters.READ => if (path.len != 0) unit(catalog, recent, path, kind, query, output, scratch) else .{ .Kind = letters.REFUSED },
         else => .{ .Kind = letters.REFUSED },
     };
 }
@@ -44,10 +46,8 @@ fn list(catalog: *const Catalog, path: []const []const u8, index: u64, output: [
     return .{ .Kind = letters.ENTRY, .Length = bytes.len };
 }
 
-fn unit(catalog: *const Catalog, path: []const []const u8, kind: u64, query: Request, output: []u8, scratch: []u8) Reply {
-    const parents = path[0 .. path.len - 1];
-    const name = path[path.len - 1];
-    const found = afs.read.catalog.open(catalog, parents, name, scratch) catch return .{ .Kind = letters.REFUSED };
+fn unit(catalog: *const Catalog, recent: *RecentUnit, path: []const []const u8, kind: u64, query: Request, output: []u8, scratch: []u8) Reply {
+    const found = locate(catalog, recent, path, query.Path, scratch) catch return .{ .Kind = letters.REFUSED };
     const record = found orelse return .{ .Kind = letters.MISSING };
     if (kind == letters.STAT) {
         if (query.Offset != 0 or query.Count != 0 or output.len < @sizeOf(u64)) return .{ .Kind = letters.REFUSED };
@@ -58,4 +58,16 @@ fn unit(catalog: *const Catalog, path: []const []const u8, kind: u64, query: Req
     const size = afs.read.range.unit(&catalog.Reader, &record, query.Offset, output[0..@intCast(query.Count)], scratch) catch
         return .{ .Kind = letters.REFUSED };
     return .{ .Kind = letters.DATA, .Length = size };
+}
+
+fn locate(catalog: *const Catalog, recent: *RecentUnit, path: []const []const u8, spelling: []const u8, scratch: []u8) !?UnitRecord {
+    if (std.mem.eql(u8, recent.Path[0..recent.Length], spelling)) return recent.Record;
+    const parents = path[0 .. path.len - 1];
+    const record = (try afs.read.catalog.open(catalog, parents, path[path.len - 1], scratch)) orelse return null;
+    if (spelling.len <= recent.Path.len) {
+        @memcpy(recent.Path[0..spelling.len], spelling);
+        recent.Length = spelling.len;
+        recent.Record = record;
+    }
+    return record;
 }

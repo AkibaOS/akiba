@@ -4,8 +4,6 @@ const std = @import("std");
 
 const defaults = @import("pulse").world.constants.defaults;
 
-const Key = @import("shared").device.types.instance.Key;
-
 pub const Reason = @import("shared").pulse.types.supervision.report.Reason;
 pub const Admission = union(enum) { Launch, Present, Refused: Reason };
 
@@ -17,7 +15,6 @@ pub const Job = struct {
     Enabled: bool = true,
     Required: bool = true,
     Controller: bool = false,
-    Device: ?Key = null,
     InstanceID: ?u64 = null,
     Admission: Admission = .Launch,
     Restarts: u64 = 0,

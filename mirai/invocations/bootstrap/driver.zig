@@ -32,10 +32,7 @@ fn perform(caller: *Thread, frame: *const Frame) !u64 {
     if (frame.R10 != 0 or (operation != .CheckAfsClient and frame.RDX != 0)) return error.InvalidArgument;
     return switch (operation) {
         .StartAhci => if (frame.RSI == 0) ahci.startAhci(caller) else error.InvalidArgument,
-        .ConfirmAhci => confirmed: {
-            try ahci.confirmAhci(caller, frame.RSI);
-            break :confirmed 0;
-        },
+        .ConfirmAhci => ahci.confirmAhci(caller, frame.RSI),
         .StartAfs => afs.start(caller, frame.RSI),
         .ConfirmAfs => confirmed: {
             try afs.confirm(caller, frame.RSI);

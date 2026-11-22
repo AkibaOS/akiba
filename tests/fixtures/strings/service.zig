@@ -1,7 +1,9 @@
 //! Native Supervisor Service World And Identities
 
 pub const IDENTITY = "serviceprobe";
-pub const INSTALLED_SERVICE = "system/binaries/" ++ IDENTITY;
+pub const INSTALLED_BINARY = "system/binaries/" ++ IDENTITY ++ ".akiba/binary";
+pub const INSTALLED_MANIFEST = "system/binaries/" ++ IDENTITY ++ ".akiba/bundle.world";
+pub const MANIFEST = "bundle version=1 abi=2 type=service\n";
 pub const WORLD_UNIT = "pulse.world";
 pub const WORLD_PATH = "system/world/" ++ WORLD_UNIT;
 pub const WORLD =
@@ -11,9 +13,10 @@ pub const WORLD =
     \\service "missing" binary="missingprobe" required=false
     \\service "silent" binary="serviceprobe" required=false timeout=20 { parameters "silent"; }
     \\service "control" binary="serviceprobe" control=true { parameters "controller"; }
-    \\service "keyboard" device="keyboard" location=1 restart=1
-    \\service "display" device="framebuffer" location=0 restart=1
-    \\service "secondary" device="ahci" location=0x3800 restart=1
+    \\provider keyboard restart=1
+    \\provider display restart=1
+    \\provider block restart=1
+    \\prefer block binary=ahci
 ;
 pub const FAILURE = "fail";
 pub const SILENT = "silent";

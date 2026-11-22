@@ -1,4 +1,4 @@
-//! First Party Executable Declarations And Transitional Locations
+//! First Party Executable Declarations And Installed Destinations
 
 const installed = @import("../../../../shared/location/strings/installed/paths.zig");
 const names = @import("../../strings/names.zig");
@@ -20,21 +20,21 @@ pub const BINARIES = .{
         .Recipe = .{ .Target = .{ .Binary = .Driver }, .Profile = .Fixed },
         .Provides = .{ .Interface = .Block, .Version = 1 },
         .Matches = .Ahci,
-        .Install = installed.FLAT_AHCI_PATH,
+        .Install = installed.AHCI_BUNDLE,
     },
     .Afs = Definition{
         .Name = names.EXECUTABLE_AFS,
         .Root = paths.AFS_ROOT,
         .Source = paths.AFS_SOURCE,
         .Recipe = .{ .Target = .{ .Binary = .Service }, .Profile = .Fixed },
-        .Install = installed.FLAT_AFS_PATH,
+        .Install = installed.AFS_BUNDLE,
     },
     .Pulse = Definition{
         .Name = names.EXECUTABLE_PULSE,
         .Root = paths.PULSE_ROOT,
         .Source = paths.PULSE_SOURCE,
         .Recipe = .{ .Target = .Init, .Profile = .Init },
-        .Install = installed.FLAT_PULSE_PATH,
+        .Install = installed.PULSE_PATH,
     },
     .Keyboard = Definition{
         .Name = names.EXECUTABLE_KEYBOARD,
@@ -43,7 +43,7 @@ pub const BINARIES = .{
         .Recipe = .{ .Target = .{ .Binary = .Driver } },
         .Provides = .{ .Interface = .Keyboard, .Version = 1 },
         .Matches = .Keyboard,
-        .Install = installed.FLAT_KEYBOARD_PATH,
+        .Install = installed.SYSTEM_DRIVERS ++ "/" ++ names.EXECUTABLE_KEYBOARD ++ installed.DRIVER_SUFFIX,
     },
     .Display = Definition{
         .Name = names.EXECUTABLE_DISPLAY,
@@ -52,6 +52,6 @@ pub const BINARIES = .{
         .Recipe = .{ .Target = .{ .Binary = .Driver } },
         .Provides = .{ .Interface = .Display, .Version = 1 },
         .Matches = .Framebuffer,
-        .Install = installed.FLAT_DISPLAY_PATH,
+        .Install = installed.SYSTEM_DRIVERS ++ "/" ++ names.EXECUTABLE_DISPLAY ++ installed.DRIVER_SUFFIX,
     },
 };

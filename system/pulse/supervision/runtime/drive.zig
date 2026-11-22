@@ -12,7 +12,7 @@ pub fn run(context: *Context) !void {
         switch (policy.next(context.Plan)) {
             .Start => |index| {
                 const job = context.Plan.Jobs[index];
-                const identifier = binary.start(context.WeaverID, job, context.Catalog) catch |failure| {
+                const identifier = binary.start(context.WeaverID, job) catch |failure| {
                     if (failure == error.ShutdownFailed or failure == error.CollectionFailed) return failure;
                     policy.failed(context.Plan, index);
                     continue;
@@ -43,10 +43,13 @@ pub fn run(context: *Context) !void {
 pub fn outcome(context: *Context, identifier: u64) !void {
     try service.collect(identifier);
     if (policy.died(context.Plan, identifier)) return;
-    if (identifier == context.WeaverID or identifier == context.DiskID or identifier == context.AfsID) {
+    if (identifier == context.WeaverID or identifier == context.Disk.KataID or identifier == context.AfsID) {
         if (identifier == context.WeaverID) context.WeaverID = 0;
         if (identifier == context.AfsID) context.AfsID = 0;
-        if (identifier == context.DiskID) context.DiskID = 0;
+        if (identifier == context.Disk.KataID) {
+            context.Disk.KataID = 0;
+            policy.retirePresent(context.Plan, context.Disk.InstanceID, false);
+        }
         context.Phase = .Degraded;
         policy.shutdown(context.Plan);
     }
@@ -72,9 +75,10 @@ fn stopCore(context: *Context) !void {
         try service.stop(context.AfsID, defaults.TIMEOUT_TICKS);
         context.AfsID = 0;
     }
-    if (context.DiskID != 0) {
-        try service.stop(context.DiskID, defaults.TIMEOUT_TICKS);
-        context.DiskID = 0;
+    if (context.Disk.KataID != 0) {
+        try service.stop(context.Disk.KataID, defaults.TIMEOUT_TICKS);
+        context.Disk.KataID = 0;
+        policy.retirePresent(context.Plan, context.Disk.InstanceID, true);
     }
     context.Phase = .Stopped;
 }

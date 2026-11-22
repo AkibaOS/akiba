@@ -1,6 +1,6 @@
 //! Independent Native Supervisor Probe Protocol
 
-pub const JOBS: u64 = 9;
+pub const JOBS: u64 = 10;
 pub const STEPS: usize = 13;
 pub const TIMEOUT_TICKS: u64 = 1000;
 pub const STOP_STEPS: u64 = 3;
@@ -11,6 +11,7 @@ pub const SNAPSHOT: u64 = 0x50554c530002;
 pub const READY_STAGE: u64 = 2;
 pub const FAILED_STAGE: u64 = 3;
 pub const STOPPED_STAGE: u64 = 4;
+pub const UNAVAILABLE_STAGE: u64 = 5;
 pub const RECEIVE: u64 = 3;
 pub const SEND: u64 = 2;
 pub const REPLY: u64 = 5;

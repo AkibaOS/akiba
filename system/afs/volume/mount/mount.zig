@@ -17,7 +17,7 @@ const View = @import("sdk").entry.types.record.view.View;
 
 pub fn parameters(launch: View) !Mount {
     if (launch.LauncherID == 0 or launch.Parameters.len != @sizeOf(Mount) or
-        !std.mem.eql(u8, launch.Identity, install.FLAT_AFS_PATH)) return error.InvalidMount;
+        !std.mem.eql(u8, launch.Identity, install.AFS_IDENTITY)) return error.InvalidMount;
     const result = std.mem.bytesToValue(Mount, launch.Parameters[0..@sizeOf(Mount)]);
     if (result.WeaverID == 0 or result.DiskDriverID == 0 or result.LastSector == 0) return error.InvalidMount;
     return result;

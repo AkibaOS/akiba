@@ -3,7 +3,9 @@
 pub const IDENTITY = "request-probe.akiba";
 pub const INSTALLED_IDENTITY = "requestprobe";
 pub const MISSING_INSTALLED = "missingprobe";
-pub const INSTALLED_ELF = "system/binaries/" ++ INSTALLED_IDENTITY;
+pub const INSTALLED_BINARY = "system/binaries/" ++ INSTALLED_IDENTITY ++ ".akiba/binary";
+pub const INSTALLED_MANIFEST = "system/binaries/" ++ INSTALLED_IDENTITY ++ ".akiba/bundle.world";
+pub const MANIFEST = "bundle version=1 abi=2 type=cli\n";
 pub const INSTALLED_LIBRARY = "system/libraries/linked.lib";
 pub const MISSING = "Persona Weaver finds no system library in the AFS catalog and never begins a draft";
 pub const ROLLBACK = "Persona Weaver aborts after two allocated pages and a real refused provisioning copy";

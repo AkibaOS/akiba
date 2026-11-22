@@ -42,12 +42,13 @@ pub fn expected(instance: u64, driver: u64) ?Volume {
     return active.Volume;
 }
 
-pub fn confirmDriver(pulse: u64, driver: u64) !void {
+pub fn confirmDriver(pulse: u64, driver: u64) !u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
     const active = if (binding) |*value| value else return error.InvalidState;
     if (active.Confirmed or !usable(active.*, pulse, driver)) return error.InvalidState;
     active.Confirmed = true;
+    return active.InstanceID;
 }
 
 pub fn readyFor(pulse: u64, driver: u64) bool {

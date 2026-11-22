@@ -9,6 +9,7 @@ const limits = @import("shared").persona.constants.postman;
 const protocol = @import("shared").pulse.constants.boot.weaver;
 const request = @import("shared").launch.service.request;
 
+const BinaryType = @import("shared").bundle.types.manifest.recipe.BinaryType;
 const Header = @import("shared").persona.types.letter.Header;
 const Status = @import("shared").persona.types.invocation.Status;
 
@@ -31,14 +32,21 @@ pub fn listen(pulse: u64) noreturn {
                 endpoint = value;
                 break :answer letters.CONFIGURED;
             }
-            const driver = header.Type == letters.DRIVER;
-            if (driver and header.Sender != pulse) break :answer letters.REFUSED;
-            if (!driver and header.Type != letters.LAUNCH) break :answer protocol.UNSUPPORTED;
+            const expected: BinaryType = switch (header.Type) {
+                letters.LAUNCH => .Cli,
+                letters.SERVICE => .Service,
+                letters.DRIVER => .Driver,
+                else => break :answer protocol.UNSUPPORTED,
+            };
+            if (expected != .Cli and header.Sender != pulse) break :answer letters.REFUSED;
             const afs = endpoint orelse break :answer letters.REFUSED;
-            const input = if (driver) (request.decodeAttached(bytes) orelse break :answer letters.REFUSED).Binary else request.decode(bytes) orelse break :answer letters.REFUSED;
-            child = launch.start(afs, input, header.ReplyTicket, header.Sender, driver) catch |failure|
-                break :answer if (failure == error.BinaryMissing or failure == error.LibraryNotFound) letters.MISSING else letters.REFUSED;
-            if (driver) continue;
+            const input = if (expected == .Driver) (request.decodeAttached(bytes) orelse break :answer letters.REFUSED).Binary else request.decode(bytes) orelse break :answer letters.REFUSED;
+            child = launch.start(afs, input, header.ReplyTicket, header.Sender, expected) catch |failure|
+                break :answer switch (failure) {
+                    error.MissingManifest, error.MissingBinary, error.LibraryNotFound => letters.MISSING,
+                    else => letters.REFUSED,
+                };
+            if (expected == .Driver) continue;
             break :answer letters.STARTED;
         };
         const replied = invoke.call(.Reply, header.ReplyTicket, if (child == 0) 0 else @intFromPtr(&child), if (child == 0) 0 else @sizeOf(u64), kind);

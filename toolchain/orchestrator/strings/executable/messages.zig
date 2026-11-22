@@ -7,5 +7,4 @@ pub const MANIFEST_PATH = "{s}/{s}";
 pub const OUT_OF_MEMORY = "Build artifact declarations ran out of memory";
 pub const COMPILER_DESCRIPTION = "Build the hosted native executable and bundle tool";
 pub const DESCRIPTION = "Build and install the declared native binaries";
-pub const INSTALL = "Install {s}";
 pub const INVALID_RESOURCE = "Resources must be ordinary files and directories";
