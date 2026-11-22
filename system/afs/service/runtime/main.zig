@@ -3,7 +3,7 @@
 const afs = @import("shared").afs;
 const data = @import("sdk").entry.record.data;
 const inbox = @import("afs").service.inbox;
-const mount = @import("afs").device.mount;
+const mount = @import("afs").volume.mount;
 
 const Status = @import("shared").persona.types.invocation.Status;
 
