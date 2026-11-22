@@ -27,6 +27,7 @@ pub fn open(source: Source, first_lba: u64, last_lba: u64, scratch: []u8) ReadEr
         .LastLBA = last_lba,
         .CellSize = header.CellSize,
         .TotalCells = header.TotalCells,
+        .Header = header,
     };
 }
 

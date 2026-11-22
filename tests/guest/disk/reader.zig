@@ -16,9 +16,9 @@ const verify = @import("tests").guest.support.verify;
 
 pub fn run() void {
     fixture.reset();
-    fixture.encodeAFS();
+    fixture.encodeAfsGeometry(2 * inputs.BLOCK_BYTES);
     fixture.device.FailAllocation = 2;
-    verify.require(rejects(error.BTreeError, 2, 1, 2), labels.READER_ALLOCATION);
+    verify.require(rejects(error.AllocationFailed, 2, 1, 1), labels.READER_ALLOCATION);
     fixture.reset();
     fixture.encodeAFS();
     fixture.device.FailLBA = inputs.PARTITION_FIRST_LBA + 1;
@@ -40,6 +40,7 @@ pub fn run() void {
     invalidDiscovery();
     ambiguousDiscovery();
     largerCell();
+    oneScratch();
 }
 
 fn replaceAfterDiscovery() bool {
@@ -85,13 +86,13 @@ fn replaceAfterMount() void {
     fixture.encodeAFS();
     var source: reader.Reader = .{ .BootServices = &fixture.services };
     source.initialize(snapshot(), inputs.PARTITION_FIRST_LBA, inputs.PARTITION_LAST_LBA) catch |failure| verify.failure(failure);
-    const valid_leaf = (source.Index.readNode(1) catch |failure| verify.failure(failure)).isLeaf();
+    const valid_leaf = (source.readNode(1) catch |failure| verify.failure(failure)).isLeaf();
     const reads = fixture.device.ReadCalls;
     var replacement = fixture.media;
     replacement.MediaId += 1;
     fixture.changeMediaAfterRead(inputs.PARTITION_FIRST_LBA + 2, replacement);
-    const during_read = if (source.Index.readNode(1)) |_| false else |failure| failure == error.ReadFailed;
-    const before_read = if (source.Index.readNode(1)) |_| false else |failure| failure == error.ReadFailed;
+    const during_read = if (source.readNode(1)) |_| false else |failure| failure == error.ReadFailed;
+    const before_read = if (source.readNode(1)) |_| false else |failure| failure == error.ReadFailed;
     if (!source.deinitialize()) verify.failure(error.ReleaseFailed);
     verify.require(valid_leaf and during_read and before_read and fixture.device.ReadCalls == reads + 1 and fixture.clean(), labels.BTREE_MEDIA);
 }
@@ -151,8 +152,8 @@ fn largerCell() void {
     var early: reader.Reader = .{ .BootServices = &fixture.services };
     const refused = if (early.initialize(snapshot(), inputs.PARTITION_FIRST_LBA, inputs.PARTITION_LAST_LBA)) |_| false else |failure| failure == error.ReleaseFailed;
     const retained = early.CellAllocation.Pool.Allocation != null and early.CellAllocation.Size == inputs.BLOCK_BYTES and
-        early.CellSize == 0 and early.NodeAllocation.isEmpty() and fixture.device.AllocateCalls == 1 and fixture.device.ReadCalls == 1;
-    const closed = if (early.Index.readNode(0)) |_| false else |failure| failure == error.InvalidNode;
+        early.Catalog == null and fixture.device.AllocateCalls == 1 and fixture.device.ReadCalls == 1;
+    const closed = if (early.readNode(0)) |_| false else |failure| failure == error.ReadFailed;
     const recovered = early.deinitialize() and early.deinitialize();
     verify.require(refused and retained and closed and recovered and fixture.device.FreeCalls == 2 and fixture.clean(), labels.READER_GROW_REFUSAL);
 
@@ -160,7 +161,7 @@ fn largerCell() void {
     fixture.encodeAfsGeometry(cell_size);
     var mounted: reader.Reader = .{ .BootServices = &fixture.services };
     mounted.initialize(snapshot(), inputs.PARTITION_FIRST_LBA, inputs.PARTITION_LAST_LBA) catch |failure| verify.failure(failure);
-    const original = mounted.Index.readNode(1) catch |failure| verify.failure(failure);
+    const original = mounted.readNode(1) catch |failure| verify.failure(failure);
     const copied = original.isLeaf() and original.Height == 1 and fixture.device.ReadCalls == 3 and
         fixture.device.Reads[2].LBA == index_lba and fixture.device.Reads[2].Bytes == cell_size and
         fixture.device.Reads[2].Address == fixture.device.Reads[1].Address and
@@ -171,11 +172,23 @@ fn largerCell() void {
     var replacement = fixture.media;
     replacement.MediaId += 1;
     fixture.changeMediaAfterRead(index_lba, replacement);
-    const rejected = if (mounted.Index.readNode(1)) |_| false else |failure| failure == error.ReadFailed;
-    const stable = rejected and original.Height == 1 and fixture.device.ReadCalls == 4 and fixture.device.AllocateCalls == 3 and
-        fixture.device.FreeCalls == 1 and fixture.live() == 2;
+    const rejected = if (mounted.readNode(1)) |_| false else |failure| failure == error.ReadFailed;
+    const stable = rejected and original.Height == 1 and fixture.device.ReadCalls == 4 and fixture.device.AllocateCalls == 2 and
+        fixture.device.FreeCalls == 1 and fixture.live() == 1;
     const cleaned = mounted.deinitialize();
     verify.require(copied and stable and cleaned and fixture.clean(), labels.READER_SHARED_CELL);
+}
+
+fn oneScratch() void {
+    fixture.reset();
+    const cell_size = 2 * inputs.BLOCK_BYTES;
+    fixture.encodeAfsGeometry(cell_size);
+    fixture.media.IOAlign = cell_size;
+    var source: reader.Reader = .{ .BootServices = &fixture.services };
+    source.initialize(snapshot(), inputs.PARTITION_FIRST_LBA, inputs.PARTITION_LAST_LBA) catch |failure| verify.failure(failure);
+    const one = fixture.live() == 1 and @intFromPtr(source.CellAllocation.Data) % cell_size == 0;
+    const released = source.deinitialize();
+    verify.require(one and released and fixture.clean(), labels.READER_SINGLE_CELL);
 }
 
 fn snapshot() media.MediaSnapshot {

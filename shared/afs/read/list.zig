@@ -30,13 +30,7 @@ pub fn child(catalog: *const Catalog, parents: []const []const u8, ordinal: u64,
 }
 
 fn leaf(catalog: *const Catalog, index: u32, scratch: []u8) ReadError![]const u8 {
-    if (index >= catalog.Index.TotalNodes) return ReadError.InvalidCatalog;
-    const per_cell = catalog.Reader.CellSize / catalog.Index.NodeSize;
-    const cell = catalog.Span.StartCell + index / per_cell;
-    catalog.Reader.readCell(cell, scratch) catch return ReadError.ReadFailed;
-    const offset = (index % per_cell) * catalog.Index.NodeSize;
-    const bytes = scratch[offset..][0..catalog.Index.NodeSize];
-    if (!afs.btree.validate.catalogNode(bytes)) return ReadError.InvalidCatalog;
+    const bytes = try afs.read.catalog.nodeAt(catalog, index, scratch);
     const descriptor = @as(*align(1) const NodeDescriptor, @ptrCast(bytes.ptr)).*;
     if (!descriptor.isLeaf() or descriptor.Height != 1) return ReadError.InvalidCatalog;
     return bytes;

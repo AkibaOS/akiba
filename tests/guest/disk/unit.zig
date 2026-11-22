@@ -5,7 +5,7 @@ const std = @import("std");
 const afs = @import("shared").afs;
 const constants = @import("tests").guest.constants.acquisition;
 const efi = @import("hikari").efi;
-const errors = @import("hikari").fs.errors.afs;
+const errors = @import("hikari").fs.errors.afs.reader;
 const fixture = @import("tests").guest.disk.fixture;
 const labels = @import("tests").guest.strings.acquisition;
 const media = @import("hikari").disk.types.media;
@@ -44,7 +44,7 @@ fn acquire() !void {
         std.mem.eql(u8, bytes, &constants.UNIT_PAYLOAD) and
         fixture.device.Requested[fixture.device.AllocateCalls - 1] == constants.UNIT_PAYLOAD.len and
         fixture.device.ReadCalls == 3 and fixture.device.Reads[2].LBA == constants.PARTITION_FIRST_LBA + constants.PAYLOAD_CELL and
-        fixture.device.Reads[2].Bytes == constants.BLOCK_BYTES and fixture.live() == 3;
+        fixture.device.Reads[2].Bytes == constants.BLOCK_BYTES and fixture.live() == 2;
     const released = efi.buffer.releasePool(&fixture.services, &storage);
     if (!source.deinitialize()) verify.failure(error.ReleaseFailed);
     if (!source.deinitialize()) verify.failure(error.ReleaseFailed);
@@ -69,7 +69,7 @@ fn rejectBeforeAllocation() !void {
     oversized.DataChannel.Spans[0].CellCount = constants.VOLUME_CELLS + 1;
     const volume_limit = rejects(&source, &oversized, std.math.maxInt(u64), ReadError.UnitTooLarge);
     const untouched = fixture.device.AllocateCalls == allocations and fixture.device.FreeCalls == frees and
-        fixture.device.ReadCalls == reads and fixture.live() == 2;
+        fixture.device.ReadCalls == reads and fixture.live() == 1;
     if (!source.deinitialize()) verify.failure(error.ReleaseFailed);
     verify.require(empty_rejected and caller_limit and volume_limit and untouched and fixture.clean(), labels.UNIT_PREALLOCATION);
 }
@@ -83,12 +83,12 @@ fn malformedSpans() !void {
     var record = fixture.unit();
     record.DataChannel.PhysicalSize = 0;
     const channel = rejects(&source, &record, constants.UNIT_LIMIT, ReadError.InvalidSpan) and
-        fixture.device.AllocateCalls == allocations + 1 and fixture.device.FreeCalls == frees + 1;
+        fixture.device.AllocateCalls == allocations and fixture.device.FreeCalls == frees;
     record = fixture.unit();
     record.DataChannel.Spans[0].StartCell = constants.VOLUME_CELLS;
     const span = rejects(&source, &record, constants.UNIT_LIMIT, ReadError.InvalidSpan);
-    const rolled_back = fixture.device.AllocateCalls == allocations + 2 and fixture.device.FreeCalls == frees + 2 and
-        fixture.device.ReadCalls == reads and fixture.live() == 2;
+    const rolled_back = fixture.device.AllocateCalls == allocations + 1 and fixture.device.FreeCalls == frees + 1 and
+        fixture.device.ReadCalls == reads and fixture.live() == 1;
     if (!source.deinitialize()) verify.failure(error.ReleaseFailed);
     verify.require(channel and span and rolled_back and fixture.clean(), labels.UNIT_SPAN_ROLLBACK);
 }
@@ -104,7 +104,7 @@ fn readFailure() !void {
     const rejected = rejects(&source, &record, constants.UNIT_LIMIT, ReadError.ReadFailed);
     const rolled_back = fixture.device.AllocateCalls == allocations + 1 and fixture.device.FreeCalls == frees + 1 and
         fixture.device.ReadCalls == reads + 1 and fixture.device.Reads[reads].LBA == fixture.device.FailLBA and
-        fixture.device.Reads[reads].Bytes == constants.BLOCK_BYTES and fixture.live() == 2;
+        fixture.device.Reads[reads].Bytes == constants.BLOCK_BYTES and fixture.live() == 1;
     if (!source.deinitialize()) verify.failure(error.ReleaseFailed);
     verify.require(rejected and rolled_back and fixture.device.AllocateCalls == fixture.device.FreeCalls and fixture.clean(), labels.UNIT_READ_FAILURE);
 }
@@ -116,7 +116,7 @@ fn changedGeometry() !void {
     const record = fixture.unit();
     fixture.media.LastBlock -= 1;
     const rejected = rejects(&source, &record, constants.UNIT_LIMIT, ReadError.ReadFailed) and
-        fixture.device.ReadCalls == reads and fixture.live() == 2;
+        fixture.device.ReadCalls == reads and fixture.live() == 1;
     if (!source.deinitialize()) verify.failure(error.ReleaseFailed);
     verify.require(rejected and fixture.device.AllocateCalls == fixture.device.FreeCalls and fixture.clean(), labels.UNIT_MEDIA);
 }

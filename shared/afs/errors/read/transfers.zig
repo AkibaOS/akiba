@@ -10,4 +10,5 @@ pub const ReadError = error{
     InvalidCatalog,
     InvalidIdentity,
     MissingStack,
+    NotAStack,
 };

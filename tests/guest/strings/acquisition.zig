@@ -37,6 +37,7 @@ pub const DISCOVERY_REPLY = "a successful handle lookup without a usable list bl
 pub const DISCOVERY_STOPS = "GPT cleanup refusal stops discovery and leaves only the outstanding resources for abort";
 pub const DISCOVERY_AMBIGUOUS = "GPT discovery refuses multiple candidates when firmware identifies no exact boot disk";
 pub const READER_GROW_REFUSAL = "AFS retains its volume sector and does not allocate replacement scratch if release refuses";
+pub const READER_SINGLE_CELL = "EFI AFS keeps exactly one owned cell buffer aligned beyond the sector width";
 pub const READER_SHARED_CELL = "wider AFS cells reuse aligned scratch across nonzero node offsets without overwriting a rejected node copy";
 pub const BTREE_MEDIA = "Hikari AFS refuses a catalog read on a replacement medium";
 pub const UNIT_MEDIA = "Hikari AFS refuses a Unit read after transfer geometry changes and releases its output buffer";

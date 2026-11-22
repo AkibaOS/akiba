@@ -42,15 +42,17 @@ pub fn run(real: *services.boot.BootServices, image_handle: base.Handle) !void {
     state.Reader = .{ .BootServices = &wrapped };
     const reader = &state.Reader.?;
     try reader.initialize(found.Media, found.Volume.FirstLBA, found.Volume.LastLBA);
-    require(reader.Index.Depth >= criteria.MINIMUM_DEPTH and reader.Index.TotalNodes > criteria.FORMER_INDEX_NODES and
-        reader.VolumeHeader.IndexDepth == reader.Index.Depth and reader.VolumeHeader.IndexTotalNodes == reader.Index.TotalNodes, labels.SHAPE);
+    const catalog = reader.Catalog orelse return error.InvalidCatalog;
+    const index = catalog.Index;
+    require(index.Depth >= criteria.MINIMUM_DEPTH and index.TotalNodes > criteria.FORMER_INDEX_NODES and
+        catalog.Volume.IndexDepth == index.Depth and catalog.Volume.IndexTotalNodes == index.TotalNodes, labels.SHAPE);
     const nested = try nestedNode(reader);
     require(nested != null, labels.NESTED);
     require(try allPayloads(reader), labels.PAYLOADS);
     require(try missingQueries(reader), labels.MISSING);
     require(try exactFences(reader, nested.?), labels.FENCES);
-    const first = (try reader.Index.readNode(reader.Index.FirstLeaf)).*;
-    const last = (try reader.Index.readNode(reader.Index.LastLeaf)).*;
+    const first = try reader.readNode(index.FirstLeafNode);
+    const last = try reader.readNode(index.LastLeafNode);
     require(first.isLeaf() and last.isLeaf() and first.Height == 1 and last.Height == 1 and
         first.BackwardLink == 0 and last.ForwardLink == 0, labels.LEAVES);
     const source_released = try readOwnership(reader, &wrapped);
@@ -101,9 +103,9 @@ fn scratchReader(wrapped: *services.boot.BootServices) bool {
     const allocations = state.Allocations;
     const refused = !abort.releaseReader(&claims);
     const retained = state.Source == allocation and claims.Reader != null and claims.Reader.?.CellAllocation.Pool.Allocation == allocation and
-        claims.Reader.?.NodeAllocation.isEmpty() and state.SourceFreeCalls == 1 and state.LivePools == 1;
+        claims.Reader.?.Catalog == null and state.SourceFreeCalls == 1 and state.LivePools == 1;
     const closed = if (claims.Reader) |*reader|
-        if (reader.Index.readNode(1)) |_| false else |failure| failure == error.InvalidNode
+        if (reader.readNode(1)) |_| false else |failure| failure == error.ReadFailed
     else
         false;
     const released = abort.finish(&claims) and abort.finish(&claims);
@@ -128,7 +130,8 @@ fn readOwnership(reader: *readers.Reader, wrapped: *services.boot.BootServices) 
     var location: [locations.LOCATION_PREFIX.len + inputs.IDENTITY_BYTES]u8 = undefined;
     const path = try std.fmt.bufPrint(&location, locations.LOCATION_FORMAT, .{&identity});
     var unit = try reader.openLocation(path);
-    unit.DataChannel.PhysicalSize = 0;
+    const mounted = try reader.mountedCatalog();
+    unit.DataChannel.Spans[0].StartCell = mounted.Reader.TotalCells;
     var claims: claimtypes.Claims = .{ .Paging = .{ .BootServices = wrapped } };
     const initial_pools = state.LivePools;
     state.CaptureSource = true;
@@ -156,14 +159,9 @@ fn require(condition: bool, comptime label: []const u8) void {
 }
 
 fn nestedNode(reader: *readers.Reader) !?u32 {
-    var parent: u32 = afs.constants.nodes.ORIGIN_STACK;
-    for ([_][]const u8{ locations.CHECKS_IDENTITY, locations.STORAGE_IDENTITY, locations.NESTED_IDENTITY }) |name| {
-        var identity: [inputs.IDENTITY_BYTES]u16 = undefined;
-        for (name, 0..) |byte, index| identity[index] = byte;
-        const stack = (try reader.Index.searchIndexForStack(parent, identity[0..name.len])) orelse return null;
-        parent = stack.NodeId;
-    }
-    return parent;
+    const catalog = try reader.mountedCatalog();
+    const parts = [_][]const u8{ locations.CHECKS_IDENTITY, locations.STORAGE_IDENTITY, locations.NESTED_IDENTITY };
+    return afs.read.catalog.stack(&catalog, &parts, reader.CellAllocation.Data[0..reader.CellAllocation.Size]);
 }
 
 fn allPayloads(reader: *readers.Reader) !bool {
@@ -210,17 +208,18 @@ fn readNamed(reader: *readers.Reader, identity: []const u8, ordinal: usize) !boo
 }
 
 fn exactFences(reader: *readers.Reader, parent: u32) !bool {
+    const tree = (reader.Catalog orelse return error.InvalidCatalog).Index;
     var count: usize = 0;
     var saw_root = false;
     var saw_lower = false;
     var number: u32 = 1;
-    while (number < reader.Index.TotalNodes) : (number += 1) {
-        const descriptor = (try reader.Index.readNode(number)).*;
+    while (number < tree.TotalNodes) : (number += 1) {
+        const descriptor = try reader.readNode(number);
         if (!descriptor.isIndex()) continue;
         var record_index: u16 = 0;
         while (record_index < descriptor.RecordCount) : (record_index += 1) {
-            const current = try reader.Index.readNode(number);
-            const pointer = afs.btree.node.getRecordPointer(@ptrCast(current), reader.Index.NodeSize, record_index);
+            const current = try reader.nodeBytes(number);
+            const pointer = afs.btree.node.getRecordPointerConst(current.ptr, tree.NodeSize, record_index);
             const key: *align(1) const afs.types.btree.records.IndexKey = @ptrCast(pointer);
             if (key.ParentNodeId != parent) continue;
             if (key.getIdentityLength() != inputs.IDENTITY_BYTES) return false;
@@ -232,8 +231,8 @@ fn exactFences(reader: *readers.Reader, parent: u32) !bool {
             const ordinal = decodeOrdinal(&identity) orelse return false;
             if (!try readNamed(reader, &identity, ordinal)) return false;
             count += 1;
-            saw_root = saw_root or descriptor.Height == reader.Index.Depth;
-            saw_lower = saw_lower or descriptor.Height < reader.Index.Depth;
+            saw_root = saw_root or descriptor.Height == tree.Depth;
+            saw_lower = saw_lower or descriptor.Height < tree.Depth;
         }
     }
     return count >= criteria.MINIMUM_FENCES and saw_root and saw_lower;

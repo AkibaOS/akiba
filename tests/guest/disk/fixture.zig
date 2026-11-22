@@ -187,11 +187,11 @@ pub fn encodeAfsGeometry(cell_size: u32) void {
         .FreeCells = cells - 4,
         .IndexNodeSize = constants.BLOCK_BYTES,
         .IndexTotalNodes = 2,
-        .IndexFreeNodes = 1,
-        .IndexRootNode = 0,
-        .IndexFirstLeaf = 0,
-        .IndexLastLeaf = 0,
-        .IndexDepth = 0,
+        .IndexFreeNodes = 0,
+        .IndexRootNode = 1,
+        .IndexFirstLeaf = 1,
+        .IndexLastLeaf = 1,
+        .IndexDepth = 1,
         .IndexSpan = .{ .StartCell = 1, .CellCount = 2 },
     };
     @memcpy(device.Disk[start..][0..@sizeOf(afs.types.volume.VolumeHeader)], std.mem.asBytes(&volume));
@@ -200,13 +200,13 @@ pub fn encodeAfsGeometry(cell_size: u32) void {
         .RecordCount = 1,
     };
     const header: afs.types.btree.records.HeaderRecord = .{
-        .Depth = 0,
-        .RootNode = 0,
-        .FirstLeafNode = 0,
-        .LastLeafNode = 0,
+        .Depth = 1,
+        .RootNode = 1,
+        .FirstLeafNode = 1,
+        .LastLeafNode = 1,
         .NodeSize = constants.BLOCK_BYTES,
         .TotalNodes = 2,
-        .FreeNodes = 1,
+        .FreeNodes = 0,
     };
     const node = start + cell_size;
     @memcpy(device.Disk[node..][0..@sizeOf(afs.types.btree.records.NodeDescriptor)], std.mem.asBytes(&descriptor));

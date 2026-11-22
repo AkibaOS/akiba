@@ -25,7 +25,7 @@ fn acquire(context: *anyopaque, disk: *Disk) !void {
     var volume = try afs.read.sectors.open(transfer.source(disk), request.Volume.FirstLBA, request.Volume.LastLBA, &first);
     const scratch = try request.Allocator.alloc(u8, volume.CellSize);
     defer request.Allocator.free(scratch);
-    const catalog = try afs.read.catalog.mount(afs.read.sectors.reader(&volume), scratch);
+    const catalog = try afs.read.catalog.mountHeader(afs.read.sectors.reader(&volume), volume.Header, scratch);
     const located = (try afs.read.catalog.open(&catalog, request.Path.Parents, request.Path.Unit, scratch)) orelse
         return StorageError.BootUnitMissing;
     const length = std.math.cast(usize, try afs.read.unit.size(&catalog.Reader, &located.DataChannel)) orelse
