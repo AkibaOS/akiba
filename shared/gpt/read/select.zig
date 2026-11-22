@@ -19,10 +19,8 @@ pub fn firstAfs(source: Source, scratch: []u8) !?Volume {
         .Remaining = window.TableBytes,
         .Discover = true,
     };
-    var index: u64 = 0;
-    while (index < window.TableSectors) : (index += 1) {
-        try source.Read(source.Context, window.TableLBA + index, block);
-        try table.append(&scan, block[0..@intCast(@min(scan.Remaining, block.len))]);
-    }
-    return if (try table.finish(&scan)) scan.Volume else null;
+    if (!try table.complete(&scan, source, block)) return null;
+    var verify: Scan = .{ .Volume = scan.Volume, .Window = window, .Remaining = window.TableBytes };
+    if (!try table.complete(&verify, source, block)) return error.InvalidTable;
+    return scan.Volume;
 }

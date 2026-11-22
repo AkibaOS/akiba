@@ -19,7 +19,7 @@ pub fn discoversVolume() !void {
     fixture.seal(&disk, layout.STREAM_TABLE_BYTES);
     var source: Source = .{ .Disk = &disk };
     try std.testing.expectEqualDeep(fixture.volume(), (try discover(&source)).?);
-    try expectWindow(&source);
+    try std.testing.expectEqualSlices(u64, &.{ layout.PRIMARY_LBA, layout.TABLE_LBA, layout.TABLE_LBA + 1, layout.TABLE_LBA, layout.TABLE_LBA + 1 }, source.Calls[0..source.Count]);
     source.Count = 0;
     @memcpy(disk.Table[0..layout.ENTRY_PREFIX_BYTES], disk.Table[last..][0..layout.ENTRY_PREFIX_BYTES]);
     disk.Table[16] ^= 1;
@@ -64,6 +64,9 @@ pub fn headerRefusal() !void {
     other.DiskLastLBA -= 1;
     try std.testing.expect(!try match(other, &source));
     try std.testing.expectEqual(@as(usize, 0), source.Count);
+    @memset(&disk.Primary, 0);
+    try std.testing.expect(!try match(fixture.volume(), &source));
+    try expectPrimary(&source);
 }
 
 pub fn lateRefusal() !void {
@@ -86,6 +89,10 @@ pub fn duplicateEntry() !void {
     var source: Source = .{ .Disk = &disk };
     try std.testing.expectError(error.AmbiguousPartition, match(fixture.volume(), &source));
     try expectWindow(&source);
+    disk.Table[last] ^= 1;
+    fixture.seal(&disk, layout.STREAM_TABLE_BYTES);
+    source.Count = 0;
+    try std.testing.expectError(error.AmbiguousPartition, discover(&source));
 }
 
 fn wideFixture() Disk {

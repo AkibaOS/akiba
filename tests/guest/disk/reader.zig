@@ -110,7 +110,7 @@ fn discoveryRefusal() void {
         };
         const refused = if (locator.findAfsPartition(&claims.Discovery.?, null)) |_| false else |failure| failure == error.ReleaseFailed;
         const discovery = &claims.Discovery.?;
-        const reads: usize = if (position == 1) 3 else 2;
+        const reads: usize = if (position == 1) 5 else 2;
         const retained = discovery.Handles.Allocation != null and (discovery.Scratch.Pool.Allocation != null) == (position == 1) and
             fixture.device.ReadCalls == reads and fixture.device.FreeCalls == position and fixture.live() == 3 - position;
         const recovered = abort.finish(&claims) and abort.finish(&claims);
@@ -140,7 +140,7 @@ fn ambiguousDiscovery() void {
     var discovery: partition.Discovery = .{ .BootServices = &fixture.services };
     const rejected = if (locator.findAfsPartition(&discovery, null)) |_| false else |failure| failure == error.AmbiguousDisk;
     verify.require(rejected and discovery.Handles.isEmpty() and discovery.Scratch.Pool.isEmpty() and
-        fixture.device.ReadCalls == 6 and fixture.clean(), labels.DISCOVERY_AMBIGUOUS);
+        fixture.device.ReadCalls == 10 and fixture.clean(), labels.DISCOVERY_AMBIGUOUS);
 }
 
 fn largerCell() void {

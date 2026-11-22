@@ -25,13 +25,7 @@ pub fn matchSectors(volume: Volume, source: Source, scratch: []u8) anyerror!bool
     const block = scratch[0..source.BlockBytes];
     try source.Read(source.Context, fields.PRIMARY_LBA, block);
     var scan = (try begin(volume, block, source.LastLBA)) orelse return false;
-    var offset: u64 = 0;
-    while (offset < scan.Window.TableSectors) : (offset += 1) {
-        try source.Read(source.Context, scan.Window.TableLBA + offset, block);
-        const count: usize = @intCast(@min(scan.Remaining, block.len));
-        try table.append(&scan, block[0..count]);
-    }
-    return table.finish(&scan);
+    return table.complete(&scan, source, block);
 }
 
 fn sameGeometry(volume: Volume, block_bytes: usize, disk_last_lba: u64) bool {
@@ -39,7 +33,9 @@ fn sameGeometry(volume: Volume, block_bytes: usize, disk_last_lba: u64) bool {
 }
 
 fn begin(volume: Volume, primary: []const u8, disk_last_lba: u64) VerifyError!?Scan {
+    if (primary.len < fields.MINIMUM_BYTES) return error.InvalidHeader;
+    const claimed = primary[fields.DISK_GUID_OFFSET..][0..volume.DiskGUID.len];
+    if (!std.mem.eql(u8, claimed, &volume.DiskGUID)) return null;
     const window = try header.inspect(primary, disk_last_lba);
-    if (!std.mem.eql(u8, &volume.DiskGUID, &window.DiskGUID)) return null;
     return .{ .Volume = volume, .Window = window, .Remaining = window.TableBytes };
 }

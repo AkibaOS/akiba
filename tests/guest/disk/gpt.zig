@@ -45,14 +45,16 @@ fn sharedTable() !void {
         actual.Volume.LastLBA == constants.PARTITION_LAST_LBA and actual.Media.isCurrent() and
         std.mem.readInt(u32, actual.Volume.PartitionGUID[0..4], .little) == constants.SELECTED_PARTITION_GUID_LOW and
         fixture.device.Reads[0].LBA == constants.HEADER_LBA and fixture.device.Reads[1].LBA == constants.TABLE_LBA and
-        fixture.device.Reads[2].LBA == constants.TABLE_LBA + 1 and
+        fixture.device.Reads[2].LBA == constants.TABLE_LBA + 1 and fixture.device.Reads[3].LBA == constants.TABLE_LBA and
+        fixture.device.Reads[4].LBA == constants.TABLE_LBA + 1 and
         fixture.device.Reads[0].Address % constants.IO_ALIGNMENT == 0 and
-        fixture.device.Reads[0].Address == fixture.device.Reads[1].Address and fixture.device.Reads[1].Address == fixture.device.Reads[2].Address;
-    verify.require(exact and released(1, 1, 3), labels.GPT_SHARED);
+        fixture.device.Reads[0].Address == fixture.device.Reads[1].Address and fixture.device.Reads[1].Address == fixture.device.Reads[2].Address and
+        fixture.device.Reads[2].Address == fixture.device.Reads[3].Address and fixture.device.Reads[3].Address == fixture.device.Reads[4].Address;
+    verify.require(exact and released(1, 1, 5), labels.GPT_SHARED);
     var replacement = fixture.media;
     replacement.MediaId += 1;
     fixture.changeMediaAfterRead(constants.TABLE_LBA + 1, replacement);
-    verify.require(rejects(error.MediaChanged, 2, 2, 6), labels.GPT_SHARED_MEDIA);
+    verify.require(rejects(error.MediaChanged, 2, 2, 8), labels.GPT_SHARED_MEDIA);
 }
 
 fn readRaw(_: *anyopaque, lba: u64, output: []u8) !void {
@@ -68,7 +70,8 @@ fn expandedTable(block_size: u32, count: u32, comptime label: []const u8) !void 
     const sectors = (count * constants.ENTRY_BYTES - 1) / block_size + 1;
     verify.require(actual.Volume.BlockBytes == block_size and actual.Volume.FirstLBA == constants.TABLE_LBA + sectors and
         actual.Volume.LastLBA == fixture.media.LastBlock - 1 - sectors and
-        fixture.device.Reads[sectors].LBA == constants.TABLE_LBA + sectors - 1 and released(1, 1, sectors + 1), label);
+        fixture.device.Reads[sectors].LBA == constants.TABLE_LBA + sectors - 1 and
+        fixture.device.Reads[2 * sectors].LBA == constants.TABLE_LBA + sectors - 1 and released(1, 1, 2 * sectors + 1), label);
 }
 
 fn checksums() void {
@@ -133,7 +136,14 @@ fn entryBounds() void {
     const entries = fixture.tableBytes();
     @memcpy(entries[0..constants.ENTRY_BYTES], entries[2 * constants.ENTRY_BYTES ..][0..constants.ENTRY_BYTES]);
     sealEntries();
-    verify.require(empty and excessive and undersized and overlap and rejects(error.AmbiguousPartition, 1, 1, 3), labels.GPT_LAYOUT);
+    const duplicate_type = rejects(error.AmbiguousPartition, 1, 1, 3);
+    fixture.reset();
+    fixture.encodeGPT();
+    const duplicate = fixture.tableBytes();
+    @memcpy(duplicate[0..constants.ENTRY_BYTES], duplicate[2 * constants.ENTRY_BYTES ..][0..constants.ENTRY_BYTES]);
+    duplicate[0] ^= 1;
+    sealEntries();
+    verify.require(empty and excessive and undersized and overlap and duplicate_type and rejects(error.AmbiguousPartition, 1, 1, 5), labels.GPT_LAYOUT);
 }
 
 fn readFailures() void {

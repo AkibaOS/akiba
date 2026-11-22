@@ -6,6 +6,7 @@ const bounds = @import("shared").boot.constants.volume;
 const fields = @import("shared").gpt.constants.read.entry;
 
 const Scan = @import("shared").gpt.types.read.scan.Scan;
+const Source = @import("shared").storage.types.sector.Source;
 const VerifyError = @import("shared").gpt.errors.read.verification.VerifyError;
 
 pub fn append(scan: *Scan, bytes: []const u8) VerifyError!void {
@@ -26,6 +27,16 @@ pub fn append(scan: *Scan, bytes: []const u8) VerifyError!void {
         if (scan.Offset == stride) scan.Offset = 0;
         remaining = remaining[count..];
     }
+}
+
+pub fn complete(scan: *Scan, source: Source, block: []u8) !bool {
+    var offset: u64 = 0;
+    while (offset < scan.Window.TableSectors) : (offset += 1) {
+        try source.Read(source.Context, scan.Window.TableLBA + offset, block);
+        const count: usize = @intCast(@min(scan.Remaining, block.len));
+        try append(scan, block[0..count]);
+    }
+    return finish(scan);
 }
 
 pub fn finish(scan: *const Scan) VerifyError!bool {
