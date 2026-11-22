@@ -21,10 +21,10 @@ const storage = @import("storage.zig");
 const suites = @import("../strings/suites.zig");
 const types = @import("../types/types.zig");
 
-const Collection = @import("../types/persona/artifacts.zig").Collection;
-const Output = @import("../types/persona/artifacts.zig").Output;
+const Collection = @import("../types/executable/artifacts.zig").Collection;
+const Output = @import("../types/executable/artifacts.zig").Output;
 
-pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, bootloader: *std.Build.Step.Compile, packer: *std.Build.Step.Compile, outputs: []const Output, personas: *const Collection) void {
+pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, bootloader: *std.Build.Step.Compile, packer: *std.Build.Step.Compile, outputs: []const Output, binaries: *const Collection) void {
     const checks = builder.createModule(.{ .root_source_file = builder.path(paths.TESTS_ROOT) });
     checks.addImport(names.MODULE_TESTS, checks);
     checks.addImport(names.MODULE_COMMON, modules.Common);
@@ -67,20 +67,24 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
         root.addImport(names.EXECUTABLE_PULSE, supervisor);
         if (std.mem.eql(u8, suite.Name, names.EXECUTABLE_DISPLAY)) {
             root.addImport(names.EXECUTABLE_DISPLAY, display);
-            root.addAnonymousImport(names.IMPORT_DISPLAY_IMAGE, .{ .root_source_file = personas.file(.Display) });
+            root.addAnonymousImport(names.IMPORT_DISPLAY_IMAGE, .{ .root_source_file = binaries.file(.Display) });
         }
         if (std.mem.eql(u8, suite.Name, names.EXECUTABLE_KEYBOARD)) {
             root.addImport(names.EXECUTABLE_KEYBOARD, keyboard);
-            root.addAnonymousImport(names.IMPORT_KEYBOARD_IMAGE, .{ .root_source_file = personas.file(.Keyboard) });
+            root.addAnonymousImport(names.IMPORT_KEYBOARD_IMAGE, .{ .root_source_file = binaries.file(.Keyboard) });
         }
         if (std.mem.eql(u8, suite.Root, paths.WEAVER_TEST_ROOT)) {
-            root.addAnonymousImport(names.IMPORT_AHCI_IMAGE, .{ .root_source_file = personas.file(.Ahci) });
+            root.addAnonymousImport(names.IMPORT_AHCI_IMAGE, .{ .root_source_file = binaries.file(.Ahci) });
             root.addAnonymousImport(names.IMPORT_ORDINARY_IMAGE, .{ .root_source_file = fixture.ordinary(builder, modules).getEmittedBin() });
             root.addAnonymousImport(names.IMPORT_DYNAMIC_IMAGE, .{ .root_source_file = dynamic.Program });
             root.addAnonymousImport(names.IMPORT_DYNAMIC_LIBRARY, .{ .root_source_file = dynamic.Library });
         }
         if (std.mem.eql(u8, suite.Root, paths.BUNDLE_TEST_ROOT)) {
             root.addAnonymousImport(names.IMPORT_DYNAMIC_IMAGE, .{ .root_source_file = dynamic.Program });
+            root.addAnonymousImport(names.IMPORT_AHCI_MANIFEST, .{ .root_source_file = binaries.manifest(.Ahci).? });
+            root.addAnonymousImport(names.IMPORT_AFS_MANIFEST, .{ .root_source_file = binaries.manifest(.Afs).? });
+            root.addAnonymousImport(names.IMPORT_KEYBOARD_MANIFEST, .{ .root_source_file = binaries.manifest(.Keyboard).? });
+            root.addAnonymousImport(names.IMPORT_DISPLAY_MANIFEST, .{ .root_source_file = binaries.manifest(.Display).? });
         }
         const executable_name = builder.fmt(suites.EXECUTABLE, .{suite.Name});
         const tests = builder.addTest(.{ .name = executable_name, .root_module = root, .use_llvm = true });
@@ -110,7 +114,7 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     _ = stage.addCopyFile(dynamic.Program, bundles.CHECK_BINARY);
     _ = stage.add(bundles.CHECK_MANIFEST, bundles.DESCRIPTOR);
     _ = stage.add(policy_fixture.MANIFEST_PATH, policy_fixture.MANIFEST);
-    _ = stage.addCopyFile(personas.file(.Ahci), policy_fixture.BINARY_PATH);
+    _ = stage.addCopyFile(binaries.file(.Ahci), policy_fixture.BINARY_PATH);
     _ = stage.addCopyFile(dynamic.Library, installed.INSTALLED_LIBRARY);
     storage.add(builder, stage);
     const image = progress.image(builder, stage, packer, paths.GUEST_IMAGE_NAME);

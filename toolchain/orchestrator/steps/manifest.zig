@@ -2,10 +2,10 @@
 
 const std = @import("std");
 
-const messages = @import("../strings/persona/messages.zig");
+const messages = @import("../strings/executable/messages.zig");
 const paths = @import("../strings/paths.zig");
 
-const Output = @import("../types/persona/artifacts.zig").Output;
+const Output = @import("../types/executable/artifacts.zig").Output;
 
 pub fn install(builder: *std.Build, outputs: []const Output) *std.Build.Step {
     var text: std.ArrayList(u8) = .empty;

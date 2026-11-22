@@ -1,19 +1,20 @@
-//! Build And Install Each Declared Persona Artifact Once
+//! Build Each Declared Executable And Manifest Once
 
 const std = @import("std");
 
 const asset = @import("../../../shared/pulse/strings/bootstrap.zig");
 const compile = @import("compile.zig");
-const declarations = @import("../constants/persona/catalog.zig");
+const declarations = @import("../constants/executable/catalog.zig");
 const dynamic = @import("dynamic.zig");
-const messages = @import("../strings/persona/messages.zig");
+const manifest = @import("manifest.zig");
+const messages = @import("../strings/executable/messages.zig");
 const names = @import("../strings/names.zig");
 
-const Collection = @import("../types/persona/artifacts.zig").Collection;
-const Definition = @import("../types/persona/definition.zig").Definition;
-const ID = @import("../types/persona/artifacts.zig").ID;
+const Collection = @import("../types/executable/artifacts.zig").Collection;
+const Definition = @import("../types/executable/definition.zig").Definition;
+const ID = @import("../types/executable/artifacts.zig").ID;
 const Modules = @import("../types/modules/dependencies.zig").Modules;
-const Output = @import("../types/persona/artifacts.zig").Output;
+const Output = @import("../types/executable/artifacts.zig").Output;
 
 comptime {
     const fields = std.meta.fields(@TypeOf(declarations.BINARIES));
@@ -21,6 +22,8 @@ comptime {
     if (pulse <= @intFromEnum(ID.Weaver) or pulse <= @intFromEnum(ID.Ahci) or pulse <= @intFromEnum(ID.Afs)) @compileError(messages.INVALID_ORDER);
     for (fields, 0..) |field, index| {
         const definition = @field(declarations.BINARIES, field.name);
+        definition.Recipe.validate() catch @compileError(messages.INVALID_RECIPE);
+        if (definition.Recipe.Target == .Init and (definition.Provides != null or definition.Matches != null)) @compileError(messages.INVALID_RECIPE);
         for (fields[0..index]) |earlier| {
             const previous = @field(declarations.BINARIES, earlier.name);
             if (std.mem.eql(u8, definition.Name, previous.Name)) @compileError(messages.INVALID_ORDER);
@@ -33,20 +36,23 @@ comptime {
 
 pub fn build(builder: *std.Build, modules: Modules) Collection {
     var result: Collection = .{};
+    const manifests = builder.addWriteFiles();
     inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
         const definition = @field(declarations.BINARIES, field.name);
         const source = compile.program(builder, modules, definition);
-        if (definition.Profile == .Pulse) embed(source, &result);
-        result.Files[@intFromEnum(@field(ID, field.name))] = switch (definition.Profile) {
-            .Fixed, .Pulse => compile.artifact(builder, modules, definition, source).getEmittedBin(),
+        if (definition.Recipe.Profile == .Init) embed(source, &result);
+        const index = @intFromEnum(@field(ID, field.name));
+        result.Files[index] = switch (definition.Recipe.Profile) {
+            .Fixed, .Init => compile.artifact(builder, modules, definition, source).getEmittedBin(),
             .Dynamic => dynamic.artifact(builder, modules, definition, source),
         };
+        result.Manifests[index] = manifest.add(builder, manifests, definition);
     }
     return result;
 }
 
 pub fn install(builder: *std.Build, artifacts: *const Collection) *std.Build.Step {
-    const group = builder.step(names.STEP_PERSONA, messages.DESCRIPTION);
+    const group = builder.step(names.STEP_BINARIES, messages.DESCRIPTION);
     inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
         const definition = @field(declarations.BINARIES, field.name);
         if (definition.Install) |path| {

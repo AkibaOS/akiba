@@ -9,6 +9,34 @@ const image = @import("tests").fast.bundle.image;
 const manifest = @import("shared").bundle.manifest.read;
 const shapes = @import("tests").fast.strings.bundle.shape;
 
+const Recipe = @import("shared").bundle.types.manifest.recipe.Recipe;
+
+test "first party declarations emit manifests the installed reader accepts with their exact role" {
+    const allocator = std.testing.allocator;
+    const ahci = try manifest.parse(allocator, @embedFile("ahcimanifest"));
+    const afs = try manifest.parse(allocator, @embedFile("afsmanifest"));
+    const keyboard = try manifest.parse(allocator, @embedFile("keyboardmanifest"));
+    const display = try manifest.parse(allocator, @embedFile("displaymanifest"));
+    try std.testing.expect(afs.Type == .Service);
+    try std.testing.expect(ahci.Type == .Driver and manifest.supports(ahci, .Block, .Ahci, 1));
+    try std.testing.expect(keyboard.Type == .Driver and manifest.supports(keyboard, .Keyboard, .Keyboard, 1));
+    try std.testing.expect(display.Type == .Driver and manifest.supports(display, .Display, .Framebuffer, 1));
+}
+
+test "the native recipe keeps layout independent of type and rejects unsupported GUI" {
+    const cli: Recipe = .{ .Target = .{ .Binary = .Cli } };
+    const driver: Recipe = .{ .Target = .{ .Binary = .Driver } };
+    const fixed: Recipe = .{ .Target = .{ .Binary = .Driver }, .Profile = .Fixed };
+    const gui: Recipe = .{ .Target = .{ .Binary = .Gui } };
+    const invalid_init: Recipe = .{ .Target = .Init };
+    try cli.validate();
+    try driver.validate();
+    try fixed.validate();
+    try std.testing.expectEqual(.Dynamic, driver.Profile);
+    try std.testing.expectError(error.UnsupportedType, gui.validate());
+    try std.testing.expectError(error.IncompatibleProfile, invalid_init.validate());
+}
+
 test "one World manifest describes all supported bundle types without granting hardware" {
     const allocator = std.testing.allocator;
     const binary = try manifest.parse(allocator, fixtures.DESCRIPTOR);

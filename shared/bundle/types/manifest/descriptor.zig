@@ -4,7 +4,7 @@ const std = @import("std");
 
 const Kind = @import("shared").device.types.instance.Kind;
 
-pub const BinaryType = enum { Cli, Gui, Service, Driver };
+pub const BinaryType = @import("shared").bundle.types.manifest.recipe.BinaryType;
 pub const Interface = enum { Keyboard, Display, Block };
 
 pub const Descriptor = struct {

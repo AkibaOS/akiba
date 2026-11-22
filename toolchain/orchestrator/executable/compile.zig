@@ -1,12 +1,13 @@
-//! Assemble A Static Bootstrap Persona ELF
+//! Link Native Executables With Their Declared Fixed Layout
 
 const std = @import("std");
 
-const entry = @import("../executable/executable.zig");
+const binding = @import("binding.zig");
 const names = @import("../strings/names.zig");
+const paths = @import("../strings/paths.zig");
 const types = @import("../types/modules/dependencies.zig");
 
-const Definition = @import("../types/persona/definition.zig").Definition;
+const Definition = @import("../types/executable/definition.zig").Definition;
 
 pub fn program(builder: *std.Build, modules: types.Modules, definition: Definition) *std.Build.Module {
     const owner = builder.createModule(.{ .root_source_file = builder.path(definition.Root) });
@@ -25,7 +26,7 @@ pub fn program(builder: *std.Build, modules: types.Modules, definition: Definiti
 pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definition, source: *std.Build.Module) *std.Build.Step.Compile {
     const executable = builder.addExecutable(.{
         .name = definition.Name,
-        .root_module = entry.binding.module(builder, modules.Sdk, source, false),
+        .root_module = binding.module(builder, modules.Sdk, source, false),
         .linkage = .static,
         .use_llvm = true,
         .use_lld = true,
@@ -34,6 +35,10 @@ pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definit
     executable.entry = .{ .symbol_name = names.ENTRY_BINARY };
     executable.pie = false;
     executable.bundle_compiler_rt = true;
-    if (definition.Linker) |script| executable.setLinkerScript(builder.path(script));
+    executable.setLinkerScript(builder.path(switch (definition.Recipe.Profile) {
+        .Fixed => paths.BINARY_LINKER,
+        .Init => paths.PULSE_LINKER,
+        .Dynamic => unreachable,
+    }));
     return executable;
 }

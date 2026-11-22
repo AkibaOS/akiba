@@ -1,3 +1,3 @@
-//! Persona Build Constants Exports
+//! Executable Build Constants Exports
 
 pub const catalog = @import("catalog.zig");

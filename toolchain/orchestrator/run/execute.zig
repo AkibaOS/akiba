@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const bootloader = @import("../bootloader/bootloader.zig");
-const catalog = @import("../persona/catalog.zig");
+const catalog = @import("../executable/catalog.zig");
 const disk = @import("../disk/disk.zig");
 const kernel = @import("../kernel/kernel.zig");
 const modules = @import("../modules/modules.zig");
@@ -19,13 +19,13 @@ pub fn build(builder: *std.Build) void {
     const bootloader_artifact = bootloader.compile.artifact(builder, module_set, false);
     const disk_artifact = disk.compile.artifact(builder, module_set);
     const kernel_artifact = kernel.compile.artifact(builder, module_set, null);
-    const personas = catalog.build(builder, module_set);
-    const outputs = catalog.outputs(builder, &personas, &.{
+    const binaries = catalog.build(builder, module_set);
+    const outputs = catalog.outputs(builder, &binaries, &.{
         .{ .Path = paths.HIKARI_OUTPUT, .File = bootloader_artifact.getEmittedBin() },
         .{ .Path = paths.MIRAI_OUTPUT, .File = kernel_artifact.getEmittedBin() },
     });
     _ = preview.compile.add(builder, module_set);
-    steps.aggregate.add(builder, bootloader.compile.install(builder, bootloader_artifact), kernel.compile.install(builder, kernel_artifact), disk.compile.install(builder, disk_artifact), catalog.install(builder, &personas));
+    steps.aggregate.add(builder, bootloader.compile.install(builder, bootloader_artifact), kernel.compile.install(builder, kernel_artifact), disk.compile.install(builder, disk_artifact), catalog.install(builder, &binaries));
     builder.default_step.dependOn(steps.manifest.install(builder, outputs));
-    tests.compile.add(builder, module_set, bootloader_artifact, disk_artifact, outputs, &personas);
+    tests.compile.add(builder, module_set, bootloader_artifact, disk_artifact, outputs, &binaries);
 }

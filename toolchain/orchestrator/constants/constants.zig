@@ -1,3 +1,3 @@
 //! Build Constants Exports
 
-pub const persona = @import("persona/persona.zig");
+pub const executable = @import("executable/executable.zig");

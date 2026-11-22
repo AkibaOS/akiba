@@ -1,9 +1,9 @@
-/* Standalone AFS Driver ELF */
+/* Fixed Native System Executable ELF */
 OUTPUT_FORMAT(elf64-x86-64)
 OUTPUT_ARCH(i386:x86-64)
 ENTRY(akiba_entry)
-AFS_BASE = 0x400000;
-AFS_PAGE_SIZE = 4096;
+BINARY_BASE = 0x400000;
+BINARY_PAGE_SIZE = 4096;
 PHDRS
 {
     text PT_LOAD FLAGS(5);
@@ -12,20 +12,20 @@ PHDRS
 }
 SECTIONS
 {
-    .text AFS_BASE :
+    .text BINARY_BASE :
     {
         KEEP(*(.text.binary.entry))
         *(.text .text.*)
     } :text
-    .rodata ALIGN(AFS_PAGE_SIZE) :
+    .rodata ALIGN(BINARY_PAGE_SIZE) :
     {
         *(.rodata .rodata.* .srodata .srodata.*)
     } :rodata
-    .data ALIGN(AFS_PAGE_SIZE) :
+    .data ALIGN(BINARY_PAGE_SIZE) :
     {
         *(.data .data.* .sdata .sdata.* .got .got.*)
     } :data
-    .bss ALIGN(AFS_PAGE_SIZE) (NOLOAD) :
+    .bss ALIGN(BINARY_PAGE_SIZE) (NOLOAD) :
     {
         *(.bss .bss.* .sbss .sbss.*) *(COMMON)
     } :data
