@@ -82,7 +82,10 @@ fn snapshot(context: *const Context, ordinal: u64) Snapshot {
         .DiskID = context.DiskID,
     };
     if (ordinal < context.Plan.Services.len) {
+        const job = context.Plan.Jobs[@intCast(ordinal)];
         const running = context.Plan.Services[@intCast(ordinal)];
+        report.InstanceID = job.InstanceID orelse 0;
+        report.Refusal = if (job.Admission == .Refused) job.Admission.Refused else .None;
         report.ID = running.ID;
         report.Stage = @intFromEnum(running.Stage);
         report.Starts = running.Starts;

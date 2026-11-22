@@ -53,10 +53,7 @@ pub fn outcome(context: *Context, identifier: u64) !void {
 }
 
 pub fn startupReady(context: *const Context) bool {
-    for (context.Plan.Jobs, context.Plan.Services) |job, running| {
-        if (job.Enabled and job.Required and running.Stage != .Ready) return false;
-    }
-    return context.Phase != .Degraded;
+    return context.Phase != .Degraded and policy.requiredReady(context.Plan);
 }
 
 pub fn degraded(context: *const Context) bool {

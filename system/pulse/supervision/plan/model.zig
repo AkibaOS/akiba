@@ -2,8 +2,6 @@
 
 const std = @import("std");
 
-const graph = @import("pulse").world.policy.graph;
-
 const Action = @import("pulse").supervision.types.plan.state.Action;
 const Document = @import("pulse").world.types.parse.document.Document;
 const Model = @import("pulse").supervision.types.plan.state.Model;
@@ -11,7 +9,13 @@ const Service = @import("pulse").supervision.types.plan.state.Service;
 
 pub fn init(allocator: std.mem.Allocator, document: *const Document) !Model {
     const services = try allocator.alloc(Service, document.Jobs.len);
-    @memset(services, .{});
+    for (document.Jobs, services) |job, *service| {
+        service.* = .{ .Stage = switch (job.Admission) {
+            .Launch => .Pending,
+            .Present => .Ready,
+            .Refused => .Unavailable,
+        } };
+    }
     return .{ .Allocator = allocator, .Jobs = document.Jobs, .Order = document.Order, .Services = services };
 }
 
@@ -35,6 +39,7 @@ pub fn next(model: *const Model) Action {
 
 pub fn started(model: *Model, index: usize, identifier: u64) !void {
     if (index >= model.Services.len or identifier == 0 or !eligible(model, index)) return error.InvalidState;
+    for (model.Services) |other| if (other.ID == identifier) return error.InvalidState;
     const service = &model.Services[index];
     service.ID = identifier;
     service.Stage = .Starting;
@@ -58,6 +63,7 @@ pub fn failed(model: *Model, index: usize) void {
 }
 
 pub fn died(model: *Model, identifier: u64) bool {
+    if (identifier == 0) return false;
     for (model.Services, 0..) |service, index| {
         if (service.ID != identifier) continue;
         failed(model, index);
@@ -85,13 +91,23 @@ fn eligible(model: *const Model, index: usize) bool {
     return dependenciesReady(model, index);
 }
 
-fn dependenciesReady(model: *const Model, index: usize) bool {
-    for (model.Jobs[index].After) |name| {
-        const dependency = graph.find(model.Jobs, name) orelse return false;
-        const service = model.Services[dependency];
-        if (!model.Jobs[dependency].Enabled or service.Stage != .Ready or service.NeedsStop) return false;
+pub fn requiredReady(model: *const Model) bool {
+    for (model.Jobs) |job| {
+        if (job.Enabled and job.Required and !groupReady(model, job.Name)) return false;
     }
     return true;
+}
+
+fn dependenciesReady(model: *const Model, index: usize) bool {
+    for (model.Jobs[index].After) |name| if (!groupReady(model, name)) return false;
+    return true;
+}
+
+fn groupReady(model: *const Model, name: []const u8) bool {
+    for (model.Jobs, model.Services) |job, service| {
+        if (job.Enabled and service.Stage == .Ready and !service.NeedsStop and std.mem.eql(u8, job.Name, name)) return true;
+    }
+    return false;
 }
 
 fn invalidateDependents(model: *Model) void {

@@ -12,6 +12,8 @@ const letters = @import("shared").afs.constants.service.postman;
 const limits = @import("shared").persona.constants.postman;
 const locations = @import("tests").guest.constants.postman.transport;
 const memory = @import("mirai").user.memory;
+const policy = @import("tests").guest.ahci.policy;
+const policy_files = @import("tests").fixtures.strings.policy;
 const timing = @import("tests").fixtures.constants.service;
 const verify = @import("tests").guest.support.verify;
 const witness = @import("tests").guest.constants.ahci.fixture;
@@ -19,11 +21,12 @@ const witness = @import("tests").guest.constants.ahci.fixture;
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const Call = @import("shared").persona.types.call.Call;
 const Entry = @import("shared").afs.types.read.list.Entry;
+const Inventory = @import("shared").device.types.inventory.Entry;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
 
 const IMAGE = @embedFile("dynamicimage");
 
-pub fn prove(pulse: u64, endpoint: u64) !void {
+pub fn prove(pulse: u64, endpoint: u64, initial: []const Inventory, boot_driver: u64) !void {
     const owner = kata.state.findByID(pulse) orelse return WitnessError.InvalidBundleReply;
     var actor = try harness.attach(.{
         .Owner = owner,
@@ -35,7 +38,7 @@ pub fn prove(pulse: u64, endpoint: u64) !void {
     try memory.allocate.allocate(owner, witness.BUNDLE_REPLY);
     try memory.finalize.finalize(owner, witness.BUNDLE_REPLY, .ReadWrite);
     const chunks = (IMAGE.len + limits.MAX_PAYLOAD_BYTES - 1) / limits.MAX_PAYLOAD_BYTES;
-    const steps = 6 + chunks;
+    const steps = 8 + chunks;
     try harness.install(&actor, &([_]@TypeOf(harness.call(&actor)){harness.call(&actor)} ** steps));
 
     var output: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;
@@ -62,8 +65,16 @@ pub fn prove(pulse: u64, endpoint: u64) !void {
     }
     step += 1;
     try exchange(&actor, endpoint, step, letters.STAT, fixtures.CHECK_MISSING, 0, 0, letters.MISSING, output[0..0]);
-    try harness.advance(&actor, step);
     verify.require(true, labels.NESTED);
+    step += 1;
+    try exchange(&actor, endpoint, step, letters.STAT, policy_files.BINARY_PATH, 0, 0, letters.SIZE, output[0..@sizeOf(u64)]);
+    if (std.mem.readInt(u64, output[0..@sizeOf(u64)], .little) == 0) return WitnessError.InvalidBundleReply;
+    step += 1;
+    const descriptor = output[0..policy_files.MANIFEST.len];
+    try exchange(&actor, endpoint, step, letters.READ, policy_files.MANIFEST_PATH, 0, descriptor.len, letters.DATA, descriptor);
+    if (!std.mem.eql(u8, descriptor, policy_files.MANIFEST)) return WitnessError.InvalidBundleReply;
+    try harness.advance(&actor, step);
+    try policy.prove(descriptor, initial, boot_driver);
 }
 
 fn exchange(actor: *Actor, endpoint: u64, step: usize, operation: u64, path: []const u8, offset: usize, count: usize, expected: u64, output: []u8) !void {

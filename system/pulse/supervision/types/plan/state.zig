@@ -4,7 +4,7 @@ const std = @import("std");
 
 const Job = @import("pulse").world.types.parse.document.Job;
 
-pub const Stage = enum { Pending, Starting, Ready, Failed, Stopped };
+pub const Stage = enum { Pending, Starting, Ready, Failed, Stopped, Unavailable };
 
 pub const Service = struct {
     ID: u64 = 0,

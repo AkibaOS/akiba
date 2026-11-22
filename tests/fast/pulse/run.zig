@@ -7,11 +7,28 @@ const drivers = @import("tests").fast.pulse.strings.drivers;
 const memory = @import("tests").fast.pulse.memory;
 const policy = @import("pulse").supervision.plan.model;
 const samples = @import("tests").fast.pulse.strings.world;
+const typed = @import("tests").fast.pulse.typed;
 const world = @import("pulse").world.parse.document;
 
 const Candidate = @import("pulse").devices.types.catalog.records.Candidate;
 
 const ALLOCATOR = std.testing.allocator;
+
+test "supervisor ordering preserves declaration sweeps while honoring dependencies" {
+    try typed.ordering();
+}
+
+test "typed World refuses unbound preferences and invalid rule graphs" {
+    try typed.grammar();
+}
+
+test "a provider remains ready until its last device fails and restarts stay per instance" {
+    try typed.lifecycle();
+}
+
+test "typed provider selection refuses ambiguous and incompatible choices without relaunching boot storage" {
+    try typed.selection();
+}
 
 test "Persona scratch memory reuses a freed tail without requiring new mapped pages" {
     try memory.reusesFreedTail();

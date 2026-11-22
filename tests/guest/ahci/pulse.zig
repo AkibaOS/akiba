@@ -16,10 +16,12 @@ const input = @import("tests").guest.drivers.input;
 const inventory = @import("tests").guest.ahci.inventory;
 const installed = @import("tests").guest.ahci.weaver;
 const instances = @import("mirai").device.instance.registry;
+const inventory_limits = @import("shared").device.constants.inventory;
 const kata = @import("mirai").kata;
 const keyboard = @import("tests").guest.ahci.keyboard;
 const launch = @import("mirai").bootstrap.pulse.launch;
 const locators = @import("mirai").device.constants.instance.limits;
+const policy = @import("tests").guest.ahci.policy;
 const ports = @import("mirai").drivers.constants.keyboard.ports;
 const postman = @import("mirai").postman;
 const record = @import("tests").guest.ahci.record;
@@ -32,6 +34,7 @@ const weaver = @import("mirai").bootstrap.weaver.handoff;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const Context = @import("tests").guest.types.ahci.pulse.Context;
+const Entry = @import("shared").device.types.inventory.Entry;
 const Kata = @import("mirai").kata.types.kata.Kata;
 const Kind = @import("shared").device.types.instance.Kind;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
@@ -41,6 +44,8 @@ const Volume = @import("shared").boot.types.volume.Volume;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
 
 pub fn prove(volume: Volume) !bool {
+    var detected: [inventory_limits.MAX_INSTANCES]Entry = undefined;
+    const initial = try policy.capture(&detected);
     const pulse = try launch.start(volume);
     const watchdog = sensei.state.getState().Ticks + events.JOBS * 2 * events.TIMEOUT_TICKS;
     while (weaver.startupState(pulse.ID) == null) {
@@ -84,7 +89,7 @@ pub fn prove(volume: Volume) !bool {
         if (target.Mode != .Persona or kata.completion.storage.ownerOf(owner.ID) != pulse.ID) return WitnessError.DisplayDriverMissing;
         break :actual owner.ID;
     } else 0;
-    var context: Context = .{ .PulseID = pulse.ID, .WeaverID = resident.ID, .DiskID = driver.ID, .AfsID = files.ID, .KeyboardID = keyboard_id, .DisplayID = display_id, .Startup = ready };
+    var context: Context = .{ .PulseID = pulse.ID, .WeaverID = resident.ID, .DiskID = driver.ID, .AfsID = files.ID, .KeyboardID = keyboard_id, .DisplayID = display_id, .Startup = ready, .InitialInventory = initial };
     const owner = try kata.create.create();
     const identifier = owner.ID;
     defer harness.dispose(identifier);
@@ -113,7 +118,7 @@ fn exercise(context: *const Context) !bool {
     try inventory.prove(context.PulseID);
     try storage.prove(context.PulseID, context.DiskID);
     if (!authority.readyFor(context.PulseID, context.DiskID) or !afs.readyFor(context.PulseID, context.AfsID)) return false;
-    try bundle.prove(context.PulseID, context.AfsID);
+    try bundle.prove(context.PulseID, context.AfsID, context.InitialInventory, context.DiskID);
     try display.prove(context.PulseID, context.DisplayID);
     const supervised = supervisor.prove(context.PulseID) catch |failure| return if (failure == error.DriveLimit) WitnessError.SupervisorExerciseDeadline else failure;
     return supervised and deviceOwner(.Framebuffer, locators.FIRMWARE_SURFACE) == null and deviceOwner(.Keyboard, ports.IRQ) == null;

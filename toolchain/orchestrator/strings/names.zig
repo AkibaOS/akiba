@@ -34,6 +34,7 @@ pub const MODULE_OPTIONS = "options";
 pub const OPTION_GUEST_CHECKS = "GUEST_CHECKS";
 pub const OPTION_DIAGNOSTIC_LOADER = "DIAGNOSTIC_LOADER";
 pub const EXECUTABLE_GUEST = "mirai-tests";
+pub const EXECUTABLE_DIAGNOSTIC_TRIM = "trimdiagnostic";
 pub const STEP_FAST_CHECKS = "test-fast";
 pub const STEP_GUEST_CHECKS = "test-guest-kernel";
 pub const EXECUTABLE_RUNNER = "tests-runner";

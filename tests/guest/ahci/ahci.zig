@@ -4,6 +4,7 @@ pub const bundle = @import("bundle.zig");
 pub const display = @import("display.zig");
 pub const inventory = @import("inventory.zig");
 pub const keyboard = @import("keyboard.zig");
+pub const policy = @import("policy.zig");
 pub const pulse = @import("pulse.zig");
 pub const record = @import("record.zig");
 pub const run = @import("run.zig");

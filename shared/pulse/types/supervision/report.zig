@@ -1,6 +1,7 @@
 //! Private Pulse Service Snapshot
 
 pub const Phase = enum(u64) { Starting, Running, Degraded, Stopping, Stopped };
+pub const Reason = enum(u64) { None, NoDevice, NoCompatible, Ambiguous, PreferenceInvalid, ServiceUnavailable };
 
 pub const Snapshot = extern struct {
     Phase: Phase,
@@ -14,4 +15,6 @@ pub const Snapshot = extern struct {
     WeaverID: u64,
     AfsID: u64,
     DiskID: u64,
+    InstanceID: u64 = 0,
+    Refusal: Reason = .None,
 };

@@ -4,12 +4,26 @@ const std = @import("std");
 
 const display = @import("../../mkafsdisk/command/display.zig");
 const messages = @import("../../mkafsdisk/strings/messages.zig");
+const names = @import("../strings/names.zig");
 const packing = @import("../strings/packing.zig");
 const paths = @import("../strings/paths.zig");
 const steps = @import("../strings/steps/descriptions.zig");
 const Pack = @import("../types/pack.zig").Pack;
 const Record = @import("../../mkafsdisk/types/progress.zig").Record;
 const Report = @import("../../mkafsdisk/types/report.zig").Report;
+
+pub fn compact(builder: *std.Build, shared: *std.Build.Module, source: std.Build.LazyPath) std.Build.LazyPath {
+    const tool_module = builder.createModule(.{
+        .root_source_file = builder.path(paths.DIAGNOSTIC_TRIM_ROOT),
+        .target = builder.graph.host,
+        .optimize = .ReleaseSafe,
+    });
+    tool_module.addImport(names.MODULE_SHARED, shared);
+    const tool = builder.addExecutable(.{ .name = names.EXECUTABLE_DIAGNOSTIC_TRIM, .root_module = tool_module });
+    const run = builder.addRunArtifact(tool);
+    run.addFileArg(source);
+    return run.addOutputFileArg(names.EXECUTABLE_GUEST);
+}
 
 pub fn image(builder: *std.Build, stage: *std.Build.Step.WriteFile, packer: *std.Build.Step.Compile, name: []const u8) std.Build.LazyPath {
     const pack = builder.allocator.create(Pack) catch @panic("OOM");

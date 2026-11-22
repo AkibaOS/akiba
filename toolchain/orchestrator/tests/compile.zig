@@ -13,6 +13,7 @@ const kernel = @import("../kernel/kernel.zig");
 const menu = @import("menu.zig");
 const names = @import("../strings/names.zig");
 const paths = @import("../strings/paths.zig");
+const policy_fixture = @import("../../../tests/fixtures/strings/policy.zig");
 const progress = @import("pack.zig");
 const services = @import("../../../tests/fixtures/strings/service.zig");
 const steps = @import("../strings/steps/descriptions.zig");
@@ -101,12 +102,15 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
         const file = if (std.mem.eql(u8, output.Path, paths.HIKARI_OUTPUT)) selector.getEmittedBin() else output.File;
         _ = stage.addCopyFile(file, output.Path);
     }
-    _ = stage.addCopyFile(guest.getEmittedBin(), paths.GUEST_OUTPUT);
+    const packed_guest = progress.compact(builder, modules.Shared, guest.getEmittedBin());
+    _ = stage.addCopyFile(packed_guest, paths.GUEST_OUTPUT);
     _ = stage.addCopyFile(dynamic.Program, diskfixture.PATH);
     _ = stage.addCopyFile(dynamic.Program, installed.INSTALLED_ELF);
     _ = stage.addCopyFile(dynamic.Program, services.INSTALLED_SERVICE);
     _ = stage.addCopyFile(dynamic.Program, bundles.CHECK_BINARY);
     _ = stage.add(bundles.CHECK_MANIFEST, bundles.DESCRIPTOR);
+    _ = stage.add(policy_fixture.MANIFEST_PATH, policy_fixture.MANIFEST);
+    _ = stage.addCopyFile(personas.file(.Ahci), policy_fixture.BINARY_PATH);
     _ = stage.addCopyFile(dynamic.Library, installed.INSTALLED_LIBRARY);
     storage.add(builder, stage);
     const image = progress.image(builder, stage, packer, paths.GUEST_IMAGE_NAME);

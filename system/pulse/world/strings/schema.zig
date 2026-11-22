@@ -1,6 +1,8 @@
 //! Pulse Service World Schema Names
 
 pub const SERVICE = "service";
+pub const PROVIDER = "provider";
+pub const PREFER = "prefer";
 pub const BINARY = "binary";
 pub const ENABLED = "enabled";
 pub const REQUIRED = "required";

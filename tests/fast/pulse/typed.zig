@@ -1,0 +1,119 @@
+//! Exercise Real Typed World Compilation And Grouped Service State
+
+const std = @import("std");
+
+const compile = @import("pulse").world.policy.jobs;
+const manifest = @import("shared").bundle.manifest.read;
+const parse = @import("pulse").world.parse.supervision;
+const policy = @import("pulse").supervision.plan.model;
+const samples = @import("tests").fast.pulse.strings.policy;
+
+const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
+const Entry = @import("shared").device.types.inventory.Entry;
+
+const ALLOCATOR = std.testing.allocator;
+const DISKS = [_]Entry{
+    .{ .ID = 7, .Kind = .Ahci, .Availability = .Available, .Assignment = .None },
+    .{ .ID = 8, .Kind = .Ahci, .Availability = .Available, .Assignment = .None },
+};
+
+pub fn grammar() !void {
+    try std.testing.expectError(error.InvalidWorld, parse.parse(ALLOCATOR, samples.NUMERIC));
+    try std.testing.expectError(error.InvalidPreference, parse.parse(ALLOCATOR, samples.MISSING_PREFERENCE));
+    try std.testing.expectError(error.DuplicatePreference, parse.parse(ALLOCATOR, samples.REPEATED_PREFERENCE));
+    try std.testing.expectError(error.DuplicateService, parse.parse(ALLOCATOR, samples.DUPLICATE_RULE));
+    try std.testing.expectError(error.MissingDependency, parse.parse(ALLOCATOR, samples.MISSING_DEPENDENCY));
+    try std.testing.expectError(error.DependencyCycle, parse.parse(ALLOCATOR, samples.CYCLE));
+    try std.testing.checkAllAllocationFailures(ALLOCATOR, parseValid, .{});
+}
+
+pub fn ordering() !void {
+    var forward = try parse.parse(ALLOCATOR, samples.STABLE_ORDER);
+    defer forward.deinit();
+    try std.testing.expectEqualSlices(usize, &.{ 0, 1, 2 }, forward.Order);
+    var backward = try parse.parse(ALLOCATOR, samples.BACKWARD_ORDER);
+    defer backward.deinit();
+    try std.testing.expectEqualSlices(usize, &.{ 1, 2, 0 }, backward.Order);
+}
+
+fn parseValid(allocator: std.mem.Allocator) !void {
+    var world = try parse.parse(allocator, samples.RULES);
+    defer world.deinit();
+    try std.testing.expectEqualStrings(samples.BLOCK, world.Rules[world.Order[0]].Name);
+    try std.testing.expectEqualStrings(samples.READER, world.Rules[world.Order[1]].Name);
+}
+
+pub fn lifecycle() !void {
+    var world = try parse.parse(ALLOCATOR, samples.RULES);
+    defer world.deinit();
+    const driver = try candidate(samples.PRIMARY, samples.DRIVER);
+    const service = try candidate(samples.FILES, samples.SERVICE);
+    var plan = try compile.make(ALLOCATOR, &world, &.{driver}, &.{service}, &DISKS, null);
+    defer plan.deinit();
+    try std.testing.expectEqual(@as(usize, 3), plan.Jobs.len);
+    try std.testing.expectEqual(@as(?u64, 7), plan.Jobs[0].InstanceID);
+    try std.testing.expectEqual(@as(?u64, 8), plan.Jobs[1].InstanceID);
+    var model = try policy.init(ALLOCATOR, &plan);
+    defer policy.deinit(&model);
+    try policy.started(&model, 0, 10);
+    try policy.ready(&model, 0);
+    try policy.started(&model, 1, 11);
+    try policy.ready(&model, 1);
+    try policy.started(&model, 2, 12);
+    try policy.ready(&model, 2);
+    try std.testing.expect(policy.requiredReady(&model));
+    try std.testing.expect(policy.died(&model, 10));
+    try std.testing.expectEqual(@as(usize, 0), policy.next(&model).Start);
+    try std.testing.expect(policy.requiredReady(&model));
+    try std.testing.expect(policy.died(&model, 11));
+    try std.testing.expectEqual(@as(usize, 2), policy.next(&model).Stop);
+    try std.testing.expect(!policy.requiredReady(&model));
+    policy.stopped(&model, 2);
+    try policy.started(&model, 0, 13);
+    try policy.ready(&model, 0);
+    try std.testing.expect(policy.died(&model, 13));
+    try std.testing.expectEqual(@as(usize, 1), policy.next(&model).Start);
+}
+
+pub fn selection() !void {
+    var automatic = try parse.parse(ALLOCATOR, samples.REQUIRED);
+    defer automatic.deinit();
+    var explicit = try parse.parse(ALLOCATOR, samples.PREFERRED);
+    defer explicit.deinit();
+    var optional = try parse.parse(ALLOCATOR, samples.OPTIONAL);
+    defer optional.deinit();
+    const primary = try candidate(samples.PRIMARY, samples.DRIVER);
+    const alternate = try candidate(samples.ALTERNATE, samples.DRIVER);
+    const wrong = try candidate(samples.ALTERNATE, samples.WRONG_DRIVER);
+    var plan = try compile.make(ALLOCATOR, &automatic, &.{ primary, alternate }, &.{}, DISKS[0..1], null);
+    defer plan.deinit();
+    try std.testing.expectEqual(.Ambiguous, plan.Jobs[0].Admission.Refused);
+    var selected = try compile.make(ALLOCATOR, &explicit, &.{ primary, alternate }, &.{}, DISKS[0..1], null);
+    defer selected.deinit();
+    try std.testing.expectEqualStrings(samples.ALTERNATE, selected.Jobs[0].Binary);
+    var rejected = try compile.make(ALLOCATOR, &explicit, &.{ primary, wrong }, &.{}, DISKS[0..1], null);
+    defer rejected.deinit();
+    try std.testing.expectEqual(.PreferenceInvalid, rejected.Jobs[0].Admission.Refused);
+    var unavailable = DISKS[0];
+    unavailable.Availability = .Unavailable;
+    var absent = try compile.make(ALLOCATOR, &optional, &.{primary}, &.{}, &.{unavailable}, null);
+    defer absent.deinit();
+    var model = try policy.init(ALLOCATOR, &absent);
+    defer policy.deinit(&model);
+    try std.testing.expectEqual(.NoDevice, absent.Jobs[0].Admission.Refused);
+    try std.testing.expectEqual(.Idle, std.meta.activeTag(policy.next(&model)));
+    try std.testing.expect(policy.requiredReady(&model));
+    var current = DISKS;
+    current[0].Assignment = .Committed;
+    var preserved = try compile.make(ALLOCATOR, &automatic, &.{primary}, &.{}, &current, 7);
+    defer preserved.deinit();
+    var early = try policy.init(ALLOCATOR, &preserved);
+    defer policy.deinit(&early);
+    try std.testing.expectEqual(.Present, std.meta.activeTag(preserved.Jobs[0].Admission));
+    try std.testing.expectEqual(@as(usize, 1), policy.next(&early).Start);
+    try std.testing.expect(policy.requiredReady(&early));
+}
+
+fn candidate(identity: []const u8, bytes: []const u8) !Candidate {
+    return .{ .Identity = identity, .State = .{ .Description = try manifest.parse(ALLOCATOR, bytes) } };
+}

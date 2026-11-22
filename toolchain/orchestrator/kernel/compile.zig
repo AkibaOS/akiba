@@ -45,6 +45,12 @@ pub fn artifact(builder: *std.Build, modules: types.modules.dependencies.Modules
         checks.addImport(names.MODULE_ASSEMBLY, modules.Assembly);
         checks.addImport(names.EXECUTABLE_HIKARI, hikari);
         checks.addImport(names.EXECUTABLE_MIRAI, module);
+        const supervisor = builder.createModule(.{ .root_source_file = builder.path(paths.PULSE_ROOT) });
+        supervisor.addImport(names.EXECUTABLE_PULSE, supervisor);
+        supervisor.addImport(names.MODULE_COMMON, modules.Common);
+        supervisor.addImport(names.MODULE_SHARED, modules.Shared);
+        supervisor.addImport(names.MODULE_SDK, modules.Sdk);
+        checks.addImport(names.EXECUTABLE_PULSE, supervisor);
         checks.addAnonymousImport(names.IMPORT_ELF_IMAGE, .{ .root_source_file = fixture.artifact(builder).getEmittedBin() });
         checks.addAnonymousImport(names.IMPORT_PROVISION_IMAGE, .{ .root_source_file = fixture.provision(builder).getEmittedBin() });
         checks.addAnonymousImport(names.IMPORT_ORDINARY_IMAGE, .{ .root_source_file = fixture.ordinary(builder, modules).getEmittedBin() });

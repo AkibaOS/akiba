@@ -26,7 +26,8 @@ pub fn parse(allocator: std.mem.Allocator, bytes: []const u8) WorldError!Documen
         try jobs.append(owned, try service(owned, nodes, index));
     }
     const result = try jobs.toOwnedSlice(owned);
-    return .{ .Arena = arena, .Jobs = result, .Order = try graph.order(owned, result) };
+    const ordered = try graph.order(owned, result);
+    return .{ .Arena = arena, .Jobs = result, .Order = ordered };
 }
 
 fn service(allocator: std.mem.Allocator, nodes: []const Node, index: usize) WorldError!Job {
