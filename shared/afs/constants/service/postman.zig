@@ -12,3 +12,4 @@ pub const DATA: u64 = 0x414653000006;
 pub const END: u64 = 0x414653000007;
 pub const MISSING: u64 = 0x414653000008;
 pub const REFUSED: u64 = 0x414653000009;
+pub const INVALID_UNIT: u64 = 0x41465300000a;

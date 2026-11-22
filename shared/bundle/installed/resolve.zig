@@ -16,12 +16,7 @@ const Snapshot = @import("shared").bundle.types.installed.snapshot.Snapshot;
 
 pub fn open(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8, maximum: usize) ResolveError!Snapshot {
     const description = try describe(reader, allocator, scope, identity);
-    var buffer: [paths.MAX_PATH_BYTES]u8 = undefined;
-    const path = location.memberPath(&buffer, scope, identity, .Binary) catch return error.InvalidIdentity;
-    const bytes = (try reader.Read(reader.Context, allocator, path, maximum)) orelse return error.MissingBinary;
-    errdefer allocator.free(bytes);
-    executable.check(bytes) catch return error.InvalidExecutable;
-    return .{ .Description = description, .Bytes = bytes };
+    return .{ .Description = description, .Bytes = try binary(reader, allocator, scope, identity, maximum) };
 }
 
 pub fn describe(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8) ResolveError!Descriptor {
@@ -35,9 +30,15 @@ pub fn describe(reader: Reader, allocator: std.mem.Allocator, scope: Scope, iden
     return description;
 }
 
-pub fn checkBinary(reader: Reader, scope: Scope, identity: []const u8) ResolveError!void {
+pub fn checkBinary(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8) ResolveError!void {
+    allocator.free(try binary(reader, allocator, scope, identity, limits.MAX_EXECUTABLE_BYTES));
+}
+
+fn binary(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8, maximum: usize) ResolveError![]u8 {
     var buffer: [paths.MAX_PATH_BYTES]u8 = undefined;
     const path = location.memberPath(&buffer, scope, identity, .Binary) catch return error.InvalidIdentity;
-    const length = (try reader.Size(reader.Context, path)) orelse return error.MissingBinary;
-    if (length == 0) return error.InvalidExecutable;
+    const bytes = (try reader.Read(reader.Context, allocator, path, maximum)) orelse return error.MissingBinary;
+    errdefer allocator.free(bytes);
+    executable.check(bytes) catch return error.InvalidExecutable;
+    return bytes;
 }

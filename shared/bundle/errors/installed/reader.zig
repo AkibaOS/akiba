@@ -1,3 +1,5 @@
 //! Bounded Bundle Source Read Errors
 
-pub const ReadError = error{ OutOfMemory, ReadFailed, MissingStack, TooLarge };
+const ClientError = @import("shared").afs.errors.service.client.ClientError;
+
+pub const ReadError = ClientError || error{MissingStack};

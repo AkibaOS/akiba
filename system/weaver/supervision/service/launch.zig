@@ -3,6 +3,7 @@
 const bundle = @import("shared").bundle.installed;
 const invoke = @import("shared").invocation.call.native;
 const layout = @import("weaver").supervision.constants.service.layout;
+const limits = @import("shared").bundle.constants.contract;
 const memory = @import("weaver").memory.arena;
 const policy = @import("common").constants.memory;
 const source = @import("weaver").library.ipc.source;
@@ -19,7 +20,7 @@ pub fn start(endpoint: u64, request: Request, ticket: u64, launcher: u64, expect
     var client = source.client(endpoint);
     const reader = bundle.source.fromAfs(&client);
     const scope: Scope = if (expected == .Driver) .SystemDriver else .SystemBinary;
-    const active = try bundle.resolve.open(reader, allocator, scope, request.Identity, layout.MAX_IMAGE_BYTES);
+    const active = try bundle.resolve.open(reader, allocator, scope, request.Identity, limits.MAX_EXECUTABLE_BYTES);
     defer allocator.free(active.Bytes);
     if (active.Description.Type != expected) return error.TypeMismatch;
     var afs = endpoint;

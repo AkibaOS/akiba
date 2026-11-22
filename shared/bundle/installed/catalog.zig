@@ -53,6 +53,6 @@ pub fn scan(reader: Reader, allocator: std.mem.Allocator, scope: Scope) CatalogE
 fn inspect(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8, entry: Entry) ResolveError!Descriptor {
     if (entry.Kind != .Stack) return error.WrongBundleKind;
     const description = try resolve.describe(reader, allocator, scope, identity);
-    try resolve.checkBinary(reader, scope, identity);
+    try resolve.checkBinary(reader, allocator, scope, identity);
     return description;
 }

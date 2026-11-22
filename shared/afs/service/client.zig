@@ -28,6 +28,7 @@ pub fn readWithin(client: Client, allocator: std.mem.Allocator, path: []const u8
     while (offset < bytes.len) {
         const count = @min(bytes.len - offset, limits.MAX_PAYLOAD_BYTES);
         const read = try request(client, letters.READ, path, offset, count, bytes[offset..][0..count]);
+        if (read.Kind == letters.INVALID_UNIT and read.Length == 0) return error.InvalidUnit;
         if (read.Kind != letters.DATA or read.Length != count) return error.ReadFailed;
         offset += count;
     }
@@ -38,6 +39,7 @@ pub fn stat(client: Client, path: []const u8) ClientError!?u64 {
     var encoded: [@sizeOf(u64)]u8 = undefined;
     const reply = try request(client, letters.STAT, path, 0, 0, &encoded);
     if (reply.Kind == letters.MISSING and reply.Length == 0) return null;
+    if (reply.Kind == letters.INVALID_UNIT and reply.Length == 0) return error.InvalidUnit;
     if (reply.Kind != letters.SIZE or reply.Length != encoded.len) return error.ReadFailed;
     return std.mem.readInt(u64, &encoded, .little);
 }

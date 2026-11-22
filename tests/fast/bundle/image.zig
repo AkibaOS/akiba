@@ -34,7 +34,7 @@ pub fn verify(binary: []const u8) !void {
     var image = try files.lookup.openImage(backing);
     var source: Image = .{ .Catalog = undefined };
     source.Catalog = try afs.read.catalog.mount(files.io.reader(&image), &source.Scratch);
-    const reader: Reader = .{ .Context = &source, .Read = read, .Size = size, .List = list };
+    const reader: Reader = .{ .Context = &source, .Read = read, .List = list };
 
     const ordinary = try installed.resolve.open(reader, allocator, .SystemBinary, fixtures.CHECK_NAME, binary.len);
     defer allocator.free(ordinary.Bytes);
@@ -66,6 +66,10 @@ pub fn verify(binary: []const u8) !void {
     try std.testing.expect((try found(catalog.Candidates, fixtures.ALTERNATE_ID)).State == .Description);
     try expectFailure(catalog.Candidates, fixtures.WRONG_ID, error.TypeMismatch);
     try expectFailure(catalog.Candidates, fixtures.LOOSE_DRIVER_ID, error.WrongBundleKind);
+    var applications = try installed.catalog.scan(reader, allocator, .SystemBinary);
+    defer applications.deinit();
+    try expectFailure(applications.Candidates, fixtures.CORRUPT_ID, error.InvalidExecutable);
+    try std.testing.expect((try found(applications.Candidates, fixtures.CHECK_NAME)).State == .Description);
     try std.testing.expectError(error.CatalogTooLarge, installed.catalog.scan(reader, allocator, .UserBinary));
     try std.testing.checkAllAllocationFailures(allocator, allocateCatalog, .{reader});
     source.RepeatFirst = true;
@@ -141,12 +145,6 @@ fn unit(source: *Image, path: []const u8) ReadError!?Unit {
     var buffer: [4][]const u8 = undefined;
     const parts = try split(path, &buffer);
     return afs.read.catalog.open(&source.Catalog, parts[0 .. parts.len - 1], parts[parts.len - 1], &source.Scratch) catch error.ReadFailed;
-}
-
-fn size(context: *anyopaque, path: []const u8) ReadError!?u64 {
-    const source: *Image = @ptrCast(@alignCast(context));
-    const entry = (try unit(source, path)) orelse return null;
-    return afs.read.unit.size(&source.Catalog.Reader, &entry.DataChannel) catch error.ReadFailed;
 }
 
 fn read(context: *anyopaque, allocator: std.mem.Allocator, path: []const u8, maximum: usize) ReadError!?[]u8 {

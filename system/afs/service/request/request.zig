@@ -51,13 +51,17 @@ fn unit(catalog: *const Catalog, recent: *RecentUnit, path: []const []const u8, 
     const record = found orelse return .{ .Kind = letters.MISSING };
     if (kind == letters.STAT) {
         if (query.Offset != 0 or query.Count != 0 or output.len < @sizeOf(u64)) return .{ .Kind = letters.REFUSED };
-        const size = afs.read.unit.size(&catalog.Reader, &record.DataChannel) catch return .{ .Kind = letters.REFUSED };
+        const size = afs.read.unit.size(&catalog.Reader, &record.DataChannel) catch |failure| return .{ .Kind = unitFailure(failure) };
         std.mem.writeInt(u64, output[0..@sizeOf(u64)], size, .little);
         return .{ .Kind = letters.SIZE, .Length = @sizeOf(u64) };
     }
-    const size = afs.read.range.unit(&catalog.Reader, &record, query.Offset, output[0..@intCast(query.Count)], scratch) catch
-        return .{ .Kind = letters.REFUSED };
+    const size = afs.read.range.unit(&catalog.Reader, &record, query.Offset, output[0..@intCast(query.Count)], scratch) catch |failure|
+        return .{ .Kind = unitFailure(failure) };
     return .{ .Kind = letters.DATA, .Length = size };
+}
+
+fn unitFailure(failure: afs.errors.read.transfers.ReadError) u64 {
+    return if (failure == error.InvalidSpan) letters.INVALID_UNIT else letters.REFUSED;
 }
 
 fn locate(catalog: *const Catalog, recent: *RecentUnit, path: []const []const u8, spelling: []const u8, scratch: []u8) !?UnitRecord {
