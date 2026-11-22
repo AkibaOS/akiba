@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const afs = @import("mirai").bootstrap.driver.afs;
-const authority = @import("mirai").device.ahci.storage;
+const authority = @import("mirai").bootstrap.storage.provider;
 const bundle = @import("tests").guest.ahci.bundle;
 const display = @import("tests").guest.ahci.display;
 const drive = @import("tests").guest.support.drive;
@@ -105,7 +105,6 @@ fn exercise(context: *const Context) !bool {
         try supervisor.diagnose(context.PulseID);
         return WitnessError.ServiceStartupFailed;
     }
-    try bundle.prove(context.PulseID, context.AfsID);
     try keyboard.prove(context.PulseID, context.KeyboardID);
     const exchanged = exchange(context.PulseID) catch |failure| return if (failure == error.DriveLimit) WitnessError.PulseExchangeDeadline else failure;
     if (!exchanged) return false;
@@ -113,6 +112,8 @@ fn exercise(context: *const Context) !bool {
     if (!launched) return false;
     try inventory.prove(context.PulseID);
     try storage.prove(context.PulseID, context.DiskID);
+    if (!authority.readyFor(context.PulseID, context.DiskID) or !afs.readyFor(context.PulseID, context.AfsID)) return false;
+    try bundle.prove(context.PulseID, context.AfsID);
     try display.prove(context.PulseID, context.DisplayID);
     const supervised = supervisor.prove(context.PulseID) catch |failure| return if (failure == error.DriveLimit) WitnessError.SupervisorExerciseDeadline else failure;
     return supervised and deviceOwner(.Framebuffer, locators.FIRMWARE_SURFACE) == null and deviceOwner(.Keyboard, ports.IRQ) == null;

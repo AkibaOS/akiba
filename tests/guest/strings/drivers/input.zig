@@ -16,6 +16,7 @@ pub const INVENTORY_WIRE = "Pulse receives exact address-free inventory and dist
 pub const INVENTORY_AUTHORITY = "an unrelated Kata cannot enumerate the system device inventory";
 pub const INVENTORY_DISKS = "device inventory lists both real disk instances under distinct ordered identities and rejects an invalid cursor";
 pub const INVENTORY_UNAVAILABLE = "device inventory retains a disabled assignment without advertising it as available";
+pub const UNRELATED_DISK = "both attached disks refuse an unrelated reader without copying sector bytes";
 pub const TWO_DISKS = "separate AHCI controllers serve distinct primary and secondary disk contents";
 pub const REBOUND_DISK = "the secondary disk rebinds without interrupting the primary volume";
 pub const STALE_DISK = "an old block handle is refused while the new assignment reads the secondary disk";

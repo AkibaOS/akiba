@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const authority = @import("mirai").device.ahci.storage;
+const authority = @import("mirai").bootstrap.storage.provider;
 const guard = @import("asm").interrupts.guard;
 const image = @import("mirai").bootstrap.image;
 const install = @import("shared").location.strings.installed.paths;

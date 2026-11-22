@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const copy = @import("mirai").user.copy.transfer;
+const provider = @import("mirai").bootstrap.storage.provider;
 const storage = @import("mirai").device.ahci.storage;
 const wire = @import("shared").ahci.constants.command.dma;
 
@@ -17,8 +18,8 @@ pub fn perform(caller: *Thread, operation: Operation, handle: u64, argument: u64
     const disk = try storage.authorize(caller, handle);
     switch (operation) {
         .BlockDescribe => {
-            const description = storage.describe(disk);
-            try copy.write(caller.Owner, argument, std.mem.asBytes(&description));
+            const volume = disk.Volume orelse provider.expected(disk.ID, caller.Owner.ID) orelse std.mem.zeroes(Volume);
+            try copy.write(caller.Owner, argument, std.mem.asBytes(&volume));
         },
         .BlockIdentify => try transfer(caller, disk, .Identify, argument),
         .BlockRead => {
@@ -29,9 +30,11 @@ pub fn perform(caller: *Thread, operation: Operation, handle: u64, argument: u64
         .BlockConfirm => {
             var volume: Volume = undefined;
             try copy.read(caller.Owner, std.mem.asBytes(&volume), argument);
+            if (provider.expected(disk.ID, caller.Owner.ID)) |expected| {
+                if (!std.meta.eql(expected, volume)) return error.InvalidArgument;
+            }
             try storage.confirmDisk(disk, volume);
         },
-        .BlockClient => try storage.checkClient(disk, argument),
         else => return error.InvalidArgument,
     }
 }

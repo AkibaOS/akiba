@@ -1,6 +1,6 @@
 //! Admit Only The Exact Shipped AHCI Driver For Initial Pulse
 
-const authority = @import("mirai").device.ahci.storage;
+const authority = @import("mirai").bootstrap.storage.provider;
 const guard = @import("asm").interrupts.guard;
 const image = @import("mirai").bootstrap.image;
 const install = @import("shared").location.strings.installed.paths;
@@ -46,7 +46,7 @@ pub fn startAhci(caller: *Thread) !u64 {
         .Record = .{ .Identity = install.FLAT_AHCI_PATH, .Parameters = &.{} },
     });
     errdefer image.abort.abort(prepared) catch @panic(rollback.ROLLBACK_FAILED);
-    try authority.grant(prepared.Owner, disk);
+    try authority.attach(caller.Owner, prepared.Owner, disk);
     errdefer authority.rollback(prepared.Owner);
     const identifier = try image.start.start(prepared);
     instances.commit(identifier);

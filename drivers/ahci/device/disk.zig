@@ -6,7 +6,7 @@ const ahci = @import("shared").ahci;
 const gpt = @import("shared").gpt.read;
 const invoke = @import("shared").invocation.call.native;
 
-const Description = ahci.types.device.invocation.Description;
+const BootstrapOperation = @import("shared").pulse.types.boot.driver.Operation;
 const DiskError = @import("ahci").errors.device.disk.DiskError;
 const Operation = @import("shared").device.types.operation.Operation;
 const Read = ahci.types.device.invocation.Read;
@@ -17,25 +17,24 @@ const wire = ahci.constants.command.dma;
 
 var handle: u64 = 0;
 
-pub fn verify() !Description {
+pub fn verify() !Volume {
     const lease = invoke.call(.Device, @intFromEnum(Operation.Lease), 0, 0, 0);
     if (lease.Status != @intFromEnum(Status.Success) or lease.Value == 0) return DiskError.DeviceRefused;
     handle = lease.Value;
-    var description: Description = undefined;
-    try call(.BlockDescribe, @intFromPtr(&description));
-    if (description.PulseID == 0) return DiskError.VolumeMismatch;
+    var volume: Volume = undefined;
+    try call(.BlockDescribe, @intFromPtr(&volume));
     var scratch: [wire.SECTOR_BYTES]u8 = undefined;
     try call(.BlockIdentify, @intFromPtr(&scratch));
     const sectors = try ahci.command.identify.capacity(&scratch);
-    const source: Source = .{ .Context = &description, .Read = read, .BlockBytes = wire.SECTOR_BYTES, .LastLBA = sectors - 1 };
-    if (description.Volume.isValid()) {
-        if (!try gpt.identity.matchSectors(description.Volume, source, &scratch)) return DiskError.VolumeMismatch;
+    const source: Source = .{ .Context = &volume, .Read = read, .BlockBytes = wire.SECTOR_BYTES, .LastLBA = sectors - 1 };
+    if (volume.isValid()) {
+        if (!try gpt.identity.matchSectors(volume, source, &scratch)) return DiskError.VolumeMismatch;
     } else {
-        if (!std.meta.eql(description.Volume, std.mem.zeroes(Volume))) return DiskError.VolumeMismatch;
-        description.Volume = (try gpt.select.firstAfs(source, &scratch)) orelse return DiskError.VolumeMismatch;
+        if (!std.meta.eql(volume, std.mem.zeroes(Volume))) return DiskError.VolumeMismatch;
+        volume = (try gpt.select.firstAfs(source, &scratch)) orelse return DiskError.VolumeMismatch;
     }
-    try call(.BlockConfirm, @intFromPtr(&description.Volume));
-    return description;
+    try call(.BlockConfirm, @intFromPtr(&volume));
+    return volume;
 }
 
 pub fn available() bool {
@@ -43,9 +42,9 @@ pub fn available() bool {
     return handle != 0 and lease.Status == @intFromEnum(Status.Success) and lease.Value == handle;
 }
 
-pub fn accepts(peer: u64) bool {
-    call(.BlockClient, peer) catch return false;
-    return true;
+pub fn acceptsBootClient(peer: u64) bool {
+    const result = invoke.call(.BootstrapDriver, @intFromEnum(BootstrapOperation.CheckAfsClient), handle, peer, 0);
+    return result.Status == @intFromEnum(Status.Success);
 }
 
 pub fn readSector(lba: u64, block: []u8) DiskError!void {

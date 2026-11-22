@@ -1,12 +1,12 @@
 //! Start Pulse In Ordinary Boot On Supported Native Storage
 
 const afs = @import("mirai").bootstrap.driver.afs;
-const ahci = @import("mirai").device.ahci.storage;
 const collapse = @import("mirai").crimson.panic.collapse;
 const halt = @import("asm").cpu.halt;
 const launch = @import("mirai").bootstrap.pulse.launch;
 const messages = @import("mirai").boot.strings.sequence.messages;
 const print = @import("mirai").boot.sequence.print;
+const provider = @import("mirai").bootstrap.storage.provider;
 const scheduler = @import("mirai").sensei.run;
 const status = @import("mirai").boot.strings.sequence.status;
 const weaver = @import("mirai").bootstrap.weaver.handoff;
@@ -30,7 +30,7 @@ pub fn activate(info: *const BootInfo) !void {
     if (!weaver.startupFinished(prepared.ID)) return PulseBootError.ServiceStartupFailed;
     if (!prepared.Thread.Started or prepared.Thread.Mode != .Persona) return PulseBootError.PulseDidNotEnterPersona;
     if (!weaver.readyFor(prepared.ID)) return PulseBootError.WeaverNotReady;
-    if (!ahci.ready(prepared.ID)) return PulseBootError.AhciDriverNotReady;
+    if (provider.readyDriver(prepared.ID) == null) return PulseBootError.AhciDriverNotReady;
     if (!afs.ready(prepared.ID)) return PulseBootError.AfsDriverNotReady;
     print.log(messages.LINE, .{messages.PULSE_ENTERED});
     print.log(messages.LINE, .{messages.WEAVER_READY});

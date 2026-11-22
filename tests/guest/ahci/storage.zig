@@ -31,6 +31,7 @@ pub fn prove(pulse: u64, primary: u64) !void {
     const identifier = secondary.ID;
     const previous = instances.handleFor(secondary) orelse return error.SecondaryDriverMissing;
     try inventory(primary, device);
+    try denyOutside(primary, identifier);
     var client = try harness.attach(.{ .Owner = kata.state.findByID(pulse).?, .ID = pulse, .Code = fixture.CODE, .Data = fixture.DATA, .Stack = fixture.STACK });
     try harness.install(&client, &([_]Operation{harness.call(&client)} ** 10));
     try read(&client, primary, 1, false);
@@ -104,14 +105,33 @@ fn inventory(primary: u64, secondary: u64) !void {
     verify.require(first.ID != secondary and seen_primary and seen_secondary and refused, labels.INVENTORY_DISKS);
 }
 
-fn read(client: *const Actor, identifier: u64, step: usize, secondary: bool) !void {
-    const sector: u64 = 0;
+fn denyOutside(primary: u64, secondary: u64) !void {
+    var client = try harness.create();
+    defer harness.dispose(client.ID);
+    try harness.install(&client, &.{ harness.call(&client), harness.call(&client) });
+    for ([_]u64{ primary, secondary }, 1..) |identifier, step| {
+        try prepareRead(&client, identifier, 0);
+        if (step == 1) try harness.start(&client) else try harness.advance(&client, step - 1);
+        try expect(&client, identifier, step, protocol.REFUSED, 0);
+        var bytes: [fixture.BLOCK_BYTES]u8 = undefined;
+        try copy.read(client.Owner, &bytes, client.Data + fixture.OUTPUT);
+        if (!std.mem.allEqual(u8, &bytes, locations.GUARD_BYTE)) return error.InvalidDiskReply;
+    }
+    try harness.advance(&client, 2);
+    verify.require(true, labels.UNRELATED_DISK);
+}
+
+fn prepareRead(client: *const Actor, identifier: u64, sector: u64) !void {
     try harness.input(client, std.mem.asBytes(&sector));
     try harness.descriptorFor(client, identifier, protocol.READ, @sizeOf(u64), fixture.BLOCK_BYTES);
     var descriptor: Call = undefined;
     try copy.read(client.Owner, std.mem.asBytes(&descriptor), client.Data + locations.CALL_OFFSET);
     descriptor.Reply = client.Data + fixture.OUTPUT;
     try copy.write(client.Owner, client.Data + locations.CALL_OFFSET, std.mem.asBytes(&descriptor));
+}
+
+fn read(client: *const Actor, identifier: u64, step: usize, secondary: bool) !void {
+    try prepareRead(client, identifier, 0);
     if (step == 1) try harness.start(client) else try harness.advance(client, step - 1);
     try expect(client, identifier, step, protocol.SECTOR, fixture.BLOCK_BYTES);
     var bytes: [fixture.BLOCK_BYTES]u8 = undefined;
