@@ -4,6 +4,7 @@ const std = @import("std");
 
 const boot = @import("boot.zig");
 const bundles = @import("../../../tests/fixtures/strings/bundle.zig");
+const catalog = @import("../executable/catalog.zig");
 const diagnostics = @import("../bootloader/bootloader.zig");
 const diskfixture = @import("../../../tests/fixtures/strings/elf/boot.zig");
 const firmware = @import("firmware.zig");
@@ -26,7 +27,7 @@ const types = @import("../types/types.zig");
 const Collection = @import("../types/executable/artifacts.zig").Collection;
 const Output = @import("../types/executable/artifacts.zig").Output;
 
-pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, bootloader: *std.Build.Step.Compile, packer: *std.Build.Step.Compile, stager: *std.Build.Step.Compile, outputs: []const Output, binaries: *const Collection) void {
+pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, bootloader: *std.Build.Step.Compile, packer: *std.Build.Step.Compile, stager: *std.Build.Step.Compile, validator: *std.Build.Step.Compile, outputs: []const Output, binaries: *const Collection) void {
     const checks = builder.createModule(.{ .root_source_file = builder.path(paths.TESTS_ROOT) });
     checks.addImport(names.MODULE_TESTS, checks);
     checks.addImport(names.MODULE_COMMON, modules.Common);
@@ -124,7 +125,7 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     addFile(builder, &entries, installed.INSTALLED_LIBRARY, dynamic.Library);
     storage.add(builder, fixtures, &entries);
     const stage = staging.assemble.create(builder, stager, entries.items, services.WORLD_PATH, false);
-    const image = staging.pack.image(builder, stage, packer, paths.GUEST_IMAGE_NAME, packing.GUEST_IMAGE_MB);
+    const image = staging.pack.image(builder, stage, packer, paths.GUEST_IMAGE_NAME, packing.GUEST_IMAGE_MB, catalog.checks(builder, validator, stage));
     const runner_options = builder.addOptions();
     runner_options.addOptionPath(names.OPTION_GUEST_IMAGE, image);
     const runner_checks = builder.createModule(.{ .root_source_file = builder.path(paths.TESTS_ROOT) });

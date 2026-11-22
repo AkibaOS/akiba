@@ -26,6 +26,4 @@ pub const LIBRARY_SUFFIX = ".lib";
 pub const MANIFEST_UNIT = "bundle.world";
 pub const BINARY_UNIT = "binary";
 pub const AFS_IDENTITY = "afs";
-pub const AFS_BUNDLE = SYSTEM_BINARIES ++ "/" ++ AFS_IDENTITY ++ BUNDLE_SUFFIX;
 pub const AHCI_IDENTITY = "ahci";
-pub const AHCI_BUNDLE = SYSTEM_DRIVERS ++ "/" ++ AHCI_IDENTITY ++ DRIVER_SUFFIX;

@@ -2,7 +2,7 @@
 
 const bundle = @import("shared").bundle.installed;
 const invoke = @import("shared").invocation.call.native;
-const layout = @import("weaver").supervision.constants.service.layout;
+const layout = @import("shared").launch.constants.service.ordinary;
 const limits = @import("shared").bundle.constants.contract;
 const memory = @import("weaver").memory.arena;
 const policy = @import("common").constants.memory;

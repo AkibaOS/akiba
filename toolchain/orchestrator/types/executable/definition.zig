@@ -16,5 +16,5 @@ pub const Definition = struct {
     Recipe: Recipe,
     Provides: ?Provider = null,
     Matches: ?Kind = null,
-    Install: ?[]const u8 = null,
+    Installed: bool = true,
 };

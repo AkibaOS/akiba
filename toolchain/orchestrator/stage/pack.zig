@@ -11,7 +11,7 @@ const Pack = @import("../types/pack.zig").Pack;
 const Record = @import("../../mkafsdisk/types/progress.zig").Record;
 const Report = @import("../../mkafsdisk/types/report.zig").Report;
 
-pub fn image(builder: *std.Build, source: std.Build.LazyPath, packer: *std.Build.Step.Compile, name: []const u8, size: []const u8) std.Build.LazyPath {
+pub fn image(builder: *std.Build, source: std.Build.LazyPath, packer: *std.Build.Step.Compile, name: []const u8, size: []const u8, checks: []const *std.Build.Step) std.Build.LazyPath {
     const pack = builder.allocator.create(Pack) catch @panic("OOM");
     pack.* = .{
         .Step = std.Build.Step.init(.{ .id = .custom, .name = builder.fmt(messages.PACKING, .{name}), .owner = builder, .makeFn = make }),
@@ -23,6 +23,7 @@ pub fn image(builder: *std.Build, source: std.Build.LazyPath, packer: *std.Build
     };
     pack.Source.addStepDependencies(&pack.Step);
     pack.Tool.addStepDependencies(&pack.Step);
+    for (checks) |check| pack.Step.dependOn(check);
     return .{ .generated = .{ .file = &pack.Output } };
 }
 

@@ -9,6 +9,7 @@ const identities = @import("shared").location.constants.installed.identity;
 const labels = @import("mkbinary").strings.command;
 const location = @import("shared").location.installed.resolve;
 const paths = @import("shared").location.strings.installed.paths;
+const ranges = @import("shared").launch.reserve.ranges;
 const sizes = @import("common").constants.memory.sizes;
 
 const Descriptor = bundle.types.manifest.descriptor.Descriptor;
@@ -30,7 +31,8 @@ pub fn native(allocator: std.mem.Allocator, descriptor: Descriptor, bytes: []con
     };
     if (profile == .Fixed) {
         var image = try elf.validate.image.parse(allocator, bytes, policy);
-        image.deinit();
+        defer image.deinit();
+        try ranges.requireOrdinary(&image);
     } else {
         var layout = try elf.validate.dynamic.parse(allocator, bytes, sizes.PAGE_SIZE, .Executable, policy);
         layout.Image.deinit();
@@ -80,5 +82,6 @@ pub fn readImage(allocator: std.mem.Allocator, directory: std.fs.Dir, path: []co
     const info = try file.stat();
     if (info.kind != .file) return error.InvalidExecutable;
     const size = std.math.cast(usize, info.size) orelse return error.ImageTooLarge;
+    if (size > bundle.constants.contract.MAX_EXECUTABLE_BYTES) return error.ImageTooLarge;
     return file.readToEndAlloc(allocator, size);
 }

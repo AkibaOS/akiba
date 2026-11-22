@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const asset = @import("../../../shared/pulse/strings/bootstrap.zig");
+const commands = @import("../../mkbinary/strings/command.zig");
 const compile = @import("compile.zig");
 const declarations = @import("../constants/executable/catalog.zig");
 const dynamic = @import("dynamic.zig");
@@ -24,11 +25,12 @@ comptime {
     for (fields, 0..) |field, index| {
         const definition = @field(declarations.BINARIES, field.name);
         definition.Recipe.validate() catch @compileError(messages.INVALID_RECIPE);
-        if (definition.Recipe.Target == .Init and (definition.Provides != null or definition.Matches != null)) @compileError(messages.INVALID_RECIPE);
+        if (definition.Recipe.Target == .Init and (!std.mem.eql(u8, definition.Name, names.EXECUTABLE_PULSE) or
+            !definition.Installed or definition.Provides != null or definition.Matches != null)) @compileError(messages.INVALID_RECIPE);
         for (fields[0..index]) |earlier| {
             const previous = @field(declarations.BINARIES, earlier.name);
             if (std.mem.eql(u8, definition.Name, previous.Name)) @compileError(messages.INVALID_ORDER);
-            if (definition.Install) |path| if (previous.Install) |other| {
+            if (installedPath(definition)) |path| if (installedPath(previous)) |other| {
                 if (std.mem.eql(u8, path, other)) @compileError(messages.DUPLICATE_INSTALL);
             };
         }
@@ -66,7 +68,7 @@ pub fn outputs(builder: *std.Build, artifacts: *const Collection, prefix: []cons
     result.appendSlice(builder.allocator, prefix) catch @panic(messages.OUT_OF_MEMORY);
     inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
         const definition = @field(declarations.BINARIES, field.name);
-        if (definition.Install) |path| {
+        if (comptime installedPath(definition)) |path| {
             const identifier = @field(ID, field.name);
             if (definition.Recipe.Target == .Init) {
                 add(builder, &result, path, artifacts.file(identifier));
@@ -77,6 +79,37 @@ pub fn outputs(builder: *std.Build, artifacts: *const Collection, prefix: []cons
         }
     }
     return result.items;
+}
+
+pub fn checks(builder: *std.Build, validator: *std.Build.Step.Compile, staged: std.Build.LazyPath) []const *std.Build.Step {
+    var result: std.ArrayList(*std.Build.Step) = .empty;
+    inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
+        const definition = @field(declarations.BINARIES, field.name);
+        if (comptime installedPath(definition)) |path| {
+            if (definition.Recipe.Target == .Binary) {
+                const inspection = builder.addRunArtifact(validator);
+                inspection.addArg(commands.INSPECT);
+                inspection.addDirectoryArg(staged.path(builder, path));
+                inspection.expectExitCode(0);
+                inspection.expectStdErrEqual(builder.fmt(commands.INSPECTED, .{
+                    std.fs.path.basename(path), @tagName(definition.Recipe.Target.Binary), @tagName(definition.Recipe.Profile),
+                }));
+                result.append(builder.allocator, &inspection.step) catch @panic(messages.OUT_OF_MEMORY);
+            }
+        }
+    }
+    return result.items;
+}
+
+fn installedPath(comptime definition: Definition) ?[]const u8 {
+    if (!definition.Installed) return null;
+    return switch (definition.Recipe.Target) {
+        .Init => installed.PULSE_PATH,
+        .Binary => |kind| if (kind == .Driver)
+            installed.SYSTEM_DRIVERS ++ "/" ++ definition.Name ++ installed.DRIVER_SUFFIX
+        else
+            installed.SYSTEM_BINARIES ++ "/" ++ definition.Name ++ installed.BUNDLE_SUFFIX,
+    };
 }
 
 fn add(builder: *std.Build, outputs_list: *std.ArrayList(Output), path: []const u8, file: std.Build.LazyPath) void {

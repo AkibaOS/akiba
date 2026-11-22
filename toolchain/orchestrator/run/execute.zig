@@ -18,7 +18,8 @@ const tool = @import("../executable/tool.zig");
 pub fn build(builder: *std.Build) void {
     const module_set = modules.create.create(builder);
     native.exportSdk(builder, module_set.BinaryEntry);
-    tool.install(builder, tool.artifact(builder, module_set));
+    const binary_tool = tool.artifact(builder, module_set);
+    tool.install(builder, binary_tool);
     const bootloader_artifact = bootloader.compile.artifact(builder, module_set, false);
     const disk_artifact = disk.compile.artifact(builder, module_set);
     const kernel_artifact = kernel.compile.artifact(builder, module_set, null);
@@ -30,7 +31,7 @@ pub fn build(builder: *std.Build) void {
     _ = preview.compile.add(builder, module_set);
     steps.aggregate.add(builder, bootloader.compile.install(builder, bootloader_artifact), kernel.compile.install(builder, kernel_artifact), disk.compile.install(builder, disk_artifact), catalog.install(builder, &binaries));
     const stage_tool = staging.tool.artifact(builder, module_set);
-    const publish = staging.publish.stock(builder, stage_tool, disk_artifact, outputs);
+    const publish = staging.publish.stock(builder, stage_tool, disk_artifact, binary_tool, outputs);
     staging.launch.add(builder, stage_tool, publish);
-    tests.compile.add(builder, module_set, bootloader_artifact, disk_artifact, stage_tool, outputs, &binaries);
+    tests.compile.add(builder, module_set, bootloader_artifact, disk_artifact, stage_tool, binary_tool, outputs, &binaries);
 }
