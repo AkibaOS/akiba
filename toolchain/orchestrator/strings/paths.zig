@@ -48,6 +48,7 @@ pub const HIKARI_OUTPUT = "EFI/BOOT/BOOTX64.EFI";
 pub const MIRAI_OUTPUT = installed.MIRAI_PATH;
 pub const OUTPUT_DIRECTORY = "zig-out";
 pub const CACHE_DIRECTORY = ".zig-cache";
+pub const LEGACY_CACHE_DIRECTORY = "zig-cache";
 pub const CACHE_OBJECT_DIRECTORY = "o";
 pub const TESTS_ROOT = "tests/tests.zig";
 pub const BUNDLE_TEST_ROOT = "tests/fast/bundle/run.zig";

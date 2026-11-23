@@ -19,6 +19,10 @@ pub fn main() !void {
         while (parts.next()) |entry| try entries.append(allocator, entry);
         return staging.tree.copy.stage(allocator, args[2], entries.items);
     }
+    if (args.len == 3 and std.mem.eql(u8, args[1], labels.DESCRIBE)) {
+        std.debug.print(labels.PREPARED, .{args[2]});
+        return;
+    }
     if (args.len == 5 and std.mem.eql(u8, args[1], labels.PUBLISH)) return staging.publication.publish.disk(allocator, args[2], args[3], args[4]);
     if (args.len >= 8 and std.mem.eql(u8, args[1], staging.strings.launch.options.LAUNCH)) return staging.launch.qemu.run(allocator, .{
         .Image = args[2],

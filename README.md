@@ -7,7 +7,26 @@ Drifting from abyss towards the infinity!
 
 ## Build and boot
 
-Use Zig 0.15.2 from the repository root. Booting also requires x86-64 QEMU and compatible UEFI firmware.
+Use Make and Zig 0.15.2 from the repository root. Booting also requires x86-64 QEMU and compatible UEFI firmware.
+
+| Make command | Result |
+| --- | --- |
+| `make`, `make all`, `make disk` | Build the disk image. |
+| `make native-build` | Compile production artifacts only. |
+| `make hikari`, `make mirai`, `make mkafsdisk` | Build the selected bootloader, kernel or disk tool. |
+| `make prepare-filesystem` | Prepare and validate the filesystem; print its staging path without packing or booting. |
+| `make run` | Build and boot the disk. |
+| `make clean` | Remove the development image, installed outputs and caches. Preserve archived generations. |
+| `make test` | Run host checks, then the guest checks only if host checks succeed. |
+| `make test-fast` | Run host checks. |
+| `make test-guest` | Run the diagnostic guest with its menu. |
+| `make test-guest-unattended` | Run the diagnostic guest without the menu. |
+| `make test-guest-build` | Build diagnostic artifacts without launching a guest. |
+| `make sdk`, `make mkbinary`, `make binaries` | Build the SDK, native compiler frontend or declared binaries. |
+| `make info` | Show the build targets and options. |
+| `make docker-image`, `make docker-build` | Explicitly build the container toolchain or build the disk inside it. |
+
+Set `ZIG` for another compiler executable, `ZIG_ARGS` for build options, `RUN_ARGS` for QEMU arguments, and `TEST_ARGS` for guest-runner arguments. Make delegates implementation to the Zig graph; it does not select Docker automatically.
 
 | Command | Result |
 | --- | --- |

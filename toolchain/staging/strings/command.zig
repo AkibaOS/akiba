@@ -1,6 +1,8 @@
 //! Stage And Image Publication Names
 
 pub const STAGE = "stage";
+pub const DESCRIBE = "describe";
+pub const PREPARED = "Prepared filesystem: {s}\n";
 pub const PUBLISH = "publish";
 pub const TREE = "tree";
 pub const STABLE_TREE = "akiba";

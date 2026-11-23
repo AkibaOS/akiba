@@ -15,7 +15,13 @@ const Output = @import("../types/executable/artifacts.zig").Output;
 
 pub fn stock(builder: *std.Build, host: *std.Build.Step.Compile, packer: *std.Build.Step.Compile, validator: *std.Build.Step.Compile, outputs: []const Output) *std.Build.Step {
     const staged = assemble.create(builder, host, outputs, null, true);
-    const image = pack.image(builder, staged, packer, labels.STABLE_IMAGE, packing.STOCK_IMAGE_MB, catalog.checks(builder, validator, staged));
+    const checks = catalog.checks(builder, validator, staged);
+    const prepare = builder.addRunArtifact(host);
+    prepare.addArg(labels.DESCRIBE);
+    prepare.addDirectoryArg(staged);
+    for (checks) |check| prepare.step.dependOn(check);
+    builder.step(names.STEP_PREPARE, steps.PREPARE_DESCRIPTION).dependOn(&prepare.step);
+    const image = pack.image(builder, staged, packer, labels.STABLE_IMAGE, packing.STOCK_IMAGE_MB, checks);
     const publish = builder.addRunArtifact(host);
     publish.has_side_effects = true;
     publish.addArg(labels.PUBLISH);

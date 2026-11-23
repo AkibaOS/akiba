@@ -13,5 +13,6 @@ pub fn add(builder: *std.Build, bootloader: *std.Build.Step, kernel: *std.Build.
 
     const clean = builder.step(steps.CLEAN, steps.CLEAN_DESCRIPTION);
     clean.dependOn(&builder.addRemoveDirTree(builder.path(paths.OUTPUT_DIRECTORY)).step);
-    clean.dependOn(&builder.addRemoveDirTree(builder.path(paths.CACHE_DIRECTORY)).step);
+    clean.dependOn(&builder.addRemoveDirTree(builder.path(paths.LEGACY_CACHE_DIRECTORY)).step);
+    clean.dependOn(&builder.addRemoveDirTree(builder.path(paths.PUBLISHED_ROOT)).step);
 }

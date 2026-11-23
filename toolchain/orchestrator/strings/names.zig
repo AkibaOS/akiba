@@ -11,6 +11,7 @@ pub const EXECUTABLE_MKAFSDISK = "mkafsdisk";
 pub const EXECUTABLE_MKBINARY = "mkbinary";
 pub const EXECUTABLE_STAGING = "staging";
 pub const STEP_DISK = "disk";
+pub const STEP_PREPARE = "prepare-filesystem";
 pub const STEP_RUN = "run";
 pub const STEP_GUEST = "test-guest";
 pub const MODULE_NATIVE_COMPILER = "nativecompiler";

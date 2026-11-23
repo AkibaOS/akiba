@@ -16,6 +16,7 @@ pub const STAGE_EXECUTION = "Unable to start the staging tool: {s}";
 pub const STAGE_INPUT = "Unable to write the staging recipe: {s}";
 pub const STAGE_EXIT = "Staging tool did not finish successfully: {any}";
 pub const DISK_DESCRIPTION = "Build and publish the stock Akiba disk image";
+pub const PREPARE_DESCRIPTION = "Prepare and validate the stock filesystem without packing or booting";
 pub const RUN_DESCRIPTION = "Build and boot the stock image in QEMU";
 pub const GUEST_DESCRIPTION = "Run the manual diagnostic guest checks";
 pub const GUEST_RUNNER_DESCRIPTION = "Build the portable manual guest runner";
