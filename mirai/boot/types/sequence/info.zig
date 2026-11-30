@@ -24,4 +24,5 @@ pub const BootInfo = struct {
     BootStackSize: u64,
     Volume: ?Volume = null,
     Transport: Transport = .Unknown,
+    Ps2ControllerAdvertised: bool = false,
 };

@@ -11,6 +11,7 @@ const presentation = @import("mirai").device.strings.instance.messages;
 const serial = @import("mirai").drivers.serial;
 const stream = @import("mirai").device.keyboard.stream;
 const strings = @import("mirai").drivers.strings;
+const wire = @import("shared").keyboard.constants.wire;
 
 const messages = strings.keyboard.messages;
 const ports = constants.keyboard.ports;
@@ -18,7 +19,10 @@ const ports = constants.keyboard.ports;
 var last_scancode: u8 = 0;
 
 pub fn handler(_: u8) void {
+    const status = io.port.readByte(ports.STATUS);
+    if (status == wire.NOT_PRESENT or status & wire.OUTPUT_FULL == 0 or status & wire.AUXILIARY != 0) return;
     const scancode = io.port.readByte(ports.DATA);
+    if (status & wire.OUTPUT_ERROR != 0) return;
     last_scancode = scancode;
     stream.push(scancode);
     if (options.GUEST_CHECKS) cancellation.observe(scancode);

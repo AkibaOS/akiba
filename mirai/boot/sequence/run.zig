@@ -91,7 +91,7 @@ fn continueBoot(context: *const anyopaque) callconv(.{ .x86_64_sysv = .{} }) nor
         haltOnFailure();
     }
     print.log(messages.NEWLINE, .{});
-    if (!interrupts.execute()) {
+    if (!interrupts.execute(info.Ps2ControllerAdvertised)) {
         print.fail(status.ERROR_SERVICES);
         haltOnFailure();
     }

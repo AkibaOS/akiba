@@ -1,5 +1,6 @@
 //! Boot Module
 
+pub const acpi = @import("acpi/acpi.zig");
 pub const constants = @import("constants/constants.zig");
 pub const early = @import("early/early.zig");
 pub const errors = @import("errors/errors.zig");

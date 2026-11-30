@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const acpi = @import("mirai").boot.acpi.presence;
 const boot = @import("shared").boot;
 const common = @import("common");
 const cpu = @import("asm").cpu;
@@ -104,5 +105,6 @@ fn snapshot(params: *const BootParams) ?BootInfo {
     const raw = regions.convert.inspect(map, coverage) orelse return null;
     if (!retirement.canCompact(&info, raw)) return null;
     info.MemoryMap = regions.convert.consume(map, coverage) orelse return null;
+    info.Ps2ControllerAdvertised = acpi.keyboardController(&info, params.ACPI.RSDPAddress);
     return info;
 }

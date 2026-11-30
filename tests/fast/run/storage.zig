@@ -13,6 +13,22 @@ const ports = @import("tests").fast.ahci.port;
 const sectors = @import("tests").fast.gpt.source;
 const shared = @import("shared");
 
+test "ACPI discovers the i8042 flag through verified RSDT and XSDT roots" {
+    try boot.tables.validRoots();
+}
+
+test "damaged or ambiguous ACPI tables cannot advertise a keyboard controller" {
+    try boot.tables.rejectsMalformed();
+}
+
+test "the PS2 probe does not touch unadvertised controllers and refuses absent or stuck hardware" {
+    try boot.controller.claimsAndProbe();
+}
+
+test "the PS2 probe tests the first port and preserves unrelated configuration bits" {
+    try boot.controller.workingPort();
+}
+
 test "installed bundle and init paths use exact distinct namespaces" {
     try boot.installation.names();
 }

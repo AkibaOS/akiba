@@ -9,7 +9,7 @@ const strings = @import("mirai").boot.strings;
 const messages = strings.sequence.messages;
 const status = strings.sequence.status;
 
-pub fn execute() bool {
+pub fn execute(ps2_advertised: bool) bool {
     print.phase(status.SYSTEM_SERVICES);
 
     print.log(messages.IDT_SETUP, .{});
@@ -19,8 +19,7 @@ pub fn execute() bool {
     pit.init.initDefault();
     pit.handler.register();
 
-    print.log(messages.KEYBOARD_SETUP, .{});
-    keyboard.handler.register();
+    if (keyboard.setup.start(ps2_advertised)) print.log(messages.KEYBOARD_SETUP, .{});
 
     interrupts.setup.enable();
     print.log(messages.INTERRUPTS_ENABLED, .{});
