@@ -12,26 +12,26 @@ pub fn exactPayload() !void {
     var bytes = fixture.create();
     embed(&bytes, samples.PAYLOAD_INDEX);
     const start = (samples.PAYLOAD_INDEX + 1) * layout.PAGE_BYTES;
-    try std.testing.expectEqualSlices(u8, bytes[start..][0..samples.PAYLOAD_BYTES], try image.weaver(&bytes));
+    try std.testing.expectEqualSlices(u8, bytes[start..][0..samples.PAYLOAD_BYTES], try image.ahci(&bytes));
 }
 
 pub fn rejectedPayloads() !void {
     var bytes = fixture.create();
-    try std.testing.expectError(error.BootstrapImageMissing, image.weaver(&bytes));
+    try std.testing.expectError(error.BootstrapImageMissing, image.ahci(&bytes));
     embed(&bytes, samples.PAYLOAD_INDEX);
     const first = fixture.program(samples.PAYLOAD_INDEX);
     fixture.write32(&bytes, first + samples.FLAGS_OFFSET, samples.READ_WRITE);
-    try std.testing.expectError(error.InvalidBootstrapImage, image.weaver(&bytes));
+    try std.testing.expectError(error.InvalidBootstrapImage, image.ahci(&bytes));
     embed(&bytes, samples.PAYLOAD_INDEX);
     fixture.write64(&bytes, first + samples.MEMORY_BYTES_OFFSET, samples.PAYLOAD_BYTES + 1);
-    try std.testing.expectError(error.InvalidBootstrapImage, image.weaver(&bytes));
+    try std.testing.expectError(error.InvalidBootstrapImage, image.ahci(&bytes));
     embed(&bytes, samples.PAYLOAD_INDEX);
     fixture.write64(&bytes, first + samples.UNIT_OFFSET, bytes.len - 1);
-    try std.testing.expectError(error.InvalidBootstrapImage, image.weaver(&bytes));
+    try std.testing.expectError(error.InvalidBootstrapImage, image.ahci(&bytes));
     bytes = fixture.create();
     embed(&bytes, samples.PAYLOAD_INDEX);
     embed(&bytes, samples.DUPLICATE_INDEX);
-    try std.testing.expectError(error.InvalidBootstrapImage, image.weaver(&bytes));
+    try std.testing.expectError(error.InvalidBootstrapImage, image.ahci(&bytes));
 }
 
 pub fn exclusivePages() !void {
@@ -41,7 +41,7 @@ pub fn exclusivePages() !void {
     fixture.write32(&bytes, neighbor + samples.FLAGS_OFFSET, samples.READ_ONLY);
     fixture.write64(&bytes, neighbor + samples.VIRTUAL_OFFSET, samples.ADDRESS + layout.PAGE_BYTES);
     const payload = (samples.PAYLOAD_INDEX + 1) * layout.PAGE_BYTES;
-    try std.testing.expectEqualSlices(u8, bytes[payload..][0..samples.PAYLOAD_BYTES], try image.weaver(&bytes));
+    try std.testing.expectEqualSlices(u8, bytes[payload..][0..samples.PAYLOAD_BYTES], try image.ahci(&bytes));
 
     const next = (samples.DUPLICATE_INDEX + 1) * layout.PAGE_BYTES;
     fixture.write64(&bytes, neighbor + samples.UNIT_OFFSET, next + samples.PAYLOAD_BYTES);
@@ -53,7 +53,7 @@ pub fn exclusivePages() !void {
     });
     defer plan.deinit();
     try std.testing.expectEqual(samples.READ_ONLY, elf.validate.pages.flags(&plan, samples.ADDRESS));
-    try std.testing.expectError(error.InvalidBootstrapImage, image.weaver(&bytes));
+    try std.testing.expectError(error.InvalidBootstrapImage, image.ahci(&bytes));
 }
 
 fn embed(bytes: []u8, index: usize) void {

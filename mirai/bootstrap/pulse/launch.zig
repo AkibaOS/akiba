@@ -26,7 +26,6 @@ pub fn start(volume: Volume) !Prepared {
     const allocator = memory.get();
     const file = try storage.unit(volume, .{ .Parents = &install.CORE_PARTS, .Unit = install.PULSE_UNIT }, allocator);
     defer allocator.free(file.Bytes);
-    const payload = try embedded.weaver(file.Bytes);
     const disk_driver = try embedded.ahci(file.Bytes);
     const filesystem = try embedded.afs(file.Bytes);
     const prepared = try image.prepare.prepare(kernel, file.Bytes, .{
@@ -42,7 +41,7 @@ pub fn start(volume: Volume) !Prepared {
     errdefer ahci.disarm(prepared.Owner);
     try afs.arm(prepared.Owner, filesystem);
     errdefer afs.disarm(prepared.Owner);
-    try weaver.arm(prepared.Owner, payload);
+    try weaver.arm(prepared.Owner);
     errdefer if (!weaver.disarm(prepared.ID)) @panic(labels.ROLLBACK_FAILED);
     _ = try image.start.start(prepared);
     return prepared;

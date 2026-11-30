@@ -1,4 +1,4 @@
-//! Select The Exact Embedded Weaver Bytes From The Pulse ELF
+//! Read The Exact Embedded Storage Payloads In The Pulse ELF
 
 const elf = @import("shared").elf;
 const layout = @import("shared").pulse.constants.boot.layout;
@@ -14,10 +14,6 @@ pub fn afs(pulse: []const u8) (ImageError || PayloadError)![]const u8 {
 
 pub fn ahci(pulse: []const u8) (ImageError || PayloadError)![]const u8 {
     return extract(pulse, layout.AHCI_ADDRESS);
-}
-
-pub fn weaver(pulse: []const u8) (ImageError || PayloadError)![]const u8 {
-    return extract(pulse, layout.WEAVER_ADDRESS);
 }
 
 fn extract(pulse: []const u8, address: u64) (ImageError || PayloadError)![]const u8 {

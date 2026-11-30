@@ -20,13 +20,16 @@ const StorageError = @import("mirai").bootstrap.errors.storage.read.StorageError
 const Volume = @import("shared").boot.types.volume.Volume;
 const wire = ahci.constants.command.dma;
 
-pub fn withVolume(expected: Volume, context: *anyopaque, consume: Read) !Location {
+pub fn withVolume(expected: Volume, pinned: ?Location, context: *anyopaque, consume: Read) !Location {
     if (!expected.isValid() or expected.BlockBytes != wire.SECTOR_BYTES) return StorageError.AhciBootVolumeMismatch;
     const flags = guard.acquire();
     defer guard.release(flags);
-    var volume = expected;
-    const location = (try ahci.discover.selection.unique(pci.source(), .{ .Context = &volume, .Find = find })) orelse
-        return StorageError.AhciBootVolumeMismatch;
+    const location = pinned orelse detected: {
+        var volume = expected;
+        break :detected (try ahci.discover.selection.unique(pci.source(), .{ .Context = &volume, .Find = find })) orelse
+            return StorageError.AhciBootVolumeMismatch;
+    };
+    if (pinned != null) try attachment.verifyDetached(location);
     var lease: Lease = .{ .Expected = expected, .Context = context, .Consume = consume };
     try reopen(location, &lease);
     return location;

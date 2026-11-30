@@ -378,11 +378,11 @@ test "The boot volume record refuses invalid identity and geometry" {
     try boot.volume.invalidIdentityAndGeometry();
 }
 
-test "Pulse installs as one extensionless Unit under the system Akiba Stack" {
+test "Pulse and Weaver install as distinct Units under the system Akiba Stack" {
     try boot.pulse.standalone();
 }
 
-test "Pulse carries the exact raw Weaver bytes in one read-only load segment" {
+test "Pulse carries the exact raw AHCI bytes in one read-only load segment" {
     try boot.embedded.exactPayload();
 }
 
@@ -390,7 +390,7 @@ test "Pulse refuses missing, ambiguous, writable, zero-filled and truncated boot
     try boot.embedded.rejectedPayloads();
 }
 
-test "Pulse requires every Weaver payload page to be exclusive to its load segment" {
+test "Pulse requires every storage payload page to be exclusive to its load segment" {
     try boot.embedded.exclusivePages();
 }
 

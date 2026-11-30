@@ -4,7 +4,7 @@ const Kind = @import("../../../../shared/location/types/installed/location.zig")
 const Profile = @import("../../../../shared/bundle/types/manifest/recipe.zig").Profile;
 
 pub const Destination = union(enum) {
-    Core: ?[]const u8,
+    Core: []const u8,
     Package: Kind,
 };
 

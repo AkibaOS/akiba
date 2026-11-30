@@ -1,6 +1,6 @@
 //! Independent Embedded ELF Segment Fixture Values
 
-pub const ADDRESS: u64 = 0x60000000;
+pub const ADDRESS: u64 = 0x61000000;
 pub const READ_ONLY: u32 = 4;
 pub const READ_WRITE: u32 = 6;
 pub const FLAGS_OFFSET = 4;

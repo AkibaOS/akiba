@@ -15,6 +15,12 @@ const Volume = @import("shared").boot.types.volume.Volume;
 
 var binding: ?Binding = null;
 
+pub fn bootReaderAvailable() bool {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    return binding == null;
+}
+
 pub fn attach(supervisor: *const Kata, driver: *const Kata, disk: Handoff) !void {
     const flags = guard.acquire();
     defer guard.release(flags);

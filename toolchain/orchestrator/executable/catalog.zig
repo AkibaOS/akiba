@@ -22,11 +22,11 @@ const Output = @import("../types/executable/artifacts.zig").Output;
 comptime {
     const fields = std.meta.fields(@TypeOf(declarations.BINARIES));
     const pulse = @intFromEnum(ID.Pulse);
-    if (pulse <= @intFromEnum(ID.Weaver) or pulse <= @intFromEnum(ID.Ahci) or pulse <= @intFromEnum(ID.Afs)) @compileError(messages.INVALID_ORDER);
+    if (pulse <= @intFromEnum(ID.Ahci) or pulse <= @intFromEnum(ID.Afs)) @compileError(messages.INVALID_ORDER);
     for (fields, 0..) |field, index| {
         const definition = @field(declarations.BINARIES, field.name);
         if (definition.Profile == .Init and (!std.mem.eql(u8, definition.Name, names.EXECUTABLE_PULSE) or
-            definition.Destination != .Core or definition.Destination.Core == null)) @compileError(messages.INVALID_RECIPE);
+            definition.Destination != .Core or !std.mem.eql(u8, definition.Destination.Core, installed.PULSE_PATH))) @compileError(messages.INVALID_RECIPE);
         if (definition.Destination == .Core and definition.Profile == .Dynamic) @compileError(messages.INVALID_RECIPE);
         for (fields[0..index]) |earlier| {
             const previous = @field(declarations.BINARIES, earlier.name);
@@ -122,7 +122,6 @@ fn add(builder: *std.Build, outputs_list: *std.ArrayList(Output), path: []const 
 }
 
 fn embed(source: *std.Build.Module, artifacts: *const Collection) void {
-    source.addAnonymousImport(asset.WEAVER_IMPORT, .{ .root_source_file = artifacts.file(.Weaver) });
     source.addAnonymousImport(asset.AHCI_IMPORT, .{ .root_source_file = artifacts.file(.Ahci) });
     source.addAnonymousImport(asset.AFS_IMPORT, .{ .root_source_file = artifacts.file(.Afs) });
 }

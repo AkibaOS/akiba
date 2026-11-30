@@ -12,7 +12,7 @@ pub const BINARIES = .{
         .Root = paths.WEAVER_ROOT,
         .Source = paths.WEAVER_SOURCE,
         .Profile = .Fixed,
-        .Destination = .{ .Core = null },
+        .Destination = .{ .Core = installed.WEAVER_PATH },
     },
     .Ahci = Definition{
         .Name = names.EXECUTABLE_AHCI,

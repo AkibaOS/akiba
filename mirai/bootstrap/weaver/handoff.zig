@@ -8,8 +8,11 @@ const kata = @import("mirai").kata;
 const labels = @import("mirai").bootstrap.strings.image.rollback;
 const memory = @import("mirai").memory.allocator.native;
 const postman = @import("mirai").postman;
+const provider = @import("mirai").bootstrap.storage.provider;
+const reader = @import("mirai").bootstrap.storage.read;
 const sizes = @import("common").constants.memory.sizes;
 const stack = @import("mirai").bootstrap.constants.weaver.stack;
+const storage = @import("mirai").bootstrap.storage.handoff;
 const thread = @import("mirai").thread;
 const user = @import("mirai").user;
 
@@ -21,12 +24,12 @@ const Thread = thread.types.thread.Thread;
 
 var handoff: ?State = null;
 
-pub fn arm(owner: *const Kata, bytes: []const u8) !void {
+pub fn arm(owner: *const Kata) !void {
     const flags = guard.acquire();
     defer guard.release(flags);
-    if (handoff != null or bytes.len == 0 or !kata.state.owns(owner) or owner.Permanent or owner.State != .Born)
+    if (handoff != null or !kata.state.owns(owner) or owner.Permanent or owner.State != .Born)
         return HandoffError.InvalidState;
-    handoff = .{ .PulseID = owner.ID, .Image = try memory.get().dupe(u8, bytes) };
+    handoff = .{ .PulseID = owner.ID };
 }
 
 pub fn disarm(identifier: u64) bool {
@@ -34,9 +37,7 @@ pub fn disarm(identifier: u64) bool {
     defer guard.release(flags);
     const state = handoff orelse return false;
     if (state.PulseID != identifier or state.WeaverID != null) return false;
-    const bytes = state.Image orelse return false;
     handoff = null;
-    memory.get().free(bytes);
     return true;
 }
 
@@ -44,8 +45,12 @@ pub fn start(caller: *Thread) !u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
     const state = try owned(caller);
-    const bytes = state.Image orelse return HandoffError.InvalidState;
-    const prepared = try image.prepare.prepare(caller.Owner, bytes, .{
+    if (state.WeaverID != null or !provider.bootReaderAvailable()) return HandoffError.InvalidState;
+    const disk = storage.forPulse(caller.Owner) orelse return HandoffError.InvalidState;
+    const allocator = memory.get();
+    const executable = try reader.unitAt(disk.Volume, disk.Location, .{ .Parents = &install.CORE_PARTS, .Unit = install.WEAVER_UNIT }, allocator);
+    defer allocator.free(executable.Bytes);
+    const prepared = try image.prepare.prepare(caller.Owner, executable.Bytes, .{
         .StackBase = stack.BASE,
         .StackPages = stack.PAGES,
         .Record = .{ .Identity = install.WEAVER_UNIT, .Parameters = &.{} },
@@ -54,8 +59,6 @@ pub fn start(caller: *Thread) !u64 {
     if (!authority.grant(prepared.Owner)) return HandoffError.InvalidState;
     const identifier = try image.start.start(prepared);
     state.WeaverID = identifier;
-    state.Image = null;
-    memory.get().free(bytes);
     return identifier;
 }
 
