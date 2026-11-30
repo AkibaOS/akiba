@@ -105,10 +105,11 @@ fn installedPath(comptime definition: Definition) ?[]const u8 {
     if (!definition.Installed) return null;
     return switch (definition.Recipe.Target) {
         .Init => installed.PULSE_PATH,
-        .Binary => |kind| if (kind == .Driver)
-            installed.SYSTEM_DRIVERS ++ "/" ++ definition.Name ++ installed.DRIVER_SUFFIX
-        else
-            installed.SYSTEM_BINARIES ++ "/" ++ definition.Name ++ installed.BUNDLE_SUFFIX,
+        .Binary => |kind| switch (kind) {
+            .Driver => installed.SYSTEM_DRIVERS ++ "/" ++ definition.Name ++ installed.DRIVER_SUFFIX,
+            .Service => installed.SYSTEM_SERVICES ++ "/" ++ definition.Name ++ installed.SERVICE_SUFFIX,
+            .Cli, .Gui => installed.SYSTEM_BINARIES ++ "/" ++ definition.Name ++ installed.BUNDLE_SUFFIX,
+        },
     };
 }
 

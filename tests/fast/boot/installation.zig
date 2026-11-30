@@ -14,6 +14,8 @@ pub fn names() !void {
     try std.testing.expectEqualStrings(fixtures.BINARY, try installed.memberPath(&buffer, .SystemBinary, fixtures.IDENTITY, .Binary));
     try std.testing.expectEqualStrings(fixtures.USER, try installed.memberPath(&buffer, .UserBinary, fixtures.IDENTITY, .Binary));
     try std.testing.expectEqualStrings(fixtures.PULSE, paths.PULSE_PATH);
+    try std.testing.expectEqualStrings(fixtures.SERVICE_BUNDLE, try installed.bundleName(&buffer, fixtures.SERVICE_IDENTITY, .Service));
+    try std.testing.expectEqualStrings(fixtures.SERVICE_MANIFEST, try installed.memberPath(&buffer, .SystemService, fixtures.SERVICE_IDENTITY, .Manifest));
     try std.testing.expectError(error.NoSpaceLeft, installed.memberPath(buffer[0..1], .SystemDriver, fixtures.IDENTITY, .Binary));
 }
 

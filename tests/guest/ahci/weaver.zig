@@ -50,7 +50,9 @@ fn refusals(server: u64) !bool {
     const missing = request.encode(&buffer, identities.MISSING_INSTALLED, &.{}) orelse return false;
     if (!try rejected(server, letters.LAUNCH, missing, letters.MISSING)) return false;
     const service = request.encode(&buffer, services.IDENTITY, &.{}) orelse return false;
-    if (!try rejected(server, letters.LAUNCH, service, letters.REFUSED)) return false;
+    if (!try rejected(server, letters.LAUNCH, service, letters.MISSING)) return false;
+    const misfiled = request.encode(&buffer, identities.MISFILED_SERVICE, &.{}) orelse return false;
+    if (!try rejected(server, letters.LAUNCH, misfiled, letters.REFUSED)) return false;
     const gui = request.encode(&buffer, identities.GUI_IDENTITY, &.{}) orelse return false;
     if (!try rejected(server, letters.LAUNCH, gui, letters.REFUSED)) return false;
     const device = instances.find(.Keyboard, ports.IRQ) orelse return false;

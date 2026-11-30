@@ -12,6 +12,7 @@ const limits = @import("tests").fast.constants.bundle.limits;
 const manifest = @import("shared").bundle.manifest.read;
 const names = @import("tests").fast.strings.image.witnesses;
 const packer = @import("mkafsdisk");
+const services = @import("tests").fixtures.strings.service;
 const shapes = @import("tests").fast.strings.bundle.shape;
 
 const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
@@ -54,6 +55,16 @@ pub fn verify(binary: []const u8) !void {
     try std.testing.expectError(error.InvalidExecutable, installed.resolve.open(reader, allocator, .SystemBinary, fixtures.CORRUPT_ID, binary.len));
 
     try std.testing.expectError(error.TypeMismatch, installed.resolve.open(reader, allocator, .SystemBinary, shapes.WRONG_SCOPE_ID, binary.len));
+    if (installed.resolve.open(reader, allocator, .SystemBinary, shapes.SERVICE_ID, binary.len)) |unexpected| {
+        allocator.free(unexpected.Bytes);
+        return error.TestUnexpectedResult;
+    } else |failure| {
+        try std.testing.expectEqual(error.TypeMismatch, failure);
+    }
+    const service = try installed.resolve.open(reader, allocator, .SystemService, shapes.SERVICE_ID, binary.len);
+    defer allocator.free(service.Bytes);
+    try std.testing.expectEqual(.Service, service.Description.Type);
+    try std.testing.expectEqualSlices(u8, binary, service.Bytes);
     try std.testing.expectError(error.MissingManifest, installed.resolve.open(reader, allocator, .SystemBinary, shapes.MANIFEST_STACK_ID, binary.len));
     try std.testing.expectError(error.MissingBinary, installed.resolve.open(reader, allocator, .SystemBinary, shapes.BINARY_STACK_ID, binary.len));
     try std.testing.expectError(error.TooLarge, installed.resolve.open(reader, allocator, .SystemBinary, shapes.OVERSIZED_ID, binary.len));
@@ -107,6 +118,12 @@ fn writeFixtures(directory: std.fs.Dir, binary: []const u8) !void {
     try directory.makePath(shapes.OVERSIZED);
     try directory.writeFile(.{ .sub_path = shapes.WRONG_SCOPE_MANIFEST, .data = fixtures.DRIVER });
     try directory.writeFile(.{ .sub_path = shapes.WRONG_SCOPE_BINARY, .data = binary });
+    try directory.makePath(shapes.LEGACY_SERVICE);
+    try directory.writeFile(.{ .sub_path = shapes.LEGACY_SERVICE_MANIFEST, .data = services.MANIFEST });
+    try directory.writeFile(.{ .sub_path = shapes.LEGACY_SERVICE_BINARY, .data = binary });
+    try directory.makePath(shapes.SERVICE);
+    try directory.writeFile(.{ .sub_path = shapes.SERVICE_MANIFEST, .data = services.MANIFEST });
+    try directory.writeFile(.{ .sub_path = shapes.SERVICE_BINARY, .data = binary });
     try directory.writeFile(.{ .sub_path = shapes.MANIFEST_STACK_BINARY, .data = binary });
     try directory.writeFile(.{ .sub_path = shapes.BINARY_STACK_MANIFEST, .data = fixtures.DESCRIPTOR });
     try directory.writeFile(.{ .sub_path = shapes.OVERSIZED_MANIFEST, .data = &shapes.OVERSIZED_BYTES });

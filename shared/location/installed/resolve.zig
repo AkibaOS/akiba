@@ -7,6 +7,7 @@ const limits = @import("shared").location.constants.installed.identity;
 const paths = @import("shared").location.strings.installed.paths;
 const reserved = @import("shared").location.strings.installed.reserved;
 
+const BinaryType = @import("shared").bundle.types.manifest.recipe.BinaryType;
 const Kind = @import("shared").location.types.installed.location.Kind;
 const Member = @import("shared").location.types.installed.location.Member;
 const Scope = @import("shared").location.types.installed.location.Scope;
@@ -45,17 +46,39 @@ pub fn scopePath(scope: Scope) []const u8 {
         .SystemBinary => paths.SYSTEM_BINARIES,
         .UserBinary => paths.BINARIES,
         .SystemDriver => paths.SYSTEM_DRIVERS,
+        .SystemService => paths.SYSTEM_SERVICES,
     };
 }
 
 pub fn scopeKind(scope: Scope) Kind {
-    return if (scope == .SystemDriver) .Driver else .Binary;
+    return switch (scope) {
+        .SystemBinary, .UserBinary => .Binary,
+        .SystemDriver => .Driver,
+        .SystemService => .Service,
+    };
+}
+
+pub fn systemScope(kind: Kind) Scope {
+    return switch (kind) {
+        .Binary => .SystemBinary,
+        .Driver => .SystemDriver,
+        .Service => .SystemService,
+    };
+}
+
+pub fn bundleKind(kind: BinaryType) Kind {
+    return switch (kind) {
+        .Cli, .Gui => .Binary,
+        .Driver => .Driver,
+        .Service => .Service,
+    };
 }
 
 pub fn suffix(kind: Kind) []const u8 {
     return switch (kind) {
         .Binary => paths.BUNDLE_SUFFIX,
         .Driver => paths.DRIVER_SUFFIX,
+        .Service => paths.SERVICE_SUFFIX,
     };
 }
 

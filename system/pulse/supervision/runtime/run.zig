@@ -57,7 +57,7 @@ fn configured(allocator: std.mem.Allocator, afs: u64, boot_instance: u64) !Docum
     const reader = bundle.source.fromAfs(&client);
     var drivers = try bundle.catalog.scan(reader, allocator, .SystemDriver);
     defer drivers.deinit();
-    var services = try bundle.catalog.scan(reader, allocator, .SystemBinary);
+    var services = try bundle.catalog.scan(reader, allocator, .SystemService);
     defer services.deinit();
     var entries: [bounds.MAX_INSTANCES]Entry = undefined;
     const devices = try inventory.collect(&entries);

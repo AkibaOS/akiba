@@ -1,8 +1,8 @@
 //! Native Supervisor Service World And Identities
 
 pub const IDENTITY = "serviceprobe";
-pub const INSTALLED_BINARY = "system/binaries/" ++ IDENTITY ++ ".akiba/binary";
-pub const INSTALLED_MANIFEST = "system/binaries/" ++ IDENTITY ++ ".akiba/bundle.world";
+pub const INSTALLED_BINARY = "system/services/" ++ IDENTITY ++ ".service/binary";
+pub const INSTALLED_MANIFEST = "system/services/" ++ IDENTITY ++ ".service/bundle.world";
 pub const MANIFEST = "bundle version=1 abi=1 type=service\n";
 pub const WORLD_UNIT = "pulse.world";
 pub const WORLD_PATH = "system/world/" ++ WORLD_UNIT;

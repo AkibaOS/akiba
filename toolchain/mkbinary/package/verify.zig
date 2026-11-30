@@ -47,11 +47,11 @@ pub fn inspect(allocator: std.mem.Allocator, directory: []const u8) !void {
     const manifest = try root.readFileAlloc(allocator, paths.MANIFEST_UNIT, bundle.constants.contract.MAX_MANIFEST_BYTES);
     defer allocator.free(manifest);
     const descriptor = try bundle.manifest.read.parse(allocator, manifest);
-    const kind: Kind = if (descriptor.Type == .Driver) .Driver else .Binary;
+    const kind: Kind = location.bundleKind(descriptor.Type);
     const suffix = location.suffix(kind);
     const name = std.fs.path.basename(directory);
     if (!std.mem.endsWith(u8, name, suffix)) return error.TypeMismatch;
-    var expected: [identities.MAX_BYTES + @max(paths.BUNDLE_SUFFIX.len, paths.DRIVER_SUFFIX.len)]u8 = undefined;
+    var expected: [identities.MAX_BUNDLE_NAME_BYTES]u8 = undefined;
     if (!std.mem.eql(u8, name, try location.bundleName(&expected, name[0 .. name.len - suffix.len], kind))) return error.InvalidIdentity;
     const image = try readImage(allocator, root, paths.BINARY_UNIT);
     defer allocator.free(image);

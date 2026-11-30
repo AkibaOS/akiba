@@ -23,7 +23,7 @@ pub fn start(ahci: u64, expected: []const u8) !u64 {
 fn verified(endpoint: u64, expected: []const u8) bool {
     const allocator = memory.allocator();
     var client = storage.client(endpoint);
-    const active = bundle.resolve.open(bundle.source.fromAfs(&client), allocator, .SystemBinary, install.AFS_IDENTITY, expected.len) catch return false;
+    const active = bundle.resolve.open(bundle.source.fromAfs(&client), allocator, .SystemService, install.AFS_IDENTITY, expected.len) catch return false;
     defer allocator.free(active.Bytes);
     return active.Description.Type == .Service and std.mem.eql(u8, active.Bytes, expected);
 }

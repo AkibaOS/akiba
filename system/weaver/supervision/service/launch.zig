@@ -4,6 +4,7 @@ const bundle = @import("shared").bundle.installed;
 const invoke = @import("shared").invocation.call.native;
 const layout = @import("shared").launch.constants.service.ordinary;
 const limits = @import("shared").bundle.constants.contract;
+const location = @import("shared").location.installed.resolve;
 const memory = @import("weaver").memory.arena;
 const policy = @import("common").constants.memory;
 const source = @import("weaver").library.ipc.source;
@@ -13,13 +14,12 @@ const wire = @import("shared").launch.types.provision;
 const BinaryType = @import("shared").bundle.types.manifest.recipe.BinaryType;
 const Channel = @import("weaver").launch.types.request.Channel;
 const Request = @import("shared").launch.types.service.request.Request;
-const Scope = @import("shared").location.types.installed.location.Scope;
 
 pub fn start(endpoint: u64, request: Request, ticket: u64, launcher: u64, expected: BinaryType) !u64 {
     const allocator = memory.reset();
     var client = source.client(endpoint);
     const reader = bundle.source.fromAfs(&client);
-    const scope: Scope = if (expected == .Driver) .SystemDriver else .SystemBinary;
+    const scope = location.systemScope(location.bundleKind(expected));
     const active = try bundle.resolve.open(reader, allocator, scope, request.Identity, limits.MAX_EXECUTABLE_BYTES);
     defer allocator.free(active.Bytes);
     if (active.Description.Type != expected) return error.TypeMismatch;

@@ -25,7 +25,7 @@ pub fn describe(reader: Reader, allocator: std.mem.Allocator, scope: Scope, iden
     const bytes = (try reader.Read(reader.Context, allocator, path, limits.MAX_MANIFEST_BYTES)) orelse return error.MissingManifest;
     defer allocator.free(bytes);
     const description = try manifest.parse(allocator, bytes);
-    if ((scope == .SystemDriver) != (description.Type == .Driver)) return error.TypeMismatch;
+    if (location.scopeKind(scope) != location.bundleKind(description.Type)) return error.TypeMismatch;
     if (description.Type == .Gui) return error.UnsupportedType;
     return description;
 }

@@ -120,6 +120,8 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     addFile(builder, &entries, installed.GUI_MANIFEST, fixtures.add(installed.GUI_MANIFEST, installed.GUI_DESCRIPTION));
     addFile(builder, &entries, services.INSTALLED_BINARY, dynamic.Program);
     addFile(builder, &entries, services.INSTALLED_MANIFEST, fixtures.add(services.INSTALLED_MANIFEST, services.MANIFEST));
+    addFile(builder, &entries, installed.MISFILED_BINARY, dynamic.Program);
+    addFile(builder, &entries, installed.MISFILED_MANIFEST, fixtures.add(installed.MISFILED_MANIFEST, services.MANIFEST));
     addFile(builder, &entries, bundles.CHECK_BINARY, dynamic.Program);
     addFile(builder, &entries, bundles.CHECK_MANIFEST, fixtures.add(bundles.CHECK_MANIFEST, bundles.DESCRIPTOR));
     addFile(builder, &entries, policy_fixture.MANIFEST_PATH, fixtures.add(policy_fixture.MANIFEST_PATH, policy_fixture.MANIFEST));

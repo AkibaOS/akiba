@@ -24,8 +24,8 @@ pub fn publish(allocator: std.mem.Allocator, request: Request) !void {
     const description = try bundle.manifest.read.parse(owned, text);
     const recipe: Recipe = .{ .Target = .{ .Binary = description.Type } };
     try recipe.validate();
-    const kind: Kind = if (description.Type == .Driver) .Driver else .Binary;
-    var spelling: [identities.MAX_BYTES + @max(paths.BUNDLE_SUFFIX.len, paths.DRIVER_SUFFIX.len)]u8 = undefined;
+    const kind: Kind = location.bundleKind(description.Type);
+    var spelling: [identities.MAX_BUNDLE_NAME_BYTES]u8 = undefined;
     const name = try location.bundleName(&spelling, request.Identity, kind);
     const root = try std.fs.cwd().realpathAlloc(owned, request.Destination);
     var parent = try std.fs.cwd().openDir(root, .{ .no_follow = true });
