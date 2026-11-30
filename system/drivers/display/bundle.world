@@ -1,0 +1,4 @@
+bundle version=1 abi=1 type=driver {
+    provides display version=1
+    matches "firmware.framebuffer"
+}

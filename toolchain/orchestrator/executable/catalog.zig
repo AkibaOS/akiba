@@ -12,6 +12,7 @@ const manifest = @import("manifest.zig");
 const messages = @import("../strings/executable/messages.zig");
 const names = @import("../strings/names.zig");
 
+const BinaryType = @import("../../../shared/bundle/types/manifest/recipe.zig").BinaryType;
 const Collection = @import("../types/executable/artifacts.zig").Collection;
 const Definition = @import("../types/executable/definition.zig").Definition;
 const ID = @import("../types/executable/artifacts.zig").ID;
@@ -24,9 +25,9 @@ comptime {
     if (pulse <= @intFromEnum(ID.Weaver) or pulse <= @intFromEnum(ID.Ahci) or pulse <= @intFromEnum(ID.Afs)) @compileError(messages.INVALID_ORDER);
     for (fields, 0..) |field, index| {
         const definition = @field(declarations.BINARIES, field.name);
-        definition.Recipe.validate() catch @compileError(messages.INVALID_RECIPE);
-        if (definition.Recipe.Target == .Init and (!std.mem.eql(u8, definition.Name, names.EXECUTABLE_PULSE) or
-            !definition.Installed or definition.Provides != null or definition.Matches != null)) @compileError(messages.INVALID_RECIPE);
+        if (definition.Profile == .Init and (!std.mem.eql(u8, definition.Name, names.EXECUTABLE_PULSE) or
+            definition.Destination != .Core or definition.Destination.Core == null)) @compileError(messages.INVALID_RECIPE);
+        if (definition.Destination == .Core and definition.Profile == .Dynamic) @compileError(messages.INVALID_RECIPE);
         for (fields[0..index]) |earlier| {
             const previous = @field(declarations.BINARIES, earlier.name);
             if (std.mem.eql(u8, definition.Name, previous.Name)) @compileError(messages.INVALID_ORDER);
@@ -39,17 +40,16 @@ comptime {
 
 pub fn build(builder: *std.Build, modules: Modules) Collection {
     var result: Collection = .{};
-    const manifests = builder.addWriteFiles();
     inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
         const definition = @field(declarations.BINARIES, field.name);
         const source = compile.program(builder, modules, definition);
-        if (definition.Recipe.Profile == .Init) embed(source, &result);
+        if (definition.Profile == .Init) embed(source, &result);
         const index = @intFromEnum(@field(ID, field.name));
-        result.Files[index] = switch (definition.Recipe.Profile) {
+        result.Files[index] = switch (definition.Profile) {
             .Fixed, .Init => compile.artifact(builder, modules, definition, source).getEmittedBin(),
             .Dynamic => dynamic.artifact(builder, modules, definition.Name, source, &.{}),
         };
-        result.Manifests[index] = manifest.add(builder, manifests, definition);
+        result.Manifests[index] = manifest.source(builder, definition);
     }
     return result;
 }
@@ -70,7 +70,7 @@ pub fn outputs(builder: *std.Build, artifacts: *const Collection, prefix: []cons
         const definition = @field(declarations.BINARIES, field.name);
         if (comptime installedPath(definition)) |path| {
             const identifier = @field(ID, field.name);
-            if (definition.Recipe.Target == .Init) {
+            if (definition.Destination == .Core) {
                 add(builder, &result, path, artifacts.file(identifier));
             } else {
                 add(builder, &result, path ++ "/" ++ installed.BINARY_UNIT, artifacts.file(identifier));
@@ -86,13 +86,18 @@ pub fn checks(builder: *std.Build, validator: *std.Build.Step.Compile, staged: s
     inline for (std.meta.fields(@TypeOf(declarations.BINARIES))) |field| {
         const definition = @field(declarations.BINARIES, field.name);
         if (comptime installedPath(definition)) |path| {
-            if (definition.Recipe.Target == .Binary) {
+            if (definition.Destination == .Package) {
                 const inspection = builder.addRunArtifact(validator);
                 inspection.addArg(commands.INSPECT);
                 inspection.addDirectoryArg(staged.path(builder, path));
                 inspection.expectExitCode(0);
+                const role = switch (definition.Destination.Package) {
+                    .Binary => @tagName(BinaryType.Cli),
+                    .Driver => @tagName(BinaryType.Driver),
+                    .Service => @tagName(BinaryType.Service),
+                };
                 inspection.expectStdErrEqual(builder.fmt(commands.INSPECTED, .{
-                    std.fs.path.basename(path), @tagName(definition.Recipe.Target.Binary), @tagName(definition.Recipe.Profile),
+                    std.fs.path.basename(path), role, @tagName(definition.Profile),
                 }));
                 result.append(builder.allocator, &inspection.step) catch @panic(messages.OUT_OF_MEMORY);
             }
@@ -102,13 +107,12 @@ pub fn checks(builder: *std.Build, validator: *std.Build.Step.Compile, staged: s
 }
 
 fn installedPath(comptime definition: Definition) ?[]const u8 {
-    if (!definition.Installed) return null;
-    return switch (definition.Recipe.Target) {
-        .Init => installed.PULSE_PATH,
-        .Binary => |kind| switch (kind) {
+    return switch (definition.Destination) {
+        .Core => |path| path,
+        .Package => |kind| switch (kind) {
             .Driver => installed.SYSTEM_DRIVERS ++ "/" ++ definition.Name ++ installed.DRIVER_SUFFIX,
             .Service => installed.SYSTEM_SERVICES ++ "/" ++ definition.Name ++ installed.SERVICE_SUFFIX,
-            .Cli, .Gui => installed.SYSTEM_BINARIES ++ "/" ++ definition.Name ++ installed.BUNDLE_SUFFIX,
+            .Binary => installed.SYSTEM_BINARIES ++ "/" ++ definition.Name ++ installed.BUNDLE_SUFFIX,
         },
     };
 }

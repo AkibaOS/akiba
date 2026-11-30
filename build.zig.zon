@@ -3,5 +3,5 @@
     .version = "1.0.0",
     .fingerprint = 0xa42f71a68564f824,
     .minimum_zig_version = "0.15.2",
-    .paths = .{ "Makefile", "build.zig", "build.zig.zon", "asm", "common", "drivers", "hikari", "linker", "mirai", "resources", "sdk", "shared", "system", "tests", "toolchain" },
+    .paths = .{ "Makefile", "build.zig", "build.zig.zon", "asm", "common", "hikari", "linker", "mirai", "resources", "sdk", "shared", "system", "tests", "toolchain" },
 }

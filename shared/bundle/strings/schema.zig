@@ -22,8 +22,3 @@ pub const PCI_AHCI = "pci.ahci";
 pub const CLASSES = [_][]const u8{ CLI, GUI, SERVICE, DRIVER };
 pub const INTERFACES = [_][]const u8{ KEYBOARD, DISPLAY, BLOCK };
 pub const HARDWARE = [_][]const u8{ PS2_KEYBOARD, FIRMWARE_FRAMEBUFFER, PCI_AHCI };
-pub const ROOT_FORMAT = BUNDLE ++ " " ++ VERSION ++ "={d} " ++ ABI ++ "={d} " ++ TYPE ++ "={s}";
-pub const PROVIDES_FORMAT = "    " ++ PROVIDES ++ " {s} " ++ VERSION ++ "={d}\n";
-pub const MATCHES_FORMAT = "    " ++ MATCHES ++ " \"{s}\"\n";
-pub const EMPTY_FORMAT = "{s}\n";
-pub const CHILDREN_FORMAT = "{s} {{\n{s}{s}}}\n";

@@ -35,7 +35,7 @@ pub fn artifact(builder: *std.Build, modules: types.Modules, definition: Definit
     executable.entry = .{ .symbol_name = names.ENTRY_BINARY };
     executable.pie = false;
     executable.bundle_compiler_rt = true;
-    executable.setLinkerScript(builder.path(switch (definition.Recipe.Profile) {
+    executable.setLinkerScript(builder.path(switch (definition.Profile) {
         .Fixed => paths.BINARY_LINKER,
         .Init => paths.PULSE_LINKER,
         .Dynamic => unreachable,
