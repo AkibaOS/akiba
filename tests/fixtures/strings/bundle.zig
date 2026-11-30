@@ -1,19 +1,19 @@
 //! Independent Installed Bundle Shape And Manifest Fixtures
 
-pub const DESCRIPTOR = "bundle version=1 abi=2 type=cli\n";
+pub const DESCRIPTOR = "bundle version=1 abi=1 type=cli\n";
 pub const DRIVER =
-    \\bundle version=1 abi=2 type=cli type=driver {
+    \\bundle version=1 abi=1 type=cli type=driver {
     \\    provides keyboard version=1
     \\    matches "ps2.keyboard"
     \\}
 ;
-pub const GUI = "bundle version=1 abi=2 type=gui\n";
-pub const MISSING_TYPE = "bundle version=1 abi=2\n";
-pub const UNKNOWN_TYPE = "bundle version=1 abi=2 type=kernel\n";
-pub const UNSUPPORTED_VERSION = "bundle version=2 abi=2 type=cli\n";
-pub const UNSUPPORTED_ABI = "bundle version=1 abi=3 type=cli\n";
-pub const ESCAPE = "bundle version=1 abi=2 type=cli { executable \"../binary\"; }";
-pub const DUPLICATE_MATCH = "bundle version=1 abi=2 type=driver { matches \"ps2.keyboard\"; matches \"ps2.keyboard\"; }";
+pub const GUI = "bundle version=1 abi=1 type=gui\n";
+pub const MISSING_TYPE = "bundle version=1 abi=1\n";
+pub const UNKNOWN_TYPE = "bundle version=1 abi=1 type=kernel\n";
+pub const UNSUPPORTED_VERSION = "bundle version=2 abi=1 type=cli\n";
+pub const UNSUPPORTED_ABI = "bundle version=1 abi=2 type=cli\n";
+pub const ESCAPE = "bundle version=1 abi=1 type=cli { executable \"../binary\"; }";
+pub const DUPLICATE_MATCH = "bundle version=1 abi=1 type=driver { matches \"ps2.keyboard\"; matches \"ps2.keyboard\"; }";
 pub const OTHER_ARCH = "not an executable image";
 
 pub const BINARY_MEMBER = "binary";

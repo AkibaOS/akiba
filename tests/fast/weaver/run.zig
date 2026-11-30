@@ -275,7 +275,7 @@ test "SDK launch record preserves all four ABI words and the exact byte length" 
     try startup.preservesRecord();
 }
 
-test "SDK launch record refuses truncated headers, old versions and overflowing extents" {
+test "SDK launch record refuses truncated headers, ABI 2 and overflowing extents" {
     try startup.rejectsRecord();
 }
 

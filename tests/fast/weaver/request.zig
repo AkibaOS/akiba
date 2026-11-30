@@ -85,7 +85,7 @@ pub fn commits() !void {
     try std.testing.expectEqual(@as(u64, inputs.STACK_ADDRESS), start.StackBase);
     try std.testing.expectEqual(@as(u64, inputs.PAGE_BYTES), start.StackLength);
     try std.testing.expectEqual(STARTUP, start.Record);
-    try std.testing.expectEqualSlices(u8, &.{ 2, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 16, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0 }, sink.Bytes[0..32]);
+    try std.testing.expectEqualSlices(u8, &.{ 1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 16, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0 }, sink.Bytes[0..32]);
     try std.testing.expectEqualStrings("app", sink.Bytes[32..35]);
     try std.testing.expectEqualSlices(u8, &PARAMETERS, sink.Bytes[35..][0..PARAMETERS.len]);
 }

@@ -8,7 +8,7 @@ const Header = @import("tests").fixtures.types.weaver.Header;
 
 pub fn recognizes(address: u64) bool {
     const header: *const [4]u64 = @ptrFromInt(address);
-    if (header[0] != 2 or header[1] != labels.IDENTITY.len or header[3] == 0) return false;
+    if (header[0] != 1 or header[1] != labels.IDENTITY.len or header[3] == 0) return false;
     const identity: [*]const u8 = @ptrFromInt(address + inputs.HEADER_BYTES);
     for (labels.IDENTITY, 0..) |expected, index| if (identity[index] != expected) return false;
     return true;

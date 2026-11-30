@@ -25,7 +25,7 @@ pub fn exact(owner: *const Kata, launcher: u64, comptime name: []const u8, param
     if (!mapping.UserAccessible or mapping.Writable or mapping.Executable) return false;
     var bytes: [sizes.RECORD_HEADER + name.len]u8 = undefined;
     try user.copy.transfer.read(owner, &bytes, address);
-    return std.mem.readInt(u64, bytes[0..8], .little) == 2 and
+    return std.mem.readInt(u64, bytes[0..8], .little) == 1 and
         std.mem.readInt(u64, bytes[8..16], .little) == name.len and
         std.mem.readInt(u64, bytes[16..24], .little) == parameters and
         std.mem.readInt(u64, bytes[24..32], .little) == launcher and

@@ -32,7 +32,7 @@ pub const PROVISION_EXECUTE: u64 = 2;
 pub const PROVISION_RESULT: u64 = 0x3456fedc789abcde;
 pub const PROVISION_LAUNCHER_OFFSET: usize = 24;
 pub const PROVISION_RECORD = [_]u8{
-    2,    0,    0, 0, 0, 0, 0, 0,
+    1,    0,    0, 0, 0, 0, 0, 0,
     1,    0,    0, 0, 0, 0, 0, 0,
     1,    0,    0, 0, 0, 0, 0, 0,
     0,    0,    0, 0, 0, 0, 0, 0,
