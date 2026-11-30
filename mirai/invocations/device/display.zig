@@ -6,7 +6,7 @@ const copy = @import("mirai").user.copy.transfer;
 const surface = @import("mirai").device.display.frame;
 
 const Operation = @import("shared").device.types.operation.Operation;
-const Row = @import("shared").display.types.row.Row;
+const Row = @import("sdk").display.types.row.Row;
 const Thread = @import("mirai").thread.types.thread.Thread;
 
 pub fn perform(caller: *Thread, operation: Operation, handle: u64, address: u64) !void {

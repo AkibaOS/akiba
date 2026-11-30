@@ -29,6 +29,8 @@ pub fn build(allocator: std.mem.Allocator, source: Source, directory: []const u8
         names.MODULE_SDK,
         try std.fmt.allocPrint(allocator, labels.ROOT_FORMAT, .{bridge}),
         labels.DEPENDENCY,
+        names.MODULE_PROJECT ++ "=" ++ names.MODULE_BINARY,
+        labels.DEPENDENCY,
         names.MODULE_SDK,
         try std.fmt.allocPrint(allocator, labels.BINARY_FORMAT, .{input}),
         labels.DEPENDENCY,

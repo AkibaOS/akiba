@@ -11,7 +11,7 @@ pub const Destination = union(enum) {
 pub const Definition = struct {
     Name: []const u8,
     Root: []const u8,
-    Source: []const u8,
+    Source: ?[]const u8 = null,
     Profile: Profile = .Dynamic,
     Destination: Destination,
 };

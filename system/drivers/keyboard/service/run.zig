@@ -1,9 +1,9 @@
 //! Serve Keyboard Requests For The Launch Owner
 
 const data = @import("sdk").entry.record.data;
-const inbox = @import("keyboard").service.inbox;
+const inbox = @import("project").service.inbox;
 
-const Status = @import("shared").invocation.types.protocol.Status;
+const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn main() noreturn {
     const launch = data.current() orelse inbox.stop(@intFromEnum(Status.InvalidArgument));

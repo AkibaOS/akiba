@@ -1,15 +1,15 @@
 //! Serve Mode Queries And Complete Present Requests From Pulse
 
-const blit = @import("display").raster.blit;
-const invoke = @import("shared").invocation.call.native;
+const blit = @import("project").raster.blit;
+const invoke = @import("sdk").invocation.call.native;
 const limits = @import("sdk").postman.constants.protocol;
-const protocol = @import("shared").display.constants.postman;
-const service = @import("shared").pulse.constants.supervision.protocol;
+const protocol = @import("sdk").display.constants.postman;
+const service = @import("sdk").postman.constants.protocol;
 
 const Header = @import("sdk").postman.types.letter.Header;
-const Mode = @import("shared").display.types.mode.Mode;
-const Operation = @import("shared").device.types.operation.Operation;
-const Status = @import("shared").invocation.types.protocol.Status;
+const Mode = @import("sdk").display.types.mode.Mode;
+const Operation = @import("sdk").device.types.operation.Operation;
+const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn listen(supervisor: u64) noreturn {
     const assignment = invoke.call(.Device, @intFromEnum(Operation.Lease), 0, 0, 0);

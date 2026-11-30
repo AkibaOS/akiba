@@ -9,13 +9,21 @@ const types = @import("../types/modules/dependencies.zig");
 
 const Definition = @import("../types/executable/definition.zig").Definition;
 
+pub fn project(builder: *std.Build, sdk: *std.Build.Module, path: []const u8) *std.Build.Module {
+    const root = builder.createModule(.{ .root_source_file = builder.path(path) });
+    root.addImport(names.MODULE_PROJECT, root);
+    root.addImport(names.MODULE_SDK, sdk);
+    return root;
+}
+
 pub fn program(builder: *std.Build, modules: types.Modules, definition: Definition) *std.Build.Module {
+    const path = definition.Source orelse return project(builder, modules.Sdk, definition.Root);
     const owner = builder.createModule(.{ .root_source_file = builder.path(definition.Root) });
     owner.addImport(definition.Name, owner);
     owner.addImport(names.MODULE_COMMON, modules.Common);
     owner.addImport(names.MODULE_SHARED, modules.Shared);
     owner.addImport(names.MODULE_SDK, modules.Sdk);
-    const source = builder.createModule(.{ .root_source_file = builder.path(definition.Source) });
+    const source = builder.createModule(.{ .root_source_file = builder.path(path) });
     source.addImport(definition.Name, owner);
     source.addImport(names.MODULE_COMMON, modules.Common);
     source.addImport(names.MODULE_SHARED, modules.Shared);

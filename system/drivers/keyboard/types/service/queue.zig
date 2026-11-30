@@ -1,11 +1,11 @@
 //! One Page Of Pending Normalized Key Events
 
-const sizes = @import("common").constants.memory.sizes;
+const limits = @import("project").constants.queue;
 
-const Event = @import("shared").keyboard.types.event.Event;
+const Event = @import("sdk").keyboard.types.event.Event;
 
 pub const Queue = struct {
-    Events: [sizes.PAGE_SIZE / @sizeOf(Event)]Event = undefined,
+    Events: [limits.BYTES / @sizeOf(Event)]Event = undefined,
     Head: usize = 0,
     Count: usize = 0,
     Lost: bool = false,

@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const display = @import("shared").display;
+const display = @import("sdk").display;
 const installed = @import("tests").fast.weaver.installed;
 const pixels = @import("display").raster.row;
 

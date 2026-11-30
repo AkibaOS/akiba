@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const copy = @import("mirai").user.copy.transfer;
-const geometry = @import("shared").display.geometry.rectangle;
+const geometry = @import("sdk").display.geometry.rectangle;
 const guard = @import("asm").interrupts.guard;
 const instances = @import("mirai").device.instance.registry;
 const limits = @import("mirai").user.constants.limits;
@@ -12,8 +12,8 @@ const messages = @import("mirai").device.strings.instance.messages;
 const postman = @import("mirai").postman;
 
 const Framebuffer = @import("shared").boot.types.framebuffer.FramebufferInfo;
-const Mode = @import("shared").display.types.mode.Mode;
-const Row = @import("shared").display.types.row.Row;
+const Mode = @import("sdk").display.types.mode.Mode;
+const Row = @import("sdk").display.types.row.Row;
 const Thread = @import("mirai").thread.types.thread.Thread;
 
 var framebuffer: ?Framebuffer = null;

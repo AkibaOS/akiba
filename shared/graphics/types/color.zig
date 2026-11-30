@@ -1,6 +1,7 @@
 //! Color
 
 const graphics = @import("shared").graphics;
+const packing = @import("sdk").display.geometry.pixel;
 
 const channels = graphics.constants.pixel;
 
@@ -16,14 +17,7 @@ pub const Color = struct {
     }
 
     pub fn toPixel(self: Color, format: PixelFormat) u32 {
-        return switch (format) {
-            .RGB => (@as(u32, self.B) << channels.SHIFT_HIGH) |
-                (@as(u32, self.G) << channels.SHIFT_MIDDLE) |
-                (@as(u32, self.R) << channels.SHIFT_LOW),
-            else => (@as(u32, self.R) << channels.SHIFT_HIGH) |
-                (@as(u32, self.G) << channels.SHIFT_MIDDLE) |
-                (@as(u32, self.B) << channels.SHIFT_LOW),
-        };
+        return packing.encode(format, self.R, self.G, self.B);
     }
 
     pub fn fromPixel(pixel: u32, format: PixelFormat) Color {

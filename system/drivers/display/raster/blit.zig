@@ -2,17 +2,17 @@
 
 const std = @import("std");
 
-const format = @import("shared").display.constants.format;
-const geometry = @import("shared").display.geometry.rectangle;
-const invoke = @import("shared").invocation.call.native;
+const format = @import("sdk").display.constants.format;
+const geometry = @import("sdk").display.geometry.rectangle;
+const invoke = @import("sdk").invocation.call.native;
 const limits = @import("sdk").postman.constants.protocol;
-const pixels = @import("display").raster.row;
+const pixels = @import("project").raster.row;
 
-const Mode = @import("shared").display.types.mode.Mode;
-const Operation = @import("shared").device.types.operation.Operation;
-const Rectangle = @import("shared").display.types.rectangle.Rectangle;
-const Row = @import("shared").display.types.row.Row;
-const Status = @import("shared").invocation.types.protocol.Status;
+const Mode = @import("sdk").display.types.mode.Mode;
+const Operation = @import("sdk").device.types.operation.Operation;
+const Rectangle = @import("sdk").display.types.rectangle.Rectangle;
+const Row = @import("sdk").display.types.row.Row;
+const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn present(handle: u64, mode: Mode, payload: []const u8) bool {
     const header_bytes = @sizeOf(Rectangle);

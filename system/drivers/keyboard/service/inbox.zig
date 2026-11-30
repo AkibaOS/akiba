@@ -2,19 +2,19 @@
 
 const std = @import("std");
 
-const decode = @import("keyboard").input.decode;
-const invoke = @import("shared").invocation.call.native;
+const decode = @import("project").input.decode;
+const invoke = @import("sdk").invocation.call.native;
 const limits = @import("sdk").postman.constants.protocol;
-const protocol = @import("shared").keyboard.constants.postman;
-const queue = @import("keyboard").service.queue;
-const service = @import("shared").pulse.constants.supervision.protocol;
+const protocol = @import("sdk").keyboard.constants.postman;
+const queue = @import("project").service.queue;
+const service = @import("sdk").postman.constants.protocol;
 
-const Event = @import("shared").keyboard.types.event.Event;
+const Event = @import("sdk").keyboard.types.event.Event;
 const Header = @import("sdk").postman.types.letter.Header;
-const Operation = @import("shared").device.types.operation.Operation;
-const Queue = @import("keyboard").types.service.queue.Queue;
-const State = @import("keyboard").types.input.state.State;
-const Status = @import("shared").invocation.types.protocol.Status;
+const Operation = @import("sdk").device.types.operation.Operation;
+const Queue = @import("project").types.service.queue.Queue;
+const State = @import("project").types.input.state.State;
+const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn listen(supervisor: u64) noreturn {
     const assignment = invoke.call(.Device, @intFromEnum(Operation.Lease), 0, 0, 0);

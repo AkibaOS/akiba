@@ -1,4 +1,4 @@
-//! Private Display Mode And Presentation Letters
+//! Native Display Mode And Presentation Letters
 
 pub const QUERY: u64 = 0x445350000001;
 pub const MODE: u64 = 0x445350000002;

@@ -2,10 +2,10 @@
 
 const std = @import("std");
 
-const format = @import("shared").display.constants.format;
+const format = @import("sdk").display.constants.format;
 
-const Mode = @import("shared").display.types.mode.Mode;
-const Rectangle = @import("shared").display.types.rectangle.Rectangle;
+const Mode = @import("sdk").display.types.mode.Mode;
+const Rectangle = @import("sdk").display.types.rectangle.Rectangle;
 
 pub fn contains(mode: Mode, box: Rectangle) bool {
     return mode.isValid() and box.Width != 0 and box.Height != 0 and

@@ -38,13 +38,11 @@ pub const BINARIES = .{
     .Keyboard = Definition{
         .Name = names.EXECUTABLE_KEYBOARD,
         .Root = paths.KEYBOARD_ROOT,
-        .Source = paths.KEYBOARD_SOURCE,
         .Destination = .{ .Package = .Driver },
     },
     .Display = Definition{
         .Name = names.EXECUTABLE_DISPLAY,
         .Root = paths.DISPLAY_ROOT,
-        .Source = paths.DISPLAY_SOURCE,
         .Destination = .{ .Package = .Driver },
     },
 };

@@ -7,6 +7,7 @@ const bundles = @import("../../../tests/fixtures/strings/bundle.zig");
 const catalog = @import("../executable/catalog.zig");
 const diagnostics = @import("../bootloader/bootloader.zig");
 const diskfixture = @import("../../../tests/fixtures/strings/elf/boot.zig");
+const executable = @import("../executable/compile.zig");
 const firmware = @import("firmware.zig");
 const fixture = @import("fixture.zig");
 const installed = @import("../../../tests/fixtures/strings/weaver.zig");
@@ -49,12 +50,8 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     tool.addImport(names.MODULE_COMMON, modules.Common);
     tool.addImport(names.MODULE_SHARED, modules.Shared);
     checks.addImport(names.EXECUTABLE_MKAFSDISK, tool);
-    const keyboard = builder.createModule(.{ .root_source_file = builder.path(paths.KEYBOARD_ROOT) });
-    keyboard.addImport(names.EXECUTABLE_KEYBOARD, keyboard);
-    keyboard.addImport(names.MODULE_SHARED, modules.Shared);
-    const display = builder.createModule(.{ .root_source_file = builder.path(paths.DISPLAY_ROOT) });
-    display.addImport(names.EXECUTABLE_DISPLAY, display);
-    display.addImport(names.MODULE_SHARED, modules.Shared);
+    const keyboard = executable.project(builder, modules.Sdk, paths.KEYBOARD_ROOT);
+    const display = executable.project(builder, modules.Sdk, paths.DISPLAY_ROOT);
     const dynamic = fixture.dynamic(builder);
     const step = builder.step(names.STEP_FAST_CHECKS, steps.FAST_CHECKS_DESCRIPTION);
     for (suites.FAST) |suite| {
@@ -70,6 +67,7 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
         root.addImport(names.EXECUTABLE_PULSE, supervisor);
         if (std.mem.eql(u8, suite.Name, names.EXECUTABLE_DISPLAY)) {
             root.addImport(names.EXECUTABLE_DISPLAY, display);
+            root.addImport(names.MODULE_SDK, modules.Sdk);
             root.addAnonymousImport(names.IMPORT_DISPLAY_IMAGE, .{ .root_source_file = binaries.file(.Display) });
         }
         if (std.mem.eql(u8, suite.Name, names.EXECUTABLE_KEYBOARD)) {

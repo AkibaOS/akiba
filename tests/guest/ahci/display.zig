@@ -12,7 +12,7 @@ const locations = @import("tests").guest.constants.postman.transport;
 const locators = @import("mirai").device.constants.instance.limits;
 const pattern = @import("tests").phase.constants.display;
 const print = @import("mirai").boot.sequence.print;
-const protocol = @import("shared").display.constants.postman;
+const protocol = @import("sdk").display.constants.postman;
 const screen = @import("tests").guest.screen.control;
 const sensei = @import("mirai").sensei;
 const service = @import("shared").pulse.constants.supervision.protocol;
@@ -22,10 +22,10 @@ const wire = @import("tests").phase.strings.display;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const DeviceOperation = @import("shared").device.types.operation.Operation;
-const Mode = @import("shared").display.types.mode.Mode;
+const Mode = @import("sdk").display.types.mode.Mode;
 const Operation = @import("tests").guest.types.postman.fixtures.Operation;
-const Rectangle = @import("shared").display.types.rectangle.Rectangle;
-const Row = @import("shared").display.types.row.Row;
+const Rectangle = @import("sdk").display.types.rectangle.Rectangle;
+const Row = @import("sdk").display.types.row.Row;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
 
 pub fn prove(pulse: u64, display: u64) !void {

@@ -5,7 +5,6 @@ pub const ahci = @import("ahci/ahci.zig");
 pub const boot = @import("boot/boot.zig");
 pub const bundle = @import("bundle/bundle.zig");
 pub const device = @import("device/device.zig");
-pub const display = @import("display/display.zig");
 pub const elf = @import("elf/elf.zig");
 pub const fat32 = @import("fat32/fat32.zig");
 pub const font = @import("font/font.zig");

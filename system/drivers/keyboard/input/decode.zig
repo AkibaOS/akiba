@@ -1,12 +1,12 @@
 //! Translate Set 1 Input Into Text And Navigation Events
 
-const scan = @import("keyboard").constants.input.scancode;
-const text = @import("keyboard").input.text;
+const scan = @import("project").constants.input.scancode;
+const text = @import("project").input.text;
 
-const Event = @import("shared").keyboard.types.event.Event;
-const Key = @import("shared").keyboard.types.event.Key;
-const Modifiers = @import("shared").keyboard.types.event.Modifiers;
-const State = @import("keyboard").types.input.state.State;
+const Event = @import("sdk").keyboard.types.event.Event;
+const Key = @import("sdk").keyboard.types.event.Key;
+const Modifiers = @import("sdk").keyboard.types.event.Modifiers;
+const State = @import("project").types.input.state.State;
 
 pub fn feed(state: *State, byte: u8) ?Event {
     if (state.PauseIndex != 0) {

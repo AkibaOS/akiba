@@ -2,8 +2,8 @@
 
 const std = @import("std");
 
-const layout = @import("keyboard").strings.input.layout;
-const scan = @import("keyboard").constants.input.scancode;
+const layout = @import("project").strings.input.layout;
+const scan = @import("project").constants.input.scancode;
 
 pub fn character(code: u8, shift: bool, caps: bool) ?u8 {
     const base = row(code, scan.NUMBER_ROW, layout.NUMBER, layout.NUMBER_SHIFTED, shift) orelse

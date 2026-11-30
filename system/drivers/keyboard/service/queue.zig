@@ -1,7 +1,7 @@
 //! Deliver Keyboard Events In Order And Report Missed Input
 
-const Event = @import("shared").keyboard.types.event.Event;
-const Queue = @import("keyboard").types.service.queue.Queue;
+const Event = @import("sdk").keyboard.types.event.Event;
+const Queue = @import("project").types.service.queue.Queue;
 
 pub fn push(queue: *Queue, event: Event) void {
     if (queue.Count == queue.Events.len) lost(queue);
