@@ -1,14 +1,14 @@
-//! Discover One AFS Partition Through The Verified GPT Stream
+//! Discover The Unique Native Volume Through The Verified GPT Stream
 
-const fields = @import("shared").gpt.constants.read.header;
-const header = @import("shared").gpt.read.header;
-const table = @import("shared").gpt.read.table;
+const fields = @import("sdk").gpt.constants.read.header;
+const header = @import("sdk").gpt.read.header;
+const table = @import("sdk").gpt.read.table;
 
-const Scan = @import("shared").gpt.types.read.scan.Scan;
-const Source = @import("shared").storage.types.sector.Source;
-const Volume = @import("shared").boot.types.volume.Volume;
+const Scan = @import("sdk").gpt.types.read.scan.Scan;
+const Source = @import("sdk").storage.types.sector.Source;
+const Volume = @import("sdk").storage.types.volume.Volume;
 
-pub fn firstAfs(source: Source, scratch: []u8) !?Volume {
+pub fn native(source: Source, scratch: []u8) !?Volume {
     if (source.BlockBytes > scratch.len) return error.InvalidSource;
     const block = scratch[0..source.BlockBytes];
     try source.Read(source.Context, fields.PRIMARY_LBA, block);

@@ -1,5 +1,7 @@
 //! Explicit Host Storage Regression Entry
 
+const identify = @import("sdk").storage.ata.identify;
+
 const std = @import("std");
 
 const afs = @import("tests").fast.afs;
@@ -34,12 +36,12 @@ test "AHCI builds a single read DMA descriptor without a write flag" {
 
 test "AHCI accepts only an identified 512 byte LBA48 disk" {
     var identity: [512]u8 = @splat(0);
-    try std.testing.expectError(error.UnsupportedDisk, shared.ahci.command.identify.capacity(&identity));
+    try std.testing.expectError(error.UnsupportedDisk, identify.capacity(&identity));
     std.mem.writeInt(u16, identity[166..168], 0x4400, .little);
     std.mem.writeInt(u64, identity[200..208], 0x20000, .little);
-    try std.testing.expectEqual(@as(u64, 0x20000), try shared.ahci.command.identify.capacity(&identity));
+    try std.testing.expectEqual(@as(u64, 0x20000), try identify.capacity(&identity));
     std.mem.writeInt(u16, identity[212..214], 0x5000, .little);
-    try std.testing.expectError(error.UnsupportedSectorSize, shared.ahci.command.identify.capacity(&identity));
+    try std.testing.expectError(error.UnsupportedSectorSize, identify.capacity(&identity));
 }
 
 test "AHCI discovery follows PCI class across buses and valid multifunction slots" {

@@ -4,12 +4,13 @@ const std = @import("std");
 
 const fixture = @import("tests").fast.gpt.fixture;
 const layout = @import("tests").fast.constants.gpt.layout;
+const sdk = @import("sdk");
 const shared = @import("shared");
 
 const Disk = @import("tests").fast.types.gpt.disk.Disk;
 const Source = @import("tests").fast.types.gpt.source.Source;
 const Volume = shared.boot.types.volume.Volume;
-const identity = shared.gpt.read.identity;
+const identity = sdk.gpt.read.identity;
 
 pub fn discoversVolume() !void {
     var disk = wideFixture();
@@ -32,7 +33,7 @@ pub fn discoversVolume() !void {
 
 fn discover(source: *Source) !?Volume {
     var scratch: [layout.BLOCK_BYTES]u8 = undefined;
-    return shared.gpt.read.select.firstAfs(.{ .Context = source, .Read = read, .BlockBytes = layout.BLOCK_BYTES, .LastLBA = layout.DISK_LAST_LBA }, &scratch);
+    return sdk.gpt.read.select.native(.{ .Context = source, .Read = read, .BlockBytes = layout.BLOCK_BYTES, .LastLBA = layout.DISK_LAST_LBA }, &scratch);
 }
 
 pub fn splitEntry() !void {

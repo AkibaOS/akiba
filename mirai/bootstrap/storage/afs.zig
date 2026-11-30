@@ -50,7 +50,7 @@ pub fn start(caller: *Thread, ahci: u64) !u64 {
     const loader = weaver.assignedTo(caller.Owner.ID) orelse return error.InvalidState;
     const mount: Mount = .{
         .WeaverID = loader,
-        .DiskDriverID = ahci,
+        .BlockProviderID = ahci,
         .LastSector = disk.Volume.LastLBA - disk.Volume.FirstLBA,
     };
     const prepared = try image.prepare.prepare(caller.Owner, source.Bytes, .{

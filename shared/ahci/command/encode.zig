@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const ahci = @import("shared").ahci;
+const geometry = @import("sdk").storage.constants.identify;
 const sizes = @import("common").constants.memory.sizes;
 
 const CommandError = ahci.errors.command.transfer.CommandError;
@@ -13,7 +14,7 @@ const dma = ahci.constants.command.dma;
 pub fn prepare(page: *[sizes.PAGE_SIZE]u8, physical: u64, operation: Operation) CommandError!void {
     if (physical == 0 or physical & sizes.PAGE_MASK != 0 or physical > dma.DMA_LIMIT - sizes.PAGE_SIZE)
         return error.InvalidDmaPage;
-    if (operation == .Read and operation.Read >= ata.LBA_LIMIT) return error.InvalidSector;
+    if (operation == .Read and operation.Read >= geometry.LBA_LIMIT) return error.InvalidSector;
     @memset(page[0..dma.FIS_OFFSET], 0);
     @memset(page[dma.TABLE_OFFSET..], 0);
     word(page, 0, dma.HEADER_FLAGS);

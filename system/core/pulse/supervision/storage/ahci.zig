@@ -1,15 +1,13 @@
-//! Start And Verify The Initial AHCI Driver Through Postman
+//! Start And Verify The Initial AHCI Block Provider
 
 const std = @import("std");
 
+const block = @import("sdk").storage.client.block;
 const invoke = @import("shared").invocation.call.native;
 const magic = @import("shared").afs.constants.magic;
-const protocol = @import("shared").ahci.constants.device.postman;
-const wire = @import("shared").ahci.constants.command.dma;
+const wire = @import("sdk").storage.constants.postman;
 
 const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;
-const Call = @import("sdk").postman.types.call.Call;
-const Header = @import("sdk").postman.types.letter.Header;
 const Operation = @import("shared").pulse.types.boot.storage.Operation;
 const Status = @import("shared").invocation.types.protocol.Status;
 
@@ -23,20 +21,7 @@ pub fn start() !BootDisk {
 }
 
 fn firstSector(driver: u64) bool {
-    const sector = [_]u8{0} ** @sizeOf(u64);
     var bytes: [wire.SECTOR_BYTES]u8 = undefined;
-    var header: Header = undefined;
-    const request: Call = .{
-        .Destination = driver,
-        .Type = protocol.READ,
-        .Request = @intFromPtr(&sector),
-        .RequestLength = sector.len,
-        .Reply = @intFromPtr(&bytes),
-        .ReplyCapacity = bytes.len,
-        .Metadata = @intFromPtr(&header),
-    };
-    const received = invoke.call(.Call, @intFromPtr(&request), 0, 0, 0);
-    return received.Status == @intFromEnum(Status.Success) and received.Value == bytes.len and
-        header.Sender == driver and header.Type == protocol.SECTOR and header.Length == bytes.len and header.ReplyTicket == 0 and
-        std.mem.readInt(u64, bytes[0..@sizeOf(u64)], .little) == magic.SIGNATURE;
+    block.read(driver, 0, &bytes) catch return false;
+    return std.mem.readInt(u64, bytes[0..@sizeOf(u64)], .little) == magic.SIGNATURE;
 }

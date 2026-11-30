@@ -1,15 +1,15 @@
-//! Verify The Handed Off AFS Identity From Bytes Or Sectors
+//! Verify The Handed Off Volume Identity From Bytes Or Sectors
 
 const std = @import("std");
 
-const fields = @import("shared").gpt.constants.read.header;
-const header = @import("shared").gpt.read.header;
-const table = @import("shared").gpt.read.table;
+const fields = @import("sdk").gpt.constants.read.header;
+const header = @import("sdk").gpt.read.header;
+const table = @import("sdk").gpt.read.table;
 
-const Scan = @import("shared").gpt.types.read.scan.Scan;
-const Source = @import("shared").storage.types.sector.Source;
-const VerifyError = @import("shared").gpt.errors.read.verification.VerifyError;
-const Volume = @import("shared").boot.types.volume.Volume;
+const Scan = @import("sdk").gpt.types.read.scan.Scan;
+const Source = @import("sdk").storage.types.sector.Source;
+const VerifyError = @import("sdk").gpt.errors.read.verification.VerifyError;
+const Volume = @import("sdk").storage.types.volume.Volume;
 
 pub fn match(volume: Volume, primary: []const u8, disk_last_lba: u64, bytes: []const u8) VerifyError!bool {
     if (!sameGeometry(volume, primary.len, disk_last_lba)) return false;

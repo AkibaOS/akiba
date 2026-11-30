@@ -6,7 +6,7 @@ const constants = @import("tests").guest.constants.acquisition;
 const fixture = @import("tests").guest.disk.fixture;
 const labels = @import("tests").guest.strings.acquisition;
 const probe = @import("hikari").disk.table.probe;
-const shared = @import("shared").gpt.read.select;
+const shared = @import("sdk").gpt.read.select;
 const verify = @import("tests").guest.support.verify;
 
 const AlignedBuffer = @import("hikari").efi.types.buffer.claims.AlignedBuffer;
@@ -35,7 +35,7 @@ fn sharedTable() !void {
     var scratch: AlignedBuffer = .{};
     const actual = (try probe.read(&fixture.services, &scratch, &fixture.protocol)) orelse return error.InvalidFixture;
     var block: [constants.BLOCK_BYTES]u8 = undefined;
-    const expected = (try shared.firstAfs(.{
+    const expected = (try shared.native(.{
         .Context = &fixture.device,
         .Read = readRaw,
         .BlockBytes = constants.BLOCK_BYTES,

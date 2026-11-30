@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-const bounds = @import("shared").boot.constants.volume;
-const fields = @import("shared").gpt.constants.read.entry;
+const bounds = @import("sdk").storage.constants.volume;
+const fields = @import("sdk").gpt.constants.read.entry;
 
-const Scan = @import("shared").gpt.types.read.scan.Scan;
-const Source = @import("shared").storage.types.sector.Source;
-const VerifyError = @import("shared").gpt.errors.read.verification.VerifyError;
+const Scan = @import("sdk").gpt.types.read.scan.Scan;
+const Source = @import("sdk").storage.types.sector.Source;
+const VerifyError = @import("sdk").gpt.errors.read.verification.VerifyError;
 
 pub fn append(scan: *Scan, bytes: []const u8) VerifyError!void {
     const stride: usize = scan.Window.EntryBytes;
@@ -63,12 +63,12 @@ fn observe(scan: *Scan) void {
     const first = std.mem.readInt(u64, entry[fields.FIRST_OFFSET..][0..@sizeOf(u64)], .little);
     const last = std.mem.readInt(u64, entry[fields.LAST_OFFSET..][0..@sizeOf(u64)], .little);
     const matches = first >= scan.Window.FirstUsableLBA and last <= scan.Window.LastUsableLBA and
-        first == scan.Volume.FirstLBA and last == scan.Volume.LastLBA and std.mem.eql(u8, kind, &fields.AFS_TYPE_GUID);
+        first == scan.Volume.FirstLBA and last == scan.Volume.LastLBA and std.mem.eql(u8, kind, &bounds.NATIVE_PARTITION_GUID);
     scan.Match = if (matches) .Matched else .Mismatch;
 }
 
 fn discover(scan: *Scan, kind: []const u8, guid: []const u8) void {
-    if (!std.mem.eql(u8, kind, &fields.AFS_TYPE_GUID)) return;
+    if (!std.mem.eql(u8, kind, &bounds.NATIVE_PARTITION_GUID)) return;
     if (scan.Match != .Missing) {
         scan.Match = .Ambiguous;
         return;

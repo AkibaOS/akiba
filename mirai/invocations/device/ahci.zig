@@ -27,6 +27,7 @@ pub fn perform(caller: *Thread, operation: Operation, handle: u64, argument: u64
             try copy.read(caller.Owner, std.mem.asBytes(&request), argument);
             try transfer(caller, disk, .{ .Read = request.Sector }, request.Destination);
         },
+        .BlockAllowsReader => try provider.authorizeReader(caller, handle, argument),
         .BlockConfirm => {
             var volume: Volume = undefined;
             try copy.read(caller.Owner, std.mem.asBytes(&volume), argument);

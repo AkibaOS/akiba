@@ -63,11 +63,11 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
         root.addImport(names.MODULE_TESTS, checks);
         root.addImport(names.MODULE_COMMON, modules.Common);
         root.addImport(names.MODULE_SHARED, modules.Shared);
+        root.addImport(names.MODULE_SDK, modules.Sdk);
         root.addImport(names.MODULE_WEAVER, weaver);
         root.addImport(names.EXECUTABLE_PULSE, supervisor);
         if (std.mem.eql(u8, suite.Name, names.EXECUTABLE_DISPLAY)) {
             root.addImport(names.EXECUTABLE_DISPLAY, display);
-            root.addImport(names.MODULE_SDK, modules.Sdk);
             root.addAnonymousImport(names.IMPORT_DISPLAY_IMAGE, .{ .root_source_file = binaries.file(.Display) });
         }
         if (std.mem.eql(u8, suite.Name, names.EXECUTABLE_KEYBOARD)) {

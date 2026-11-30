@@ -16,6 +16,7 @@ pub fn module(builder: *std.Build, modules: types.Modules, target: ?std.Build.Re
     root.addImport(names.MODULE_ASSEMBLY, modules.Assembly);
     root.addImport(names.MODULE_COMMON, modules.Common);
     root.addImport(names.MODULE_SHARED, modules.Shared);
+    root.addImport(names.MODULE_SDK, modules.Sdk);
     root.addImport(names.EXECUTABLE_HIKARI, root);
     const options = builder.addOptions();
     options.addOption(bool, names.OPTION_DIAGNOSTIC_LOADER, diagnostics);

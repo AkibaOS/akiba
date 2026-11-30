@@ -17,7 +17,6 @@ pub const BINARIES = .{
     .Ahci = Definition{
         .Name = names.EXECUTABLE_AHCI,
         .Root = paths.AHCI_ROOT,
-        .Source = paths.AHCI_SOURCE,
         .Profile = .Fixed,
         .Destination = .{ .Package = .Driver },
     },

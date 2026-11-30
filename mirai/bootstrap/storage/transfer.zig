@@ -1,18 +1,19 @@
 //! Adapt A Scoped AHCI Disk To Bootstrap Sector Reads
 
 const ahci = @import("shared").ahci;
+const codec = @import("sdk").storage.ata.identify;
 const transfer = @import("mirai").device.ahci.transfer;
 
 const CommandError = ahci.errors.command.transfer.CommandError;
 const Disk = @import("mirai").bootstrap.types.storage.disk.Disk;
 const Slot = @import("mirai").device.types.ahci.slot.Slot;
-const Source = @import("shared").storage.types.sector.Source;
+const Source = @import("sdk").storage.types.sector.Source;
 const wire = ahci.constants.command.dma;
 
 pub fn identify(slot: Slot) !u64 {
     var data: [wire.SECTOR_BYTES]u8 = undefined;
     try transfer.execute(slot, .Identify, &data);
-    return ahci.command.identify.capacity(&data);
+    return codec.capacity(&data);
 }
 
 pub fn source(disk: *Disk) Source {

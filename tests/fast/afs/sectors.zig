@@ -5,7 +5,7 @@ const std = @import("std");
 const sectors = @import("shared").afs.read.sectors;
 const values = @import("tests").fast.constants.afs.sectors;
 
-const Source = @import("shared").storage.types.sector.Source;
+const Source = @import("sdk").storage.types.sector.Source;
 const Trace = @import("tests").fast.types.afs.sectors.Trace;
 
 pub fn exactWindow() !void {

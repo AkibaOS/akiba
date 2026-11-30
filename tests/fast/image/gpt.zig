@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const constants = @import("tests").fast.constants.image.fixtures;
-const identity = @import("shared").gpt.read.identity;
+const identity = @import("sdk").gpt.read.identity;
 const io = @import("tests").fast.image.io;
 const strings = @import("tests").fast.strings.image.witnesses;
 

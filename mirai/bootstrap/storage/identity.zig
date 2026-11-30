@@ -1,6 +1,6 @@
 //! Verify The Retained Boot Volume From An Attached Native Disk
 
-const gpt = @import("shared").gpt.read.identity;
+const gpt = @import("sdk").gpt.read.identity;
 const transfer = @import("mirai").bootstrap.storage.transfer;
 const wire = @import("shared").ahci.constants.command.dma;
 

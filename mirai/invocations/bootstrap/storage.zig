@@ -4,7 +4,6 @@ const std = @import("std");
 
 const afs = @import("mirai").bootstrap.storage.afs;
 const ahci = @import("mirai").bootstrap.storage.ahci;
-const provider = @import("mirai").bootstrap.storage.provider;
 
 const Frame = @import("mirai").interrupts.types.frame.InterruptFrame;
 const Operation = @import("shared").pulse.types.boot.storage.Operation;
@@ -29,7 +28,7 @@ pub fn dispatch(caller: *Thread, frame: *Frame) void {
 
 fn perform(caller: *Thread, frame: *const Frame) !u64 {
     const operation = std.enums.fromInt(Operation, frame.RDI) orelse return error.InvalidArgument;
-    if (frame.R10 != 0 or (operation != .CheckAfsClient and frame.RDX != 0)) return error.InvalidArgument;
+    if (frame.R10 != 0 or frame.RDX != 0) return error.InvalidArgument;
     return switch (operation) {
         .StartAhci => if (frame.RSI == 0) ahci.startAhci(caller) else error.InvalidArgument,
         .ConfirmAhci => ahci.confirmAhci(caller, frame.RSI),
@@ -37,10 +36,6 @@ fn perform(caller: *Thread, frame: *const Frame) !u64 {
         .ConfirmAfs => confirmed: {
             try afs.confirm(caller, frame.RSI);
             break :confirmed 0;
-        },
-        .CheckAfsClient => checked: {
-            try provider.checkAfs(caller, frame.RSI, frame.RDX);
-            break :checked 0;
         },
     };
 }

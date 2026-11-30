@@ -8,7 +8,7 @@ const BlockError = afs.errors.block.BlockError;
 const BlockReader = afs.types.block.BlockReader;
 const ReadError = afs.errors.read.transfers.ReadError;
 const SectorVolume = afs.types.read.sectors.SectorVolume;
-const Source = @import("shared").storage.types.sector.Source;
+const Source = @import("sdk").storage.types.sector.Source;
 const VolumeHeader = afs.types.volume.VolumeHeader;
 
 pub fn open(source: Source, first_lba: u64, last_lba: u64, scratch: []u8) ReadError!SectorVolume {

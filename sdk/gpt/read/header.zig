@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-const bounds = @import("shared").boot.constants.volume;
-const entry = @import("shared").gpt.constants.read.entry;
-const fields = @import("shared").gpt.constants.read.header;
+const bounds = @import("sdk").storage.constants.volume;
+const entry = @import("sdk").gpt.constants.read.entry;
+const fields = @import("sdk").gpt.constants.read.header;
 
-const VerifyError = @import("shared").gpt.errors.read.verification.VerifyError;
-const Window = @import("shared").gpt.types.read.window.Window;
+const VerifyError = @import("sdk").gpt.errors.read.verification.VerifyError;
+const Window = @import("sdk").gpt.types.read.window.Window;
 
 pub fn inspect(block: []const u8, disk_last_lba: u64) VerifyError!Window {
     if (block.len < bounds.MINIMUM_BLOCK_BYTES or block.len > std.math.maxInt(u32) or !std.math.isPowerOfTwo(block.len) or

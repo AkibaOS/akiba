@@ -2,7 +2,7 @@
 
 const efi = @import("hikari").efi;
 const limits = @import("shared").afs.constants.sizes;
-const select = @import("shared").gpt.read.select;
+const select = @import("sdk").gpt.read.select;
 
 const AlignedBuffer = efi.types.buffer.claims.AlignedBuffer;
 const BlockIoProtocol = efi.types.protocols.block.BlockIoProtocol;
@@ -18,7 +18,7 @@ pub fn read(services: *BootServices, scratch: *AlignedBuffer, protocol: *BlockIo
     if (media.BlockSize == 0 or media.BlockSize > limits.MAXIMUM_CELL_SIZE) return error.InvalidSource;
     if (!efi.buffer.allocate(services, media.BlockSize, media.IOAlign, scratch))
         return if (scratch.Pool.isEmpty()) error.AllocationFailed else error.ReleaseFailed;
-    const volume = select.firstAfs(.{
+    const volume = select.native(.{
         .Context = &media,
         .Read = block,
         .BlockBytes = media.BlockSize,

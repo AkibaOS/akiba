@@ -1,10 +1,10 @@
 //! Open The Assigned AHCI Device And Serve Requests
 
 const data = @import("sdk").entry.record.data;
-const disk = @import("ahci").device.disk;
-const service = @import("ahci").service.inbox;
+const disk = @import("device/disk.zig");
+const service = @import("service/inbox.zig");
 
-const Status = @import("shared").invocation.types.protocol.Status;
+const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn main() noreturn {
     const launch = data.current() orelse service.stop(@intFromEnum(Status.InvalidArgument));

@@ -1,6 +1,6 @@
 //! Checked GPT Sector And Table Geometry
 
-const bounds = @import("shared").boot.constants.volume;
+const bounds = @import("sdk").storage.constants.volume;
 
 pub const Window = struct {
     DiskGUID: [bounds.GUID_BYTES]u8,

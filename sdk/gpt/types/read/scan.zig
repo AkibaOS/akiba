@@ -2,10 +2,10 @@
 
 const std = @import("std");
 
-const fields = @import("shared").gpt.constants.read.entry;
+const fields = @import("sdk").gpt.constants.read.entry;
 
-const Volume = @import("shared").boot.types.volume.Volume;
-const Window = @import("shared").gpt.types.read.window.Window;
+const Volume = @import("sdk").storage.types.volume.Volume;
+const Window = @import("sdk").gpt.types.read.window.Window;
 
 pub const State = enum { Missing, Mismatch, Matched, Ambiguous };
 

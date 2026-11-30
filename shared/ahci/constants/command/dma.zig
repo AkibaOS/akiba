@@ -1,6 +1,6 @@
 //! Single Slot AHCI DMA Page Geometry
 
-pub const SECTOR_BYTES = 512;
+pub const SECTOR_BYTES = @import("sdk").storage.constants.postman.SECTOR_BYTES;
 pub const FIS_OFFSET = 0x400;
 pub const TABLE_OFFSET = 0x500;
 pub const DATA_OFFSET = 0x800;

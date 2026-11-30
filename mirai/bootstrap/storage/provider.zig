@@ -86,7 +86,7 @@ pub fn unbindAfs(owner: *const Kata) void {
     };
 }
 
-pub fn checkAfs(caller: *Thread, handle: u64, peer: u64) !void {
+pub fn authorizeReader(caller: *Thread, handle: u64, peer: u64) !void {
     const flags = guard.acquire();
     defer guard.release(flags);
     try postman.validate.current(caller);

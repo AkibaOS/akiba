@@ -42,7 +42,7 @@ fn perform(caller: *Thread, frame: *const Frame) !Result {
             try display.perform(caller, operation, frame.RSI, frame.RDX);
             return .{ .Status = @intFromEnum(Status.Success), .Value = 0 };
         },
-        .BlockDescribe, .BlockIdentify, .BlockRead, .BlockConfirm => {
+        .BlockDescribe, .BlockIdentify, .BlockRead, .BlockConfirm, .BlockAllowsReader => {
             try block.perform(caller, operation, frame.RSI, frame.RDX);
             return .{ .Status = @intFromEnum(Status.Success), .Value = 0 };
         },
@@ -59,6 +59,6 @@ fn perform(caller: *Thread, frame: *const Frame) !Result {
             break :probed .{ .Status = @intFromEnum(Status.Success), .Value = 0 };
         },
         .StreamNext => stream.next(caller, frame.RSI),
-        .SurfaceDescribe, .SurfaceRow, .BlockDescribe, .BlockIdentify, .BlockRead, .BlockConfirm => unreachable,
+        .SurfaceDescribe, .SurfaceRow, .BlockDescribe, .BlockIdentify, .BlockRead, .BlockConfirm, .BlockAllowsReader => unreachable,
     };
 }

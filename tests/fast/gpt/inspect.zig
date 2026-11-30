@@ -4,10 +4,11 @@ const std = @import("std");
 
 const fixture = @import("tests").fast.gpt.fixture;
 const layout = @import("tests").fast.constants.gpt.layout;
+const sdk = @import("sdk");
 const shared = @import("shared");
 
-const header = shared.gpt.read.header;
-const identity = shared.gpt.read.identity;
+const header = sdk.gpt.read.header;
+const identity = sdk.gpt.read.identity;
 
 pub fn exactVolume() !void {
     var disk = fixture.make();
