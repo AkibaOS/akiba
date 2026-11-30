@@ -11,4 +11,5 @@ pub const Entry = extern struct {
     Identity: EncodedIdentity,
     Availability: Availability,
     Assignment: Assignment,
+    OwnerID: u64,
 };

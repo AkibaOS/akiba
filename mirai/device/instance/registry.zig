@@ -54,6 +54,7 @@ pub fn next(after: u64) error{InvalidArgument}!?Entry {
         .Identity = item.Device.Identity,
         .Availability = if (item.Available) .Available else .Unavailable,
         .Assignment = if (item.Assignment) |held| if (held.Committed) .Committed else .Reserved else .None,
+        .OwnerID = if (item.Assignment) |held| if (held.Committed) held.Owner else 0 else 0,
     };
 }
 

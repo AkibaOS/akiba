@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const copy = @import("mirai").user.copy.transfer;
+const driver = @import("sdk").device.constants.messages;
 const fixture = @import("tests").guest.constants.ahci.fixture;
 const harness = @import("tests").guest.postman.harness;
 const instances = @import("mirai").device.instance.registry;
@@ -23,6 +24,7 @@ const wire = @import("tests").phase.strings.display;
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const DeviceOperation = @import("shared").device.types.operation.Operation;
 const Mode = @import("sdk").display.types.mode.Mode;
+const Offer = @import("sdk").device.types.offer.Offer;
 const Operation = @import("tests").guest.types.postman.fixtures.Operation;
 const Rectangle = @import("sdk").display.types.rectangle.Rectangle;
 const Row = @import("sdk").display.types.row.Row;
@@ -73,9 +75,16 @@ fn rebind(client: *const Actor, display: u64, mode: Mode, left: u32) !void {
         if (instances.assignedOwner(device)) |replacement| {
             if (replacement.ID != display) {
                 const handle = instances.handleFor(replacement) orelse return WitnessError.DisplayDriverMissing;
-                try harness.descriptorFor(client, replacement.ID, service.SERVICE_QUERY, 0, 0);
+                try harness.descriptorFor(client, replacement.ID, driver.QUERY, 0, @sizeOf(Offer));
                 try harness.advance(client, 5);
-                try expectReply(client, replacement.ID, 6, service.SERVICE_READY, 0);
+                try harness.waitTimedStep(client, 6, timing.TIMEOUT_TICKS);
+                const header = try harness.header(client);
+                const valid = try harness.resultIs(client, 6, .Success, @sizeOf(Offer)) and header.Sender == replacement.ID and
+                    header.Type == driver.OFFER and header.Length == @sizeOf(Offer) and header.ReplyTicket == 0;
+                verify.require(valid, labels.DISPLAY_OFFER);
+                var offer: Offer = undefined;
+                try copy.read(client.Owner, std.mem.asBytes(&offer), client.Data + locations.OUTPUT_OFFSET);
+                if (offer.Interface != 1 or offer.Version != 1) return WitnessError.InvalidDisplayReply;
                 try stale(replacement.ID, previous, handle, mode, left);
                 const background = [_]u8{ pattern.BACKGROUND[0], pattern.BACKGROUND[1], pattern.BACKGROUND[2] };
                 try paint(client, replacement.ID, 7, .{ .X = left, .Y = pattern.TOP, .Width = 1, .Height = 1 }, &background, protocol.PRESENTED);

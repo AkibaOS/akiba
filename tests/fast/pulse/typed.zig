@@ -16,8 +16,8 @@ const Entry = @import("shared").device.types.inventory.Entry;
 
 const ALLOCATOR = std.testing.allocator;
 const DISKS = [_]Entry{
-    .{ .ID = 7, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None },
-    .{ .ID = 8, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None },
+    .{ .ID = 7, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None, .OwnerID = 0 },
+    .{ .ID = 8, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None, .OwnerID = 0 },
 };
 
 pub fn grammar() !void {

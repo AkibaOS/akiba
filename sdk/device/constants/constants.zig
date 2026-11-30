@@ -1,3 +1,4 @@
 //! Native Device Contract Constants
 
 pub const contract = @import("contract.zig");
+pub const messages = @import("messages.zig");

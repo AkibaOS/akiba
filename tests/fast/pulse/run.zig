@@ -2,7 +2,9 @@
 
 const std = @import("std");
 
+const driver = @import("pulse").supervision.client.driver;
 const jobs = @import("pulse").world.policy.jobs;
+const lease = @import("sdk").device.lease;
 const memory = @import("tests").fast.pulse.memory;
 const policy = @import("pulse").supervision.plan.model;
 const samples = @import("tests").fast.pulse.strings.world;
@@ -10,6 +12,8 @@ const typed = @import("tests").fast.pulse.typed;
 const world = @import("pulse").world.parse.supervision;
 
 const Document = @import("pulse").world.types.parse.document.Document;
+const Header = @import("sdk").postman.types.letter.Header;
+const Offer = @import("sdk").device.types.offer.Offer;
 
 const ALLOCATOR = std.testing.allocator;
 
@@ -31,6 +35,20 @@ test "typed provider selection refuses ambiguous and incompatible choices withou
 
 test "same-class PCI devices select their exact drivers before a generic match" {
     try typed.ranksMeasuredDevices();
+}
+
+test "driver readiness refuses a generic or mismatched offer" {
+    const correct = lease.offer(.Display);
+    const reply: Header = .{ .Sender = 7, .Type = 0x445256000002, .Length = @sizeOf(Offer), .ReplyTicket = 0 };
+    try std.testing.expect(driver.accepts(7, .Display, .{ .Value = @sizeOf(Offer) }, &reply, &correct));
+    try std.testing.expect(!driver.accepts(8, .Display, .{ .Value = @sizeOf(Offer) }, &reply, &correct));
+    try std.testing.expect(!driver.accepts(7, .Block, .{ .Value = @sizeOf(Offer) }, &reply, &correct));
+    const wrong: Offer = .{ .Interface = correct.Interface, .Version = correct.Version + 1 };
+    try std.testing.expect(!driver.accepts(7, .Display, .{ .Value = @sizeOf(Offer) }, &reply, &wrong));
+    var generic = reply;
+    generic.Type = 0x50554c530005;
+    generic.Length = 0;
+    try std.testing.expect(!driver.accepts(7, .Display, .{}, &generic, &correct));
 }
 
 test "Persona scratch memory reuses a freed tail without requiring new mapped pages" {

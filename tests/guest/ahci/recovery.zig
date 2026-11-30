@@ -1,20 +1,25 @@
 //! Observe Abnormal Driver Completion And A Fresh Keyboard Assignment
 
+const std = @import("std");
+
+const binding = @import("sdk").device.constants.messages;
 const completion = @import("tests").guest.completion.support;
+const copy = @import("mirai").user.copy.transfer;
 const harness = @import("tests").guest.postman.harness;
 const instances = @import("mirai").device.instance.registry;
 const kata = @import("mirai").kata;
 const labels = @import("tests").guest.strings.drivers.input;
+const locations = @import("tests").guest.constants.postman.transport;
 const outcomes = @import("tests").guest.constants.completion.outcomes;
 const ports = @import("mirai").drivers.constants.keyboard.ports;
 const protocol = @import("tests").guest.constants.ahci.recovery;
 const record = @import("tests").guest.ahci.record;
 const sensei = @import("mirai").sensei;
-const service = @import("shared").pulse.constants.supervision.protocol;
 const timing = @import("tests").fixtures.constants.service;
 const verify = @import("tests").guest.support.verify;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
+const Offer = @import("sdk").device.types.offer.Offer;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
 
 pub fn replacement(supervisor: u64, previous: u64, handle: u64) !u64 {
@@ -46,12 +51,15 @@ pub fn abnormal(client: *const Actor, driver: u64) !void {
         .Stack = protocol.STACK,
     });
     try harness.install(&controller, &.{ harness.call(&controller), harness.call(&controller) });
-    try harness.descriptorFor(&controller, driver, service.SERVICE_QUERY, 0, 0);
+    try harness.descriptorFor(&controller, driver, binding.QUERY, 0, @sizeOf(Offer));
     try harness.start(&controller);
     try harness.waitTimedStep(&controller, 1, timing.TIMEOUT_TICKS);
     const ready = try harness.header(&controller);
-    if (!try harness.resultIs(&controller, 1, .Success, 0) or ready.Sender != driver or ready.Type != service.SERVICE_READY)
-        return WitnessError.InvalidKeyboardEvent;
+    if (!try harness.resultIs(&controller, 1, .Success, @sizeOf(Offer)) or ready.Sender != driver or
+        ready.Type != binding.OFFER or ready.Length != @sizeOf(Offer) or ready.ReplyTicket != 0) return WitnessError.InvalidKeyboardEvent;
+    var offer: Offer = undefined;
+    try copy.read(controller.Owner, std.mem.asBytes(&offer), controller.Data + locations.OUTPUT_OFFSET);
+    if (offer.Interface != 0 or offer.Version != 1) return WitnessError.InvalidKeyboardEvent;
     var observer = try harness.create();
     defer harness.dispose(observer.ID);
     try completion.identify(&observer, driver);

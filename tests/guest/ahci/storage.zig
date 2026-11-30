@@ -6,6 +6,7 @@ const attachment = @import("mirai").device.ahci.attachment;
 const catalog = @import("sdk").device.identity.catalog;
 const codec = @import("shared").ahci.discover.location;
 const copy = @import("mirai").user.copy.transfer;
+const driver = @import("sdk").device.constants.messages;
 const fixture = @import("tests").phase.constants.storage;
 const harness = @import("tests").guest.postman.harness;
 const instances = @import("mirai").device.instance.registry;
@@ -25,6 +26,7 @@ const verify = @import("tests").guest.support.verify;
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const Call = @import("sdk").postman.types.call.Call;
 const DeviceOperation = @import("shared").device.types.operation.Operation;
+const Offer = @import("sdk").device.types.offer.Offer;
 const Operation = @import("tests").guest.types.postman.fixtures.Operation;
 const Read = @import("shared").ahci.types.device.invocation.Read;
 
@@ -48,9 +50,15 @@ pub fn prove(pulse: u64, primary: u64) !void {
         if (instances.assignedOwner(device)) |replacement| {
             if (replacement.ID != identifier) {
                 const handle = instances.handleFor(replacement) orelse return error.SecondaryDriverMissing;
-                try harness.descriptorFor(&client, replacement.ID, service.SERVICE_QUERY, 0, 0);
+                try harness.descriptorFor(&client, replacement.ID, driver.QUERY, 0, @sizeOf(Offer));
                 try harness.advance(&client, 3);
-                try expect(&client, replacement.ID, 4, service.SERVICE_READY, 0);
+                try harness.waitTimedStep(&client, 4, timing.TIMEOUT_TICKS);
+                const header = try harness.header(&client);
+                const valid = try harness.resultIs(&client, 4, .Success, @sizeOf(Offer)) and header.Sender == replacement.ID and
+                    header.Type == driver.OFFER and header.Length == @sizeOf(Offer) and header.ReplyTicket == 0;
+                var offer: Offer = undefined;
+                if (valid) try copy.read(client.Owner, std.mem.asBytes(&offer), client.Data + locations.OUTPUT_OFFSET);
+                verify.require(valid and offer.Interface == 2 and offer.Version == 1, labels.BLOCK_OFFER);
                 try stale(replacement.ID, previous, handle);
                 try read(&client, primary, 5, false);
                 try read(&client, replacement.ID, 6, true);
@@ -75,7 +83,7 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 }
                 try read(&client, primary, 9, false);
                 verify.require(true, labels.BLOCKED_CONTROLLER);
-                try harness.descriptorFor(&client, replacement.ID, service.SERVICE_QUERY, 0, 0);
+                try harness.descriptorFor(&client, replacement.ID, driver.QUERY, 0, @sizeOf(Offer));
                 try harness.advance(&client, 9);
                 try harness.waitTimedStep(&client, 10, timing.TIMEOUT_TICKS);
                 verify.require(try harness.resultIs(&client, 10, .PeerGone, 0), labels.UNAVAILABLE_READY);

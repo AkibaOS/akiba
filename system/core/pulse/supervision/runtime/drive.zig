@@ -2,6 +2,7 @@
 
 const binary = @import("pulse").supervision.client.binary;
 const defaults = @import("pulse").world.constants.defaults;
+const driver = @import("pulse").supervision.client.driver;
 const policy = @import("pulse").supervision.plan.model;
 const service = @import("pulse").supervision.client.service;
 
@@ -21,7 +22,11 @@ pub fn run(context: *Context) !void {
                     try service.stop(identifier, job.Timeout);
                     return failure;
                 };
-                if (!service.ready(identifier, job.Timeout)) {
+                const ready = if (job.InstanceID) |instance| ready: {
+                    const interface = job.Interface orelse break :ready false;
+                    break :ready driver.ready(identifier, instance, interface, job.Timeout);
+                } else service.ready(identifier, job.Timeout);
+                if (!ready) {
                     try service.stop(identifier, job.Timeout);
                     policy.failed(context.Plan, index);
                     continue;

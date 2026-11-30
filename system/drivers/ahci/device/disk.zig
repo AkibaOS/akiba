@@ -5,6 +5,7 @@ const std = @import("std");
 const gpt = @import("sdk").gpt.read;
 const identify = @import("sdk").storage.ata.identify;
 const invoke = @import("sdk").invocation.call.native;
+const lease = @import("sdk").device.lease;
 const wire = @import("sdk").storage.constants.postman;
 
 const DiskError = @import("../errors/device/disk.zig").DiskError;
@@ -17,9 +18,9 @@ const Volume = @import("sdk").storage.types.volume.Volume;
 var handle: u64 = 0;
 
 pub fn verify() !Volume {
-    const lease = invoke.call(.Device, @intFromEnum(Operation.Lease), 0, 0, 0);
-    if (lease.Status != @intFromEnum(Status.Success) or lease.Value == 0) return DiskError.DeviceRefused;
-    handle = lease.Value;
+    const assigned = lease.assigned();
+    if (assigned.Status != @intFromEnum(Status.Success) or assigned.Value == 0) return DiskError.DeviceRefused;
+    handle = assigned.Value;
     var volume: Volume = undefined;
     try call(.BlockDescribe, @intFromPtr(&volume));
     var scratch: [wire.SECTOR_BYTES]u8 = undefined;
@@ -37,8 +38,7 @@ pub fn verify() !Volume {
 }
 
 pub fn available() bool {
-    const lease = invoke.call(.Device, @intFromEnum(Operation.Lease), 0, 0, 0);
-    return handle != 0 and lease.Status == @intFromEnum(Status.Success) and lease.Value == handle;
+    return lease.live(handle);
 }
 
 pub fn allowsReader(peer: u64) bool {

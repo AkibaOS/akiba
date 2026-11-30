@@ -3,30 +3,31 @@
 const std = @import("std");
 
 const decode = @import("../input/decode.zig");
+const driver = @import("sdk").device.constants.messages;
 const invoke = @import("sdk").invocation.call.native;
-const limits = @import("sdk").postman.constants.protocol;
+const lease = @import("sdk").device.lease;
 const protocol = @import("sdk").keyboard.constants.postman;
 const queue = @import("queue.zig");
 const service = @import("sdk").postman.constants.protocol;
 
 const Event = @import("sdk").keyboard.types.event.Event;
 const Header = @import("sdk").postman.types.letter.Header;
-const Operation = @import("sdk").device.types.operation.Operation;
+const Offer = @import("sdk").device.types.offer.Offer;
 const Queue = @import("../types/service/queue.zig").Queue;
 const State = @import("../input/types/state.zig").State;
 const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn listen(supervisor: u64) noreturn {
-    const assignment = invoke.call(.Device, @intFromEnum(Operation.Lease), 0, 0, 0);
+    const assignment = lease.assigned();
     if (assignment.Status != @intFromEnum(Status.Success)) stop(assignment.Status);
     var pending: Queue = .{};
     var decoder: State = .{};
     var active = false;
-    var payload: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;
+    var payload: [service.MAX_PAYLOAD_BYTES]u8 = undefined;
     var header: Header = undefined;
     while (true) {
         if (active) {
-            const next = invoke.call(.Device, @intFromEnum(Operation.StreamNext), assignment.Value, 0, 0);
+            const next = lease.readStream(assignment.Value);
             switch (next.Status) {
                 @intFromEnum(Status.Success) => {
                     if (next.Value > std.math.maxInt(u8)) stop(@intFromEnum(Status.InvalidState));
@@ -44,17 +45,20 @@ pub fn listen(supervisor: u64) noreturn {
         }
         const arrived = invoke.call(.Receive, @intFromPtr(&payload), payload.len, @intFromPtr(&header), 0);
         if (arrived.Status != @intFromEnum(Status.Success)) stop(arrived.Status);
+        if (!lease.live(assignment.Value)) stop(@intFromEnum(Status.InvalidState));
         if (header.ReplyTicket == 0) continue;
         var kind = service.REFUSED;
         var event: ?Event = null;
+        var offer: ?Offer = null;
         var closing = false;
         if (header.Sender == supervisor and header.Length == 0 and arrived.Value == 0) {
             switch (header.Type) {
-                service.SERVICE_QUERY => {
-                    const result = invoke.call(.Device, @intFromEnum(Operation.StreamProbe), assignment.Value, 0, 0);
+                driver.QUERY => {
+                    const result = lease.probeStream(assignment.Value);
                     if (result.Status == @intFromEnum(Status.Success)) {
                         active = true;
-                        kind = service.SERVICE_READY;
+                        offer = lease.offer(.Keyboard);
+                        kind = driver.OFFER;
                     }
                 },
                 service.SERVICE_STOP => {
@@ -73,7 +77,12 @@ pub fn listen(supervisor: u64) noreturn {
                 else => {},
             }
         }
-        const reply = if (event) |*value| invoke.call(.Reply, header.ReplyTicket, @intFromPtr(value), @sizeOf(Event), kind) else invoke.call(.Reply, header.ReplyTicket, 0, 0, kind);
+        const reply = if (offer) |*value|
+            invoke.call(.Reply, header.ReplyTicket, @intFromPtr(value), @sizeOf(Offer), kind)
+        else if (event) |*value|
+            invoke.call(.Reply, header.ReplyTicket, @intFromPtr(value), @sizeOf(Event), kind)
+        else
+            invoke.call(.Reply, header.ReplyTicket, 0, 0, kind);
         switch (reply.Status) {
             @intFromEnum(Status.Success), @intFromEnum(Status.PeerGone), @intFromEnum(Status.InvalidReply) => {},
             else => stop(reply.Status),

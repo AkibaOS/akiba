@@ -54,6 +54,7 @@ fn provision(allocator: std.mem.Allocator, jobs: *std.ArrayList(Job), prototype:
         if (identity.Interface != interface or device.Availability != .Available) continue;
         var job = prototype;
         job.InstanceID = device.ID;
+        job.Interface = identity.Interface;
         if (interface == .Block and boot_storage == device.ID and device.Assignment == .Committed) {
             job.Admission = .Present;
         } else {

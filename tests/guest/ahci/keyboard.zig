@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const challenge = @import("tests").phase.constants.input;
+const binding = @import("sdk").device.constants.messages;
 const copy = @import("mirai").user.copy.transfer;
 const fixture = @import("tests").guest.constants.ahci.fixture;
 const harness = @import("tests").guest.postman.harness;
@@ -21,6 +22,7 @@ const verify = @import("tests").guest.support.verify;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const Event = @import("shared").keyboard.types.event.Event;
+const Offer = @import("sdk").device.types.offer.Offer;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
 
 pub fn prove(pulse: u64, keyboard: u64) !void {
@@ -35,10 +37,19 @@ pub fn prove(pulse: u64, keyboard: u64) !void {
         .Data = fixture.KEYBOARD_DATA,
         .Stack = fixture.KEYBOARD_STACK,
     });
-    try harness.install(&client, &([_]@TypeOf(harness.call(&client)){harness.call(&client)} ** (challenge.EVENT_COUNT + 2)));
-    try harness.descriptorFor(&client, keyboard, protocol.READ, 0, @sizeOf(Event));
+    try harness.install(&client, &([_]@TypeOf(harness.call(&client)){harness.call(&client)} ** (challenge.EVENT_COUNT + 3)));
+    try harness.descriptorFor(&client, keyboard, binding.QUERY, 0, @sizeOf(Offer));
     try harness.start(&client);
-    for (1..challenge.EVENT_COUNT + 1) |step| {
+    try harness.waitTimedStep(&client, 1, timing.TIMEOUT_TICKS);
+    const reply = try harness.header(&client);
+    const valid = try harness.resultIs(&client, 1, .Success, @sizeOf(Offer)) and reply.Sender == keyboard and
+        reply.Type == binding.OFFER and reply.Length == @sizeOf(Offer) and reply.ReplyTicket == 0;
+    var offer: Offer = undefined;
+    if (valid) try copy.read(owner, std.mem.asBytes(&offer), client.Data + locations.OUTPUT_OFFSET);
+    verify.require(valid and offer.Interface == 0 and offer.Version == 1, labels.KEYBOARD_OFFER);
+    try harness.descriptorFor(&client, keyboard, protocol.READ, 0, @sizeOf(Event));
+    try harness.advance(&client, 1);
+    for (2..challenge.EVENT_COUNT + 2) |step| {
         try harness.waitStep(&client, step);
         const header = try harness.header(&client);
         if (!try harness.resultIs(&client, step, .Success, @sizeOf(Event)) or header.Sender != keyboard or
@@ -49,7 +60,7 @@ pub fn prove(pulse: u64, keyboard: u64) !void {
         print.log(inputwire.EVENT_LINE, .{ @intFromEnum(event.Kind), event.Value });
         try harness.advance(&client, step);
     }
-    const final = challenge.EVENT_COUNT + 1;
+    const final = challenge.EVENT_COUNT + 2;
     try harness.waitStep(&client, final);
     const empty = try harness.header(&client);
     verify.require(try harness.resultIs(&client, final, .Success, 0) and empty.Sender == keyboard and
