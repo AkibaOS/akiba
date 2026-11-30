@@ -2,9 +2,9 @@
 
 const std = @import("std");
 
-const bounds = @import("shared").afs.read.bounds;
-const sizes = @import("shared").afs.constants.sizes;
-const volume = @import("shared").afs.types.volume;
+const bounds = @import("sdk").afs.read.bounds;
+const sizes = @import("sdk").afs.constants.sizes;
+const volume = @import("sdk").afs.types.volume;
 
 pub fn spanBounds() !void {
     try std.testing.expect(!bounds.spanFits(.{}, 64));

@@ -5,7 +5,7 @@ const std = @import("std");
 const constants = @import("tests").fast.constants.storage;
 const records = @import("shared").afs.write.stack;
 const unit = @import("shared").afs.write.unit;
-const volume = @import("shared").afs.types.volume;
+const volume = @import("sdk").afs.types.volume;
 
 pub fn spanAndChannelConstruction() !void {
     const span = volume.SpanDescriptor{ .StartCell = 3, .CellCount = 2 };

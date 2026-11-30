@@ -2,13 +2,13 @@
 
 const std = @import("std");
 
-const catalog = @import("shared").afs.types.catalog;
+const catalog = @import("sdk").afs.types.catalog;
 const constants = @import("tests").fast.constants.storage;
 const device = @import("tests").fast.afs.device;
-const errors = @import("shared").afs.errors.read.transfers;
-const operations = @import("shared").afs.read.unit;
-const range = @import("shared").afs.read.range;
-const volume = @import("shared").afs.types.volume;
+const errors = @import("sdk").afs.errors.read.transfers;
+const operations = @import("sdk").afs.read.unit;
+const range = @import("sdk").afs.read.range;
+const volume = @import("sdk").afs.types.volume;
 
 pub fn exactAndPartialSpans() !void {
     var storage = device.create();

@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const constants = @import("mkafsdisk").constants;
 const strings = @import("mkafsdisk").strings;
 

@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const invoke = @import("shared").invocation.call.native;
 const letters = afs.constants.service.postman;
 
 const Call = @import("sdk").postman.types.call.Call;
-const Client = @import("shared").afs.types.service.client.Client;
+const Client = @import("sdk").afs.types.service.client.Client;
 const ReadError = @import("weaver").library.errors.library.ReadError;
 const Result = @import("sdk").invocation.types.protocol.Result;
 const Source = @import("weaver").library.types.source.Source;

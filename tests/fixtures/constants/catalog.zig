@@ -1,6 +1,6 @@
 //! Minimal Inline Span AFS Library Fixture Geometry
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 
 pub const CELL_SIZE = afs.constants.sizes.DEFAULT_CELL_SIZE;
 pub const CATALOG_START: u64 = 1;

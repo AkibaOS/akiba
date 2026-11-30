@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const elf = @import("tests").fixtures.constants.elf.layout;
 const files = @import("tests").fast.image;
 const geometry = @import("tests").fast.constants.image.fixtures;

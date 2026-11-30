@@ -2,10 +2,10 @@
 
 const std = @import("std");
 
-const constants = @import("shared").afs.constants;
+const constants = @import("sdk").afs.constants;
 const errors = @import("shared").afs.errors;
 const math = @import("common").math;
-const types = @import("shared").afs.types;
+const types = @import("sdk").afs.types;
 
 const BlockWriter = types.block.BlockWriter;
 const ChannelInfo = types.volume.ChannelInfo;

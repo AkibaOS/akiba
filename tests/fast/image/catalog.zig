@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const constants = @import("tests").fast.image.constants.capacity;
 const encode = @import("mkafsdisk").catalog.encode;
 const pack = @import("mkafsdisk").catalog.pack;

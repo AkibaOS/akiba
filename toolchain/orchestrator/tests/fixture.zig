@@ -71,8 +71,10 @@ pub fn weaverRequest(builder: *std.Build, modules: Modules, weaver: *std.Build.M
     root.strip = true;
     const fixture_checks = checks(builder);
     fixture_checks.addImport(names.MODULE_SHARED, modules.Shared);
+    fixture_checks.addImport(names.MODULE_SDK, modules.Sdk);
     root.addImport(names.MODULE_TESTS, fixture_checks);
     root.addImport(names.MODULE_SHARED, modules.Shared);
+    root.addImport(names.MODULE_SDK, modules.Sdk);
     root.addImport(names.MODULE_WEAVER, weaver);
     root.addAnonymousImport(names.IMPORT_DYNAMIC_IMAGE, .{ .root_source_file = artifacts.Program });
     root.addAnonymousImport(names.IMPORT_DYNAMIC_LIBRARY, .{ .root_source_file = artifacts.Library });

@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const invoke = @import("shared").invocation.call.native;
 const limits = @import("pulse").world.constants.defaults;
 
 const Call = @import("sdk").postman.types.call.Call;
-const Client = @import("shared").afs.types.service.client.Client;
+const Client = @import("sdk").afs.types.service.client.Client;
 const Result = @import("sdk").invocation.types.protocol.Result;
 
 pub fn read(endpoint: u64, allocator: std.mem.Allocator, path: []const u8) ![]u8 {

@@ -2,8 +2,9 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
-const separators = @import("shared").location.constants.separators;
+const afs = @import("sdk").afs;
+const afswrite = @import("shared").afs;
+const separators = @import("sdk").location.constants.separators;
 const tool = @import("mkafsdisk");
 
 const Entry = tool.types.catalog.entry.Entry;
@@ -71,7 +72,7 @@ pub fn validateEntry(entry: Entry) PlanningError!void {
 
 pub fn keyLength(identity: []const u8) PlanningError!u16 {
     try validateIdentity(identity, true);
-    const size = afs.write.stack.indexKeySize(identity.len) catch return PlanningError.InvalidIdentity;
+    const size = afswrite.write.stack.indexKeySize(identity.len) catch return PlanningError.InvalidIdentity;
     return std.math.cast(u16, size) orelse return PlanningError.Overflow;
 }
 
@@ -102,7 +103,7 @@ fn lessEntry(entries: []const Entry, left: usize, right: usize) bool {
 }
 
 fn compareEntries(left: Entry, right: Entry) i32 {
-    const right_key = afs.write.stack.createIndexKey(right.ParentNodeId, right.Identity) catch unreachable;
+    const right_key = afswrite.write.stack.createIndexKey(right.ParentNodeId, right.Identity) catch unreachable;
     var identity: [constants.MAXIMUM_IDENTITY_BYTES]u16 = undefined;
     for (left.Identity, 0..) |character, index| identity[index] = character;
     return afs.btree.search.compareKeys(left.ParentNodeId, identity[0..left.Identity.len], &right_key);

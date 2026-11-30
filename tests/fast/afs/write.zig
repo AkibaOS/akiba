@@ -2,13 +2,13 @@
 
 const std = @import("std");
 
-const catalog = @import("shared").afs.types.catalog;
+const catalog = @import("sdk").afs.types.catalog;
 const constants = @import("tests").fast.constants.storage;
 const device = @import("tests").fast.afs.device;
 const errors = @import("shared").afs.errors.write.transfers;
 const operations = @import("shared").afs.write.unit;
-const read = @import("shared").afs.read.unit;
-const volume = @import("shared").afs.types.volume;
+const read = @import("sdk").afs.read.unit;
+const volume = @import("sdk").afs.types.volume;
 
 pub fn exactAndTruncatedWrites() !void {
     var storage = device.create();

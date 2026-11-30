@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const sectors = @import("shared").afs.read.sectors;
+const sectors = @import("sdk").afs.read.sectors;
 const values = @import("tests").fast.constants.afs.sectors;
 
 const Source = @import("sdk").storage.types.sector.Source;

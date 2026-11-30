@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const cells = @import("tests").fixtures.afs;
 const elf = @import("tests").fixtures.constants.elf.layout;
 const entry = @import("fixtureasm").entry;

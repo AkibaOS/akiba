@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const constants = @import("tests").guest.constants.acquisition;
 const efi = @import("hikari").efi;
 const errors = @import("hikari").fs.errors.afs.reader;

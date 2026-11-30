@@ -48,7 +48,7 @@ pub fn publishedStats() !void {
     try std.testing.expectEqual(constants.AFS_FIRST_LBA, report.AfsFirstSector);
     try std.testing.expectEqual(constants.AFS_LAST_LBA, report.AfsLastSector);
     try std.testing.expectEqual(@as(u64, constants.BOOTLOADER_BYTES.len), report.BootloaderBytes);
-    const Header = @import("shared").afs.types.volume.VolumeHeader;
+    const Header = @import("sdk").afs.types.volume.VolumeHeader;
     var header: Header = undefined;
     try checks.io.readExact(image, report.AfsFirstSector * constants.SECTOR_BYTES, std.mem.asBytes(&header));
     try std.testing.expect(header.isValid());

@@ -2,7 +2,8 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
+const afswrite = @import("shared").afs;
 const tool = @import("mkafsdisk");
 
 const layout = tool.constants.disk;
@@ -69,7 +70,7 @@ pub fn volume(total_cells: u64, tree_nodes: u64, payload_cells: u64) PlanningErr
 }
 
 pub fn payloadCells(logical_size: u64) PlanningError!u32 {
-    return afs.write.unit.cellsNeeded(logical_size, afs.constants.sizes.DEFAULT_CELL_SIZE) catch |failure|
+    return afswrite.write.unit.cellsNeeded(logical_size, afs.constants.sizes.DEFAULT_CELL_SIZE) catch |failure|
         return if (failure == error.InvalidCell) PlanningError.InvalidGeometry else PlanningError.Overflow;
 }
 

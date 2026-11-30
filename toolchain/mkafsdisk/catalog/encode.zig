@@ -2,7 +2,8 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
+const afswrite = @import("shared").afs;
 const tool = @import("mkafsdisk");
 
 const Entry = tool.types.catalog.entry.Entry;
@@ -98,16 +99,16 @@ fn encodeKey(entry: Entry, destination: []u8) void {
 fn encodeCatalogRecord(entry: Entry, span: SpanDescriptor, destination: []u8) PlanningError!void {
     if (entry.Kind == .Stack) {
         if (!span.isEmpty() or span.StartCell != 0) return PlanningError.InvalidSpan;
-        const record = afs.write.stack.createStackRecord(entry.NodeId, entry.Timestamp, constants.STACK_MODE);
+        const record = afswrite.write.stack.createStackRecord(entry.NodeId, entry.Timestamp, constants.STACK_MODE);
         encodeValue(afs.types.catalog.StackRecord, record, destination);
         return;
     }
     const cells = try tool.image.geometry.payloadCells(entry.LogicalSize);
     if (span.CellCount != cells or (cells == 0 and span.StartCell != 0)) return PlanningError.InvalidSpan;
     _ = std.math.add(u64, span.StartCell, span.CellCount) catch return PlanningError.Overflow;
-    const channel = afs.write.unit.createChannelInfo(entry.LogicalSize, span.StartCell, span.CellCount, afs.constants.sizes.DEFAULT_CELL_SIZE) catch |failure|
+    const channel = afswrite.write.unit.createChannelInfo(entry.LogicalSize, span.StartCell, span.CellCount, afs.constants.sizes.DEFAULT_CELL_SIZE) catch |failure|
         return if (failure == error.Overflow) PlanningError.Overflow else PlanningError.InvalidSpan;
-    const record = afs.write.stack.createUnitRecord(entry.NodeId, entry.Timestamp, constants.UNIT_MODE, channel);
+    const record = afswrite.write.stack.createUnitRecord(entry.NodeId, entry.Timestamp, constants.UNIT_MODE, channel);
     encodeValue(afs.types.catalog.UnitRecord, record, destination);
 }
 

@@ -29,5 +29,4 @@ pub const SERVICE_SUFFIX = ".service";
 pub const LIBRARY_SUFFIX = ".lib";
 pub const MANIFEST_UNIT = "bundle.world";
 pub const BINARY_UNIT = "binary";
-pub const AFS_IDENTITY = "afs";
 pub const AHCI_IDENTITY = "ahci";

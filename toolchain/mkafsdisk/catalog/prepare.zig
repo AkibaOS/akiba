@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const tool = @import("mkafsdisk");
 
 pub fn prepare(allocator: std.mem.Allocator, source: []const u8, partition_size_bytes: u64) !tool.types.filesystem.FilesystemPlan {

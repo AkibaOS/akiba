@@ -4,7 +4,7 @@ const std = @import("std");
 
 const block = @import("sdk").storage.client.block;
 const invoke = @import("shared").invocation.call.native;
-const magic = @import("shared").afs.constants.magic;
+const magic = @import("sdk").afs.constants.magic;
 const wire = @import("sdk").storage.constants.postman;
 
 const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;

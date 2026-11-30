@@ -2,13 +2,13 @@
 
 const std = @import("std");
 
-const codec = @import("shared").afs.service.request;
+const codec = @import("sdk").afs.service.request;
 const copy = @import("mirai").user.copy.transfer;
 const fixtures = @import("tests").fixtures.strings.bundle;
 const harness = @import("tests").guest.postman.harness;
 const kata = @import("mirai").kata;
 const labels = @import("tests").guest.strings.ahci.bundle;
-const letters = @import("shared").afs.constants.service.postman;
+const letters = @import("sdk").afs.constants.service.postman;
 const limits = @import("sdk").postman.constants.protocol;
 const locations = @import("tests").guest.constants.postman.transport;
 const memory = @import("mirai").user.memory;
@@ -20,7 +20,7 @@ const witness = @import("tests").guest.constants.ahci.fixture;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const Call = @import("sdk").postman.types.call.Call;
-const Entry = @import("shared").afs.types.read.list.Entry;
+const Entry = @import("sdk").afs.types.read.list.Entry;
 const Inventory = @import("shared").device.types.inventory.Entry;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
 

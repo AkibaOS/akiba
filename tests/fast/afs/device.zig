@@ -2,9 +2,9 @@
 
 const std = @import("std");
 
-const block = @import("shared").afs.types.block;
+const block = @import("sdk").afs.types.block;
 const constants = @import("tests").fast.constants.storage;
-const errors = @import("shared").afs.errors.block;
+const errors = @import("sdk").afs.errors.block;
 const fixtures = @import("tests").fast.types.storage;
 
 pub fn create() fixtures.ByteDevice {

@@ -2,9 +2,9 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const block = @import("sdk").storage.client.block;
-const install = @import("shared").location.strings.installed.paths;
+const identity = @import("sdk").afs.strings.identity;
 const wire = @import("sdk").storage.constants.postman;
 
 const Mount = afs.types.service.mount.Mount;
@@ -13,7 +13,7 @@ const View = @import("sdk").entry.types.record.view.View;
 
 pub fn parameters(launch: View) !Mount {
     if (launch.LauncherID == 0 or launch.Parameters.len != @sizeOf(Mount) or
-        !std.mem.eql(u8, launch.Identity, install.AFS_IDENTITY)) return error.InvalidMount;
+        !std.mem.eql(u8, launch.Identity, identity.IDENTITY)) return error.InvalidMount;
     const result = std.mem.bytesToValue(Mount, launch.Parameters[0..@sizeOf(Mount)]);
     if (result.WeaverID == 0 or result.BlockProviderID == 0 or result.LastSector == 0) return error.InvalidMount;
     return result;

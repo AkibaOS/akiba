@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const capacity = @import("tests").fast.image.constants.capacity;
 const constants = @import("tests").fast.image.constants.emission;
 const esp = @import("tests").fast.image.esp;

@@ -1,6 +1,6 @@
 //! Firmware Ownership For A Shared Mounted AFS Catalog
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const efi = @import("hikari").efi;
 const operations = @import("hikari").fs.afs.reader;
 

@@ -1,6 +1,6 @@
 //! AFS Capacity Regression Fixture Types
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const tool = @import("mkafsdisk");
 
 pub const VolumeCase = struct {

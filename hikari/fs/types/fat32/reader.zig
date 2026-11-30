@@ -5,7 +5,7 @@ const std = @import("std");
 const efi = @import("hikari").efi;
 const errors = @import("hikari").fs.errors;
 const fat32 = @import("shared").fat32;
-const locations = @import("shared").location;
+const locations = @import("sdk").location;
 const types = @import("hikari").fs.types;
 
 const AllocatedBuffer = types.fat32.buffer.AllocatedBuffer;

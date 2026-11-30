@@ -44,11 +44,13 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     supervisor.addImport(names.EXECUTABLE_PULSE, supervisor);
     supervisor.addImport(names.MODULE_SHARED, modules.Shared);
     supervisor.addImport(names.MODULE_COMMON, modules.Common);
+    supervisor.addImport(names.MODULE_SDK, modules.Sdk);
     checks.addImport(names.EXECUTABLE_PULSE, supervisor);
     const tool = builder.createModule(.{ .root_source_file = builder.path(paths.MKAFSDISK_ROOT) });
     tool.addImport(names.EXECUTABLE_MKAFSDISK, tool);
     tool.addImport(names.MODULE_COMMON, modules.Common);
     tool.addImport(names.MODULE_SHARED, modules.Shared);
+    tool.addImport(names.MODULE_SDK, modules.Sdk);
     checks.addImport(names.EXECUTABLE_MKAFSDISK, tool);
     const keyboard = executable.project(builder, modules.Sdk, paths.KEYBOARD_DECODER);
     const display = executable.project(builder, modules.Sdk, paths.DISPLAY_PIXELS);

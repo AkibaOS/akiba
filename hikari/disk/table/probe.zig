@@ -1,7 +1,7 @@
 //! Feed A Checked EFI Block Into The Shared GPT Reader
 
 const efi = @import("hikari").efi;
-const limits = @import("shared").afs.constants.sizes;
+const limits = @import("sdk").afs.constants.sizes;
 const select = @import("sdk").gpt.read.select;
 
 const AlignedBuffer = efi.types.buffer.claims.AlignedBuffer;

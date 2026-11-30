@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs.constants.magic;
+const afs = @import("sdk").afs.constants.magic;
 const attachment = @import("mirai").device.ahci.attachment;
 const boot = @import("mirai").boot.sequence.state;
 const config = @import("tests").machine.config;

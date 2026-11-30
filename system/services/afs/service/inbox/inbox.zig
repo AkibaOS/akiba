@@ -1,16 +1,16 @@
 //! Serve AFS Requests From The Initial System Owner
 
-const invoke = @import("shared").invocation.call.native;
-const letters = @import("shared").afs.constants.service.postman;
+const invoke = @import("sdk").invocation.call.native;
+const letters = @import("sdk").afs.constants.service.postman;
 const limits = @import("sdk").postman.constants.protocol;
-const request = @import("afs").service.request;
+const request = @import("../request/request.zig");
 
-const Catalog = @import("shared").afs.types.reader.Catalog;
+const Catalog = @import("sdk").afs.types.reader.Catalog;
 const Header = @import("sdk").postman.types.letter.Header;
-const Mount = @import("shared").afs.types.service.mount.Mount;
-const RecentUnit = @import("afs").types.service.unit.RecentUnit;
-const Reply = @import("afs").types.service.reply.Reply;
-const Status = @import("shared").invocation.types.protocol.Status;
+const Mount = @import("sdk").afs.types.service.mount.Mount;
+const RecentUnit = @import("../../types/service/unit.zig").RecentUnit;
+const Reply = @import("../../types/service/reply.zig").Reply;
+const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn listen(catalog: *const Catalog, settings: Mount, supervisor: u64, scratch: []u8) noreturn {
     var incoming: [limits.MAX_PAYLOAD_BYTES]u8 = undefined;

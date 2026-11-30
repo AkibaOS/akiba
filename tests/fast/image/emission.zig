@@ -2,7 +2,8 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
+const afswrite = @import("shared").afs;
 const capacity = @import("tests").fast.image.constants.capacity;
 const constants = @import("tests").fast.image.constants.emission;
 const fixture = @import("tests").fast.image.fixture;
@@ -120,7 +121,7 @@ pub fn emittedBitmapCoversCellsPastTheFormerThreshold() !void {
     try std.testing.expectEqual(constants.BITMAP_TOTAL_CELLS, image.Header.TotalCells);
     try std.testing.expectEqual(constants.BITMAP_INDEX_START, image.Header.IndexSpan.StartCell);
     try std.testing.expectEqual(@as(u64, capacity.EMPTY_TREE_NODES), image.Header.IndexSpan.CellCount);
-    try std.testing.expectEqual(@as(u32, constants.BITMAP_BYTES), afs.write.allocate.bitmapSize(image.Header.TotalCells));
+    try std.testing.expectEqual(@as(u32, constants.BITMAP_BYTES), afswrite.write.allocate.bitmapSize(image.Header.TotalCells));
     try expectSummary(&image);
     try lookup.expectLeafChain(&image);
     try expectAllocation(&image, constants.BITMAP_CELLS, constants.BITMAP_USED_CELLS);
@@ -186,14 +187,14 @@ fn expectAllocation(image: *types.AFSImage, map_cells: usize, used_cells: usize)
     const reader = io.reader(image);
     try reader.readCells(image.Header.AllocationMapSpan.StartCell, bitmap);
     const data_start = try std.math.add(u64, image.Header.IndexSpan.StartCell, image.Header.IndexSpan.CellCount);
-    const map = try afs.types.allocation.AllocationMap.init(bitmap, image.Header.TotalCells, @intCast(data_start));
+    const map = try afswrite.types.allocation.AllocationMap.init(bitmap, image.Header.TotalCells, @intCast(data_start));
     for (0..used_cells) |cell| try std.testing.expect(map.isAllocated(@intCast(cell)));
     try std.testing.expect(!map.isAllocated(@intCast(used_cells)));
     try std.testing.expect(!map.isAllocated(image.Header.TotalCells - 1));
     if (image.Header.TotalCells > constants.FORMER_UNCOVERED_CELL) try std.testing.expect(!map.isAllocated(constants.FORMER_UNCOVERED_CELL));
     try std.testing.expectEqual(image.Header.TotalCells - @as(u32, @intCast(used_cells)), image.Header.FreeCells);
     try std.testing.expectEqual(image.Header.FreeCells, map.freeCount());
-    const bitmap_bytes: usize = afs.write.allocate.bitmapSize(image.Header.TotalCells);
+    const bitmap_bytes: usize = afswrite.write.allocate.bitmapSize(image.Header.TotalCells);
     try std.testing.expectEqual(constants.BITMAP_LAST_BYTE, bitmap[bitmap_bytes - 1]);
     try std.testing.expect(std.mem.allEqual(u8, bitmap[bitmap_bytes..], constants.PADDING_BYTE));
 }

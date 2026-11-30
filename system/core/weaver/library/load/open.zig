@@ -2,11 +2,11 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const elf = @import("shared").elf;
 const library = @import("weaver").library;
 const location = @import("shared").location.strings.installed.paths;
-const separators = @import("shared").location.constants.separators;
+const separators = @import("sdk").location.constants.separators;
 
 const Library = library.types.library.Library;
 const LibraryError = library.errors.library.LibraryError;

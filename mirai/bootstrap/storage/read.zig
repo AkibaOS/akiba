@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const bounds = @import("shared").bundle.constants.contract;
 const selection = @import("mirai").bootstrap.storage.selection;
 const transfer = @import("mirai").bootstrap.storage.transfer;

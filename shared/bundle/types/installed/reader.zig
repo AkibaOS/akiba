@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const Entry = @import("shared").afs.types.read.list.Entry;
+const Entry = @import("sdk").afs.types.read.list.Entry;
 const ReadError = @import("shared").bundle.errors.installed.reader.ReadError;
 
 pub const Reader = struct {

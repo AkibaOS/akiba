@@ -2,7 +2,8 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
+const afswrite = @import("shared").afs;
 const geometry = @import("tests").fixtures.constants.catalog;
 const names = @import("tests").fixtures.strings.catalog;
 
@@ -19,7 +20,7 @@ pub fn device(cells: *LibraryCells, library_bytes: []const u8, identity: []const
         .Bytes = library_bytes,
         .Identity = identity,
         .Missing = missing,
-        .PayloadCells = try afs.write.unit.cellsNeeded(library_bytes.len, geometry.CELL_SIZE),
+        .PayloadCells = try afswrite.write.unit.cellsNeeded(library_bytes.len, geometry.CELL_SIZE),
     };
     return .{ .Context = cells, .ReadFn = read, .CellSize = geometry.CELL_SIZE, .TotalCells = total(cells) };
 }
@@ -75,20 +76,20 @@ fn leaf(cells: *const LibraryCells, destination: []u8) !void {
     const node: Node = .{ .Height = 1, .RecordCount = records(cells) };
     @memcpy(destination[0..@sizeOf(Node)], std.mem.asBytes(&node));
     var position: usize = @sizeOf(Node);
-    try add(destination, &position, 0, origin.ORIGIN, names.ROOT, afs.write.stack.createStackRecord(origin.ORIGIN_STACK, 0, geometry.STACK_MODE));
-    try add(destination, &position, 1, origin.ORIGIN_STACK, names.LIBRARIES, afs.write.stack.createStackRecord(geometry.INSTALLED_ID, 0, geometry.STACK_MODE));
-    try add(destination, &position, 2, origin.ORIGIN_STACK, names.SYSTEM, afs.write.stack.createStackRecord(geometry.SYSTEM_ID, 0, geometry.STACK_MODE));
-    try add(destination, &position, 3, geometry.SYSTEM_ID, names.LIBRARIES, afs.write.stack.createStackRecord(geometry.SYSTEM_LIBRARIES_ID, 0, geometry.STACK_MODE));
-    const author = try afs.write.unit.createChannelInfo(cells.Bytes.len, geometry.DATA_START, cells.PayloadCells, geometry.CELL_SIZE);
-    try add(destination, &position, 4, geometry.INSTALLED_ID, cells.Identity, afs.write.stack.createUnitRecord(geometry.AUTHOR_UNIT_ID, 0, geometry.UNIT_MODE, author));
+    try add(destination, &position, 0, origin.ORIGIN, names.ROOT, afswrite.write.stack.createStackRecord(origin.ORIGIN_STACK, 0, geometry.STACK_MODE));
+    try add(destination, &position, 1, origin.ORIGIN_STACK, names.LIBRARIES, afswrite.write.stack.createStackRecord(geometry.INSTALLED_ID, 0, geometry.STACK_MODE));
+    try add(destination, &position, 2, origin.ORIGIN_STACK, names.SYSTEM, afswrite.write.stack.createStackRecord(geometry.SYSTEM_ID, 0, geometry.STACK_MODE));
+    try add(destination, &position, 3, geometry.SYSTEM_ID, names.LIBRARIES, afswrite.write.stack.createStackRecord(geometry.SYSTEM_LIBRARIES_ID, 0, geometry.STACK_MODE));
+    const author = try afswrite.write.unit.createChannelInfo(cells.Bytes.len, geometry.DATA_START, cells.PayloadCells, geometry.CELL_SIZE);
+    try add(destination, &position, 4, geometry.INSTALLED_ID, cells.Identity, afswrite.write.stack.createUnitRecord(geometry.AUTHOR_UNIT_ID, 0, geometry.UNIT_MODE, author));
     if (!cells.Missing) {
-        const system = try afs.write.unit.createChannelInfo(cells.Bytes.len, geometry.DATA_START + cells.PayloadCells, cells.PayloadCells, geometry.CELL_SIZE);
-        try add(destination, &position, 5, geometry.SYSTEM_LIBRARIES_ID, cells.Identity, afs.write.stack.createUnitRecord(geometry.SYSTEM_UNIT_ID, 0, geometry.UNIT_MODE, system));
+        const system = try afswrite.write.unit.createChannelInfo(cells.Bytes.len, geometry.DATA_START + cells.PayloadCells, cells.PayloadCells, geometry.CELL_SIZE);
+        try add(destination, &position, 5, geometry.SYSTEM_LIBRARIES_ID, cells.Identity, afswrite.write.stack.createUnitRecord(geometry.SYSTEM_UNIT_ID, 0, geometry.UNIT_MODE, system));
     }
 }
 
 fn add(destination: []u8, position: *usize, index: usize, parent: u32, name: []const u8, record: anytype) !void {
-    const key = try afs.write.stack.createIndexKey(parent, name);
+    const key = try afswrite.write.stack.createIndexKey(parent, name);
     const limit = destination.len - @as(usize, geometry.PRESENT_RECORDS) * @sizeOf(u16);
     if (position.* + key.KeyLength + @sizeOf(@TypeOf(record)) > limit) return error.InvalidFixture;
     offset(destination, index, position.*);

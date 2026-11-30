@@ -38,7 +38,6 @@ pub const STEP_SDK = "sdk";
 pub const STEP_BINARIES = "binaries";
 pub const SDK_DESCRIPTION = "Install the native SDK and shared entry object";
 pub const EXECUTABLE_PULSE = "pulse";
-pub const EXECUTABLE_AFS = "afs";
 pub const EXECUTABLE_AHCI = "ahci";
 
 pub const IMPORT_FONT = "font";

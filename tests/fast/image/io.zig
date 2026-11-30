@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const types = @import("tests").fast.types.image.fixtures;
 
 const AFSImage = types.AFSImage;

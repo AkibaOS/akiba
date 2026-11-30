@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const files = @import("tests").fast.image;
 const fixtures = @import("tests").fixtures.strings.bundle;
 const geometry = @import("tests").fast.constants.image.fixtures;
 const installed = @import("shared").bundle.installed;
-const iterator = @import("shared").location.types.iterator;
+const iterator = @import("sdk").location.types.iterator;
 const limits = @import("tests").fast.constants.bundle.limits;
 const manifest = @import("shared").bundle.manifest.read;
 const names = @import("tests").fast.strings.image.witnesses;

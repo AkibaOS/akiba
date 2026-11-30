@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const base = @import("hikari").efi.types.base;
 const block = @import("hikari").efi.types.block;
 const boot = @import("hikari").efi.types.services.boot;

@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const iterator = @import("shared").location.types.iterator;
+const iterator = @import("sdk").location.types.iterator;
 const strings = @import("tests").fast.strings.foundation.vectors;
 
 pub fn emptyPaths() !void {

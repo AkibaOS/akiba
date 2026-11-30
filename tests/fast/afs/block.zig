@@ -2,10 +2,10 @@
 
 const std = @import("std");
 
-const block = @import("shared").afs.types.block;
+const block = @import("sdk").afs.types.block;
 const constants = @import("tests").fast.constants.storage;
 const device = @import("tests").fast.afs.device;
-const errors = @import("shared").afs.errors.block;
+const errors = @import("sdk").afs.errors.block;
 const fixtures = @import("tests").fast.types.storage;
 
 pub fn singleCellCallbacks() !void {

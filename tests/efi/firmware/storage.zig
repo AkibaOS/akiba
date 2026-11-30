@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const abort = @import("hikari").sequence.cleanup;
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const base = @import("hikari").efi.types.base;
 const claimtypes = @import("hikari").sequence.types.cleanup.claims;
 const codes = @import("hikari").efi.constants.status.codes;

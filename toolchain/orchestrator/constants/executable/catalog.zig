@@ -1,5 +1,6 @@
 //! Shipped Native Projects And Their Deployment Destinations
 
+const afs = @import("../../../../sdk/afs/strings/identity.zig");
 const installed = @import("../../../../shared/location/strings/installed/paths.zig");
 const names = @import("../../strings/names.zig");
 const paths = @import("../../strings/paths.zig");
@@ -21,9 +22,8 @@ pub const BINARIES = .{
         .Destination = .{ .Package = .Driver },
     },
     .Afs = Definition{
-        .Name = names.EXECUTABLE_AFS,
+        .Name = afs.IDENTITY,
         .Root = paths.AFS_ROOT,
-        .Source = paths.AFS_SOURCE,
         .Profile = .Fixed,
         .Destination = .{ .Package = .Service },
     },

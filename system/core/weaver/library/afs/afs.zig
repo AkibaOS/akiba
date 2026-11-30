@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const library = @import("weaver").library;
 const location = @import("shared").location.strings.installed.paths;
 

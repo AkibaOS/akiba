@@ -1,9 +1,9 @@
 //! AFS Stack Write Operations
 
-const constants = @import("shared").afs.constants;
+const constants = @import("sdk").afs.constants;
 const errors = @import("shared").afs.errors;
-const separators = @import("shared").location.constants.separators;
-const types = @import("shared").afs.types;
+const separators = @import("sdk").location.constants.separators;
+const types = @import("sdk").afs.types;
 
 const ChannelInfo = types.volume.ChannelInfo;
 const IndexKey = types.btree.records.IndexKey;

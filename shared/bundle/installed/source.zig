@@ -2,10 +2,10 @@
 
 const std = @import("std");
 
-const service = @import("shared").afs.service.client;
+const service = @import("sdk").afs.service.client;
 
-const Client = @import("shared").afs.types.service.client.Client;
-const Entry = @import("shared").afs.types.read.list.Entry;
+const Client = @import("sdk").afs.types.service.client.Client;
+const Entry = @import("sdk").afs.types.read.list.Entry;
 const ReadError = @import("shared").bundle.errors.installed.reader.ReadError;
 const Reader = @import("shared").bundle.types.installed.reader.Reader;
 

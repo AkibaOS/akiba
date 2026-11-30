@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
 const tool = @import("mkafsdisk");
 
 const Entry = tool.types.catalog.entry.Entry;

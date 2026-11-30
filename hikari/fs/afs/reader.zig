@@ -2,8 +2,8 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
-const catalog = @import("shared").afs.read.catalog;
+const afs = @import("sdk").afs;
+const catalog = @import("sdk").afs.read.catalog;
 const efi = @import("hikari").efi;
 
 const BlockError = afs.errors.block.BlockError;

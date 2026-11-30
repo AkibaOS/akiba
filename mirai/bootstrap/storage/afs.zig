@@ -5,7 +5,7 @@ const std = @import("std");
 const authority = @import("mirai").bootstrap.storage.provider;
 const guard = @import("asm").interrupts.guard;
 const image = @import("mirai").bootstrap.image;
-const install = @import("shared").location.strings.installed.paths;
+const identity = @import("sdk").afs.strings.identity;
 const kata = @import("mirai").kata;
 const memory = @import("mirai").memory.allocator.native;
 const postman = @import("mirai").postman;
@@ -16,7 +16,7 @@ const weaver = @import("mirai").bootstrap.weaver.handoff;
 
 const Image = @import("mirai").bootstrap.types.storage.image.Image;
 const Kata = kata.types.kata.Kata;
-const Mount = @import("shared").afs.types.service.mount.Mount;
+const Mount = @import("sdk").afs.types.service.mount.Mount;
 const Started = @import("mirai").bootstrap.types.storage.afs.Started;
 const Thread = @import("mirai").thread.types.thread.Thread;
 
@@ -56,7 +56,7 @@ pub fn start(caller: *Thread, ahci: u64) !u64 {
     const prepared = try image.prepare.prepare(caller.Owner, source.Bytes, .{
         .StackBase = stack.BASE,
         .StackPages = stack.PAGES,
-        .Record = .{ .Identity = install.AFS_IDENTITY, .Parameters = std.mem.asBytes(&mount) },
+        .Record = .{ .Identity = identity.IDENTITY, .Parameters = std.mem.asBytes(&mount) },
     });
     errdefer image.abort.abort(prepared) catch @panic(rollback.ROLLBACK_FAILED);
     try authority.bindAfs(caller.Owner.ID, ahci, prepared.Owner);

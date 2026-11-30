@@ -2,7 +2,8 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
+const afs = @import("sdk").afs;
+const afswrite = @import("shared").afs;
 const storage = @import("tests").fast.constants.storage;
 
 const BlockError = afs.errors.block.BlockError;
@@ -15,7 +16,7 @@ pub fn duplicate() !void {
     describe(&cells[0], .{ .Height = 1, .RecordCount = 1, .ForwardLink = 2 });
     describe(&cells[1], .{ .Height = 1, .RecordCount = 2, .BackwardLink = 1 });
     describe(&cells[2], .{ .Height = 2, .RecordCount = 2, .NodeType = afs.constants.btree.records.NODE_TYPE_INDEX });
-    const unit = afs.write.stack.createUnitRecord(afs.constants.nodes.FIRST_USER, 0, 0, .{});
+    const unit = afswrite.write.stack.createUnitRecord(afs.constants.nodes.FIRST_USER, 0, 0, .{});
     const first = @sizeOf(Descriptor);
     _ = try record(&cells[0], first, 0, 'B', unit);
     const second = try record(&cells[1], first, 0, 'C', unit);
@@ -38,7 +39,7 @@ fn describe(output: []u8, descriptor: Descriptor) void {
 }
 
 fn record(output: []u8, start: usize, ordinal: usize, name: u8, payload: anytype) !usize {
-    const key = try afs.write.stack.createIndexKey(afs.constants.nodes.ORIGIN_STACK, &.{name});
+    const key = try afswrite.write.stack.createIndexKey(afs.constants.nodes.ORIGIN_STACK, &.{name});
     const value = start + key.KeyLength;
     @memcpy(output[start..value], std.mem.asBytes(&key)[0..key.KeyLength]);
     @memcpy(output[value..][0..@sizeOf(@TypeOf(payload))], std.mem.asBytes(&payload));

@@ -2,13 +2,13 @@
 
 const std = @import("std");
 
-const afs = @import("shared").afs;
-const letters = @import("shared").afs.constants.service.postman;
+const afs = @import("sdk").afs;
+const letters = @import("sdk").afs.constants.service.postman;
 const limits = @import("sdk").postman.constants.protocol;
 
 const Catalog = afs.types.reader.Catalog;
-const RecentUnit = @import("afs").types.service.unit.RecentUnit;
-const Reply = @import("afs").types.service.reply.Reply;
+const RecentUnit = @import("../../types/service/unit.zig").RecentUnit;
+const Reply = @import("../../types/service/reply.zig").Reply;
 const Request = afs.types.service.request.Request;
 const UnitRecord = afs.types.catalog.UnitRecord;
 

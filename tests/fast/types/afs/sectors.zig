@@ -2,7 +2,7 @@
 
 const values = @import("tests").fast.constants.afs.sectors;
 
-const VolumeHeader = @import("shared").afs.types.volume.VolumeHeader;
+const VolumeHeader = @import("sdk").afs.types.volume.VolumeHeader;
 
 pub const Trace = struct {
     Header: VolumeHeader = .{ .CellSize = values.CELL_BYTES, .TotalCells = values.CELLS },
