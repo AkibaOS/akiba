@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const activate = @import("staging").tree.activate;
 const bounds = @import("staging").constants.bounds;
 const labels = @import("staging").strings.command;
 const links = @import("staging").tree.links;
@@ -33,7 +34,7 @@ pub fn stage(allocator: std.mem.Allocator, output: []const u8, arguments: []cons
             }
         }
     }
-    try parent.rename(temporary, labels.TREE);
+    try activate.move(parent, temporary, labels.TREE, labels.STAGE_ACTIVATION);
 }
 
 pub fn tree(allocator: std.mem.Allocator, source_path: []const u8, destination: std.fs.Dir) !void {

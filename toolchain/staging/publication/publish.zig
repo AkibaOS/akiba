@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const activate = @import("staging").tree.activate;
 const compare = @import("staging").tree.compare;
 const copy = @import("staging").tree.copy;
 const labels = @import("staging").strings.command;
@@ -31,7 +32,9 @@ pub fn disk(allocator: std.mem.Allocator, source: []const u8, image: []const u8,
     defer generations.close();
     try ordinary(try std.fs.path.join(owned, &.{ storage_path, labels.PUBLICATION_LOCK }));
     var lock = generations.createFile(labels.PUBLICATION_LOCK, .{ .read = true, .truncate = false, .lock = .exclusive, .lock_nonblocking = true }) catch |failure| {
-        return if (failure == error.WouldBlock or failure == error.FileBusy) error.PublicationBusy else failure;
+        if (failure == error.WouldBlock or failure == error.FileBusy) return error.PublicationBusy;
+        std.debug.print(labels.LOCK_FAILED, .{ destination, @errorName(failure) });
+        return failure;
     };
     defer lock.close();
     const old = try current(owned, destination);
@@ -44,23 +47,26 @@ pub fn disk(allocator: std.mem.Allocator, source: []const u8, image: []const u8,
     const scratch = try copy.reserve(owned, generations);
     var retained = false;
     defer if (!retained) copy.remove(generations, scratch);
-    try prepare(owned, generations, scratch, source, image);
+    prepare(owned, generations, scratch, source, image) catch |failure| {
+        std.debug.print(labels.PREPARE_FAILED, .{ destination, @errorName(failure) });
+        return failure;
+    };
     if (!std.meta.eql(old, try current(owned, destination))) return error.PublicationChanged;
     const previous = try std.fs.path.join(owned, &.{ storage, scratch, labels.PREVIOUS });
     const candidate = try std.fs.path.join(owned, &.{ storage, scratch, labels.TREE });
     const saved = try std.fs.path.join(owned, &.{ folder, previous });
     errdefer if (retained) {
-        if (parent.rename(previous, name)) |_| {
+        if (activate.move(parent, previous, name, labels.RESTORE_GENERATION)) |_| {
             retained = false;
         } else |_| {
             std.debug.print(labels.ROLLBACK_FAILED, .{saved});
         }
     };
     if (old.Exists) {
-        try parent.rename(name, previous);
+        try activate.move(parent, name, previous, labels.ARCHIVE_GENERATION);
         retained = true;
     }
-    try parent.rename(candidate, name);
+    try activate.move(parent, candidate, name, labels.ACTIVATE_GENERATION);
     if (retained) std.debug.print(labels.PRESERVED, .{saved});
     std.debug.print(labels.PUBLISHED, .{published});
 }
