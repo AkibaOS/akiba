@@ -6,6 +6,7 @@ const afs = @import("sdk").afs;
 const files = @import("tests").fast.image;
 const fixtures = @import("tests").fixtures.strings.bundle;
 const geometry = @import("tests").fast.constants.image.fixtures;
+const identities = @import("sdk").device.identity.catalog;
 const installed = @import("shared").bundle.installed;
 const iterator = @import("sdk").location.types.iterator;
 const limits = @import("tests").fast.constants.bundle.limits;
@@ -17,6 +18,7 @@ const shapes = @import("tests").fast.strings.bundle.shape;
 
 const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
 const Entry = afs.types.read.list.Entry;
+const Identity = @import("sdk").device.types.contract.Identity;
 const Image = @import("tests").fast.types.bundle.image.Image;
 const ReadError = @import("shared").bundle.errors.installed.reader.ReadError;
 const Reader = @import("shared").bundle.types.installed.reader.Reader;
@@ -44,7 +46,8 @@ pub fn verify(binary: []const u8) !void {
     const driver = try installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, binary.len);
     defer allocator.free(driver.Bytes);
     try std.testing.expect(driver.Description.Type == .Driver);
-    try std.testing.expect(manifest.supports(driver.Description, .Keyboard, .Ps2Keyboard, 1));
+    const identity: Identity = .{ .Interface = .Keyboard, .Compatible = identities.compatible(fixtures.PS2_COMPATIBLE).? };
+    try std.testing.expectEqual(.Compatible, manifest.rank(driver.Description, identity, 1).?);
     try std.testing.expectEqualSlices(u8, binary, driver.Bytes);
     try std.testing.expectError(error.TooLarge, installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, binary.len - 1));
     try std.testing.expectError(error.MissingManifest, installed.resolve.open(reader, allocator, .SystemBinary, fixtures.LOOSE_ID, binary.len));

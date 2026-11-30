@@ -29,6 +29,10 @@ test "typed provider selection refuses ambiguous and incompatible choices withou
     try typed.selection();
 }
 
+test "same-class PCI devices select their exact drivers before a generic match" {
+    try typed.ranksMeasuredDevices();
+}
+
 test "Persona scratch memory reuses a freed tail without requiring new mapped pages" {
     try memory.reusesFreedTail();
 }

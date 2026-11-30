@@ -20,9 +20,11 @@ pub const CYCLE = "service left binary=files { after right; }\nservice right bin
 pub const STABLE_ORDER = "provider block\nservice reader binary=files { after block; }\nservice neither binary=files\n";
 pub const BACKWARD_ORDER = "service reader binary=files { after block; }\nprovider block\nservice neither binary=files\n";
 pub const NUMERIC = "service disk device=ahci location=0x3800\n";
-pub const DRIVER = "bundle abi=1 type=driver { provides \"block\" version=1; matches \"pci.ahci\"; }\n";
-pub const WRONG_DRIVER = "bundle abi=1 type=driver { provides \"block\" version=2; matches \"pci.ahci\"; }\n";
+pub const DRIVER = "bundle abi=1 type=driver { provides \"block\" version=1; matches compatible \"pci.class.010601\"; }\n";
+pub const WRONG_DRIVER = "bundle abi=1 type=driver { provides \"block\" version=2; matches compatible \"pci.class.010601\"; }\n";
 pub const SERVICE = "bundle abi=1 type=service\n";
+pub const FIRST_EXACT = "firstexact";
+pub const SECOND_EXACT = "secondexact";
 pub const PRIMARY = "primary";
 pub const ALTERNATE = "alternate";
 pub const FILES = "files";

@@ -2,12 +2,15 @@
 
 const inventory = @import("shared").device.types.instance;
 
+const EncodedIdentity = @import("sdk").device.types.contract.EncodedIdentity;
+
 pub const Kind = inventory.Kind;
 
 pub const Instance = struct {
     ID: u64,
     Kind: Kind,
     Location: u64,
+    Identity: EncodedIdentity,
 };
 
 pub const Assignment = struct {

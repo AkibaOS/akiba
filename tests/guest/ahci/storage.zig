@@ -3,8 +3,8 @@
 const std = @import("std");
 
 const attachment = @import("mirai").device.ahci.attachment;
-const codec = @import("shared").ahci.discover.location;
 const catalog = @import("sdk").device.identity.catalog;
+const codec = @import("shared").ahci.discover.location;
 const copy = @import("mirai").user.copy.transfer;
 const fixture = @import("tests").phase.constants.storage;
 const harness = @import("tests").guest.postman.harness;
@@ -13,6 +13,8 @@ const kata = @import("mirai").kata;
 const labels = @import("tests").guest.strings.drivers.input;
 const locations = @import("tests").guest.constants.postman.transport;
 const magic = @import("sdk").afs.constants.magic;
+const pci = @import("mirai").device.pci.configuration;
+const pci_fields = @import("shared").ahci.constants.discover.pci;
 const protocol = @import("sdk").storage.constants.postman;
 const quarantine = @import("mirai").device.ahci.quarantine;
 const sensei = @import("mirai").sensei;
@@ -97,7 +99,14 @@ fn inventory(primary: u64, secondary: u64) !void {
         if (entry.ID <= cursor) return error.InvalidInventoryOrder;
         cursor = entry.ID;
         if (entry.ID == first.ID or entry.ID == secondary) {
-            if (catalog.decode(&entry.CompatibleID) != .PciAhci or entry.Availability != .Available or entry.Assignment != .Committed) return error.InvalidInventoryState;
+            const reported = catalog.decodeIdentity(&entry.Identity) orelse return error.InvalidInventoryState;
+            const hardware = reported.Hardware orelse return error.InvalidInventoryState;
+            const location = try codec.decode(if (entry.ID == first.ID) first.Location else fixture.LOCATION);
+            const source = pci.source();
+            const identifier_word = source.Read(source.Context, location.Address, pci_fields.IDENTIFIER_OFFSET);
+            if (reported.Interface != .Block or hardware.Vendor != @as(u16, @truncate(identifier_word)) or
+                hardware.Device != @as(u16, @truncate(identifier_word >> @bitSizeOf(u16))) or
+                entry.Availability != .Available or entry.Assignment != .Committed) return error.InvalidInventoryState;
             if (entry.ID == first.ID) seen_primary = true;
             if (entry.ID == secondary) seen_secondary = true;
         }

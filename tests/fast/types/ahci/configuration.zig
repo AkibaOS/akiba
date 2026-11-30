@@ -4,6 +4,7 @@ const values = @import("tests").fast.constants.ahci.configuration;
 
 pub const Device = struct {
     Key: u16,
+    Identifier: u32 = values.IDENTIFIER,
     Class: u32 = values.AHCI_CLASS,
     Header: u32 = 0,
     Command: u16 = values.MEMORY_ENABLED,

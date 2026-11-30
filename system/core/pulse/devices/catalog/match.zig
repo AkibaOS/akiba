@@ -1,4 +1,4 @@
-//! Select One Compatible Installed Driver Without Falling Back From A Preference
+//! Select The Strongest Driver Match Without Overriding An Explicit Preference
 
 const std = @import("std");
 
@@ -6,17 +6,27 @@ const catalog = @import("sdk").device.identity.catalog;
 const manifest = @import("shared").bundle.manifest.read;
 
 const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
-const DeviceID = @import("sdk").device.types.contract.DeviceID;
-const Interface = @import("sdk").device.types.contract.Interface;
+const Identity = @import("sdk").device.types.contract.Identity;
+const Priority = @import("shared").bundle.types.manifest.descriptor.Priority;
 
-pub fn driver(candidates: []const Candidate, interface: Interface, compatible: DeviceID, preferred: ?[]const u8) error{ NoCompatible, Ambiguous, PreferenceInvalid }![]const u8 {
+pub fn driver(candidates: []const Candidate, identity: Identity, preferred: ?[]const u8) error{ NoCompatible, Ambiguous, PreferenceInvalid }![]const u8 {
+    const version = catalog.protocol(identity.Interface).Version;
     var selected: ?[]const u8 = null;
+    var best: Priority = .Compatible;
+    var tied = false;
     for (candidates) |candidate| {
-        if (preferred) |identity| if (!std.mem.eql(u8, identity, candidate.Identity)) continue;
-        if (candidate.State != .Description or !manifest.supports(candidate.State.Description, interface, compatible, catalog.protocol(interface).Version)) continue;
-        if (selected != null) return error.Ambiguous;
-        selected = candidate.Identity;
+        if (preferred) |name| if (!std.mem.eql(u8, candidate.Identity, name)) continue;
+        if (candidate.State != .Description) continue;
+        const priority = manifest.rank(candidate.State.Description, identity, version) orelse continue;
+        if (selected == null or @intFromEnum(priority) > @intFromEnum(best)) {
+            selected = candidate.Identity;
+            best = priority;
+            tied = false;
+        } else if (priority == best) {
+            tied = true;
+        }
     }
+    if (tied) return error.Ambiguous;
     return selected orelse if (preferred != null) error.PreferenceInvalid else error.NoCompatible;
 }
 

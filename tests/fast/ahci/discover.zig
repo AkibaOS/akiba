@@ -33,6 +33,17 @@ pub fn discoversFunctions() !void {
     try std.testing.expect(!trace.ReadGhost);
 }
 
+pub fn sameClassPair() ![2]Controller {
+    var trace: Trace = .{ .Devices = &.{
+        .{ .Key = values.SINGLE_SLOT, .Identifier = values.FIRST_HARDWARE },
+        .{ .Key = values.REMOTE_TARGET, .Identifier = values.SECOND_HARDWARE },
+    } };
+    var cursor: Cursor = .{};
+    const first = (try discovery.pci.next(source(&trace), &cursor)) orelse return error.TestUnexpectedResult;
+    const second = (try discovery.pci.next(source(&trace), &cursor)) orelse return error.TestUnexpectedResult;
+    return .{ first, second };
+}
+
 pub fn refusesResources() !void {
     var devices = [_]Device{.{ .Key = values.REMOTE_TARGET, .Bar = values.IO_BAR }};
     const device = &devices[0];
@@ -101,7 +112,7 @@ fn read(context: ?*anyopaque, address: Address, register: u8) u32 {
     for (trace.Devices) |device| {
         if (key != device.Key) continue;
         return switch (register) {
-            values.IDENTIFIER_OFFSET => values.IDENTIFIER,
+            values.IDENTIFIER_OFFSET => device.Identifier,
             values.COMMAND_OFFSET => device.Command,
             values.CLASS_OFFSET => device.Class,
             values.HEADER_OFFSET => device.Header,

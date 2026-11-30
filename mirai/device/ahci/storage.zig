@@ -13,6 +13,7 @@ const selected = @import("mirai").device.ahci.selected;
 const wire = @import("shared").ahci.constants.command.dma;
 
 const Disk = @import("mirai").device.types.ahci.disk.Disk;
+const Identity = @import("sdk").device.types.contract.Identity;
 const Location = @import("shared").ahci.types.discover.selection.Location;
 const Operation = @import("shared").ahci.types.command.operation.Operation;
 const Thread = @import("mirai").thread.types.thread.Thread;
@@ -20,12 +21,12 @@ const Volume = @import("shared").boot.types.volume.Volume;
 
 var records: [limits.MAX_INSTANCES]?Disk = @splat(null);
 
-pub fn register(location: Location) error{CapacityReached}!u64 {
+pub fn register(location: Location, identity: Identity) error{CapacityReached}!u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
     const key = codec.encode(location);
     if (instances.find(.Ahci, key)) |identifier| return identifier;
-    const identifier = instances.register(.Ahci, key) orelse return error.CapacityReached;
+    const identifier = instances.register(.Ahci, key, identity) orelse return error.CapacityReached;
     records[@intCast(identifier - 1)] = .{ .ID = identifier, .Location = location };
     return identifier;
 }

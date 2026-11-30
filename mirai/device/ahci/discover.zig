@@ -56,6 +56,6 @@ fn ports(device: Controller) !void {
             else => return failure,
         };
         const port = found orelse continue;
-        if (registers.detached(port)) _ = try storage.register(location);
+        if (registers.detached(port)) _ = try storage.register(location, device.Identity);
     }
 }

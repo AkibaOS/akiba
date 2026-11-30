@@ -1,9 +1,11 @@
 //! Authorize Only The Initial Boot Volume And Its AFS Provider
 
 const attachment = @import("mirai").device.ahci.attachment;
+const discovery = @import("shared").ahci.discover.pci;
 const guard = @import("asm").interrupts.guard;
 const instances = @import("mirai").device.instance.registry;
 const kata = @import("mirai").kata;
+const pci = @import("mirai").device.pci.configuration;
 const postman = @import("mirai").postman;
 const transport = @import("mirai").device.ahci.storage;
 
@@ -26,7 +28,8 @@ pub fn attach(supervisor: *const Kata, driver: *const Kata, disk: Handoff) !void
     defer guard.release(flags);
     if (binding != null or !kata.lifecycle.isPulse(supervisor)) return error.InvalidState;
     try attachment.verifyDetached(disk.Location);
-    const instance = try transport.register(disk.Location);
+    const controller = (try discovery.inspect(pci.source(), disk.Location.Address)) orelse return error.InvalidState;
+    const instance = try transport.register(disk.Location, controller.Identity);
     _ = try instances.reserve(instance, driver);
     binding = .{ .InstanceID = instance, .PulseID = supervisor.ID, .DriverID = driver.ID, .Volume = disk.Volume };
 }

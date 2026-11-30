@@ -8,6 +8,7 @@ const limits = @import("mirai").device.constants.instance.limits;
 const state = @import("mirai").kata.state;
 
 const Entry = @import("shared").device.types.inventory.Entry;
+const Identity = @import("sdk").device.types.contract.Identity;
 const Instance = @import("mirai").device.types.instance.record.Instance;
 const Kata = @import("mirai").kata.types.kata.Kata;
 const Kind = @import("mirai").device.types.instance.record.Kind;
@@ -17,13 +18,18 @@ var records: [limits.MAX_INSTANCES]Record = undefined;
 var count: usize = 0;
 var last_handle: u64 = 0;
 
-pub fn register(kind: Kind, location: u64) ?u64 {
+pub fn register(kind: Kind, location: u64, identity: Identity) ?u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
     if (find(kind, location)) |identifier| return identifier;
     if (count == records.len) return null;
     const identifier = count + 1;
-    records[count] = .{ .Device = .{ .ID = identifier, .Kind = kind, .Location = location } };
+    records[count] = .{ .Device = .{
+        .ID = identifier,
+        .Kind = kind,
+        .Location = location,
+        .Identity = catalog.encodeIdentity(identity),
+    } };
     count += 1;
     return identifier;
 }
@@ -45,11 +51,7 @@ pub fn next(after: u64) error{InvalidArgument}!?Entry {
     const item = records[@intCast(after)];
     return .{
         .ID = item.Device.ID,
-        .CompatibleID = catalog.encode(switch (item.Device.Kind) {
-            .Keyboard => .Ps2Keyboard,
-            .Ahci => .PciAhci,
-            .Framebuffer => .FirmwareFramebuffer,
-        }),
+        .Identity = item.Device.Identity,
         .Availability = if (item.Available) .Available else .Unavailable,
         .Assignment = if (item.Assignment) |held| if (held.Committed) .Committed else .Reserved else .None,
     };

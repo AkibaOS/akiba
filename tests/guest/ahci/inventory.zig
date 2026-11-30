@@ -33,10 +33,11 @@ pub fn prove(pulse: u64) !void {
     var display = false;
     while (try instances.next(last)) |entry| {
         last = entry.ID;
-        const name = std.mem.sliceTo(&entry.CompatibleID, 0);
-        keyboard = keyboard or std.mem.eql(u8, name, labels.PS2_ID);
-        ahci = ahci or std.mem.eql(u8, name, labels.AHCI_ID);
-        display = display or std.mem.eql(u8, name, labels.FRAMEBUFFER_ID);
+        const name = std.mem.sliceTo(&entry.Identity.Compatible, 0);
+        const exact = entry.Identity.Hardware[0] != 0;
+        keyboard = keyboard or (std.mem.eql(u8, name, labels.PS2_ID) and !exact);
+        ahci = ahci or (std.mem.eql(u8, name, labels.AHCI_ID) and exact);
+        display = display or (std.mem.eql(u8, name, labels.FRAMEBUFFER_ID) and !exact);
     }
     const destination = client.Data + locations.OUTPUT_OFFSET;
     var wrong_size = query(0, 0);

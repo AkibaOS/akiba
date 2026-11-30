@@ -4,6 +4,8 @@ const std = @import("std");
 
 const catalog = @import("sdk").device.identity.catalog;
 const compile = @import("pulse").world.policy.jobs;
+const discovery = @import("tests").fast.ahci.discover;
+const fixtures = @import("tests").fixtures.strings.bundle;
 const manifest = @import("shared").bundle.manifest.read;
 const parse = @import("pulse").world.parse.supervision;
 const policy = @import("pulse").supervision.plan.model;
@@ -14,8 +16,8 @@ const Entry = @import("shared").device.types.inventory.Entry;
 
 const ALLOCATOR = std.testing.allocator;
 const DISKS = [_]Entry{
-    .{ .ID = 7, .CompatibleID = catalog.encode(.PciAhci), .Availability = .Available, .Assignment = .None },
-    .{ .ID = 8, .CompatibleID = catalog.encode(.PciAhci), .Availability = .Available, .Assignment = .None },
+    .{ .ID = 7, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None },
+    .{ .ID = 8, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None },
 };
 
 pub fn grammar() !void {
@@ -93,7 +95,7 @@ pub fn selection() !void {
     defer incompatible.deinit();
     try std.testing.expectEqual(.NoCompatible, incompatible.Jobs[0].Admission.Refused);
     var unknown = DISKS[0];
-    unknown.CompatibleID = @splat(0);
+    unknown.Identity.Compatible = @splat(0);
     try std.testing.expectError(error.InvalidInventory, compile.make(ALLOCATOR, &automatic, &.{primary}, &.{}, &.{unknown}, null));
     var selected = try compile.make(ALLOCATOR, &explicit, &.{ primary, alternate }, &.{}, DISKS[0..1], null);
     defer selected.deinit();
@@ -119,6 +121,38 @@ pub fn selection() !void {
     try std.testing.expectEqual(.Present, std.meta.activeTag(preserved.Jobs[0].Admission));
     try std.testing.expectEqual(@as(usize, 1), policy.next(&early).Start);
     try std.testing.expect(policy.requiredReady(&early));
+}
+
+pub fn ranksMeasuredDevices() !void {
+    const measured = try discovery.sameClassPair();
+    var disks = DISKS;
+    for (&disks, measured) |*disk, controller| disk.Identity = catalog.encodeIdentity(controller.Identity);
+    try std.testing.expectEqualSlices(u8, &disks[0].Identity.Compatible, &disks[1].Identity.Compatible);
+    try std.testing.expect(!std.mem.eql(u8, &disks[0].Identity.Hardware, &disks[1].Identity.Hardware));
+    var automatic = try parse.parse(ALLOCATOR, samples.REQUIRED);
+    defer automatic.deinit();
+    const generic = try candidate(samples.PRIMARY, samples.DRIVER);
+    const alternate = try candidate(samples.ALTERNATE, samples.DRIVER);
+    const first = try candidate(samples.FIRST_EXACT, fixtures.EXACT_PCI_DRIVER);
+    const second = try candidate(samples.SECOND_EXACT, fixtures.SECOND_PCI_DRIVER);
+    var exact = try compile.make(ALLOCATOR, &automatic, &.{ generic, alternate, second, first }, &.{}, &disks, null);
+    defer exact.deinit();
+    try std.testing.expectEqualStrings(samples.FIRST_EXACT, exact.Jobs[0].Binary);
+    try std.testing.expectEqualStrings(samples.SECOND_EXACT, exact.Jobs[1].Binary);
+    var fallback = try compile.make(ALLOCATOR, &automatic, &.{ first, generic }, &.{}, &disks, null);
+    defer fallback.deinit();
+    try std.testing.expectEqualStrings(samples.FIRST_EXACT, fallback.Jobs[0].Binary);
+    try std.testing.expectEqualStrings(samples.PRIMARY, fallback.Jobs[1].Binary);
+    const rival = try candidate(samples.SECOND_EXACT, fixtures.EXACT_PCI_DRIVER);
+    var tied = try compile.make(ALLOCATOR, &automatic, &.{ first, generic, rival }, &.{}, &disks, null);
+    defer tied.deinit();
+    try std.testing.expectEqual(.Ambiguous, tied.Jobs[0].Admission.Refused);
+    var explicit = try parse.parse(ALLOCATOR, samples.PREFERRED);
+    defer explicit.deinit();
+    var preferred = try compile.make(ALLOCATOR, &explicit, &.{ first, alternate, second }, &.{}, &disks, null);
+    defer preferred.deinit();
+    try std.testing.expectEqualStrings(samples.ALTERNATE, preferred.Jobs[0].Binary);
+    try std.testing.expectEqualStrings(samples.ALTERNATE, preferred.Jobs[1].Binary);
 }
 
 pub fn rejectCliService() !void {
