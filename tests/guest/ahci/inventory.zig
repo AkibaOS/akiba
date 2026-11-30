@@ -27,10 +27,21 @@ pub fn prove(pulse: u64) !void {
         .Stack = fixtures.INVENTORY_STACK,
     });
     const first = (try instances.next(0)) orelse return error.InvalidFixture;
-    var last = first.ID;
-    while (try instances.next(last)) |entry| last = entry.ID;
+    var last: u64 = 0;
+    var keyboard = false;
+    var ahci = false;
+    var display = false;
+    while (try instances.next(last)) |entry| {
+        last = entry.ID;
+        const name = std.mem.sliceTo(&entry.CompatibleID, 0);
+        keyboard = keyboard or std.mem.eql(u8, name, labels.PS2_ID);
+        ahci = ahci or std.mem.eql(u8, name, labels.AHCI_ID);
+        display = display or std.mem.eql(u8, name, labels.FRAMEBUFFER_ID);
+    }
     const destination = client.Data + locations.OUTPUT_OFFSET;
-    try harness.install(&client, &.{ query(0, destination), query(last, destination), query(last + 1, destination), query(0, 0) });
+    var wrong_size = query(0, 0);
+    wrong_size.LetterType = @sizeOf(Entry) - 1;
+    try harness.install(&client, &.{ query(0, destination), query(last, destination), query(last + 1, destination), query(0, 0), wrong_size });
     try harness.start(&client);
     try harness.waitTimedStep(&client, 1, timing.TIMEOUT_TICKS);
     var entry: Entry = undefined;
@@ -46,7 +57,10 @@ pub fn prove(pulse: u64) !void {
     try harness.waitTimedStep(&client, 4, timing.TIMEOUT_TICKS);
     const address = try harness.resultIs(&client, 4, .InvalidAddress, 0);
     try harness.advance(&client, 4);
-    verify.require(record and end and cursor and address, labels.INVENTORY_WIRE);
+    try harness.waitTimedStep(&client, 5, timing.TIMEOUT_TICKS);
+    const size = try harness.resultIs(&client, 5, .InvalidArgument, 0);
+    try harness.advance(&client, 5);
+    verify.require(record and end and cursor and address and size and keyboard and ahci and display, labels.INVENTORY_WIRE);
     try unrelated();
 }
 
@@ -66,5 +80,6 @@ fn query(after: u64, destination: u64) Operation {
         .First = .{ .Immediate = @intFromEnum(Request.Next) },
         .Second = after,
         .Third = destination,
+        .LetterType = @sizeOf(Entry),
     };
 }

@@ -1,19 +1,26 @@
 //! Independent Installed Bundle Shape And Manifest Fixtures
 
-pub const DESCRIPTOR = "bundle version=1 abi=1 type=cli\n";
+pub const DESCRIPTOR = "bundle abi=1 type=cli\n";
 pub const DRIVER =
-    \\bundle version=1 abi=1 type=cli type=driver {
-    \\    provides keyboard version=1
+    \\bundle abi=1 type=cli type=driver {
+    \\    provides "keyboard" version=1
     \\    matches "ps2.keyboard"
     \\}
 ;
-pub const GUI = "bundle version=1 abi=1 type=gui\n";
-pub const MISSING_TYPE = "bundle version=1 abi=1\n";
-pub const UNKNOWN_TYPE = "bundle version=1 abi=1 type=kernel\n";
-pub const UNSUPPORTED_VERSION = "bundle version=2 abi=1 type=cli\n";
-pub const UNSUPPORTED_ABI = "bundle version=1 abi=2 type=cli\n";
-pub const ESCAPE = "bundle version=1 abi=1 type=cli { executable \"../binary\"; }";
-pub const DUPLICATE_MATCH = "bundle version=1 abi=1 type=driver { matches \"ps2.keyboard\"; matches \"ps2.keyboard\"; }";
+pub const GUI = "bundle abi=1 type=gui\n";
+pub const MISSING_TYPE = "bundle abi=1\n";
+pub const UNKNOWN_TYPE = "bundle abi=1 type=kernel\n";
+pub const LEGACY_SCHEMA_FIELD = "bundle version=1 abi=1 type=cli\n";
+pub const UNSUPPORTED_ABI = "bundle abi=2 type=cli\n";
+pub const ESCAPE = "bundle abi=1 type=cli { executable \"../binary\"; }";
+pub const DUPLICATE_MATCH = "bundle abi=1 type=driver { matches \"ps2.keyboard\"; matches \"ps2.keyboard\"; }";
+pub const SERVICE_CLAIMS_DRIVER = "bundle abi=1 type=service { provides \"keyboard\" version=1; matches \"ps2.keyboard\"; }";
+pub const DRIVER_WITHOUT_CLAIMS = "bundle abi=1 type=driver\n";
+pub const UNKNOWN_ID = "bundle abi=1 type=driver { provides \"keyboard\" version=1; matches \"ps2.unknown\"; }";
+pub const UNKNOWN_PROTOCOL = "bundle abi=1 type=driver { provides \"rawkeyboard\" version=1; matches \"ps2.keyboard\"; }";
+pub const WRONG_PAIR = "bundle abi=1 type=driver { provides \"keyboard\" version=1; matches \"firmware.framebuffer\"; }";
+pub const NO_MATCH = "bundle abi=1 type=driver { provides \"keyboard\" version=1; }";
+pub const ZERO_PROTOCOL = "bundle abi=1 type=driver { provides \"keyboard\" version=0; matches \"ps2.keyboard\"; }";
 pub const OTHER_ARCH = "not an executable image";
 
 pub const BINARY_MEMBER = "binary";

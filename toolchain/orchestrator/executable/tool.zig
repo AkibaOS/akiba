@@ -13,6 +13,7 @@ pub fn artifact(builder: *std.Build, modules: Modules) *std.Build.Step.Compile {
     implementation.addImport(names.EXECUTABLE_MKBINARY, implementation);
     implementation.addImport(names.MODULE_COMMON, modules.Common);
     implementation.addImport(names.MODULE_SHARED, modules.Shared);
+    implementation.addImport(names.MODULE_SDK, modules.Sdk);
     inline for (.{
         .{ names.MODULE_NATIVE_COMPILER, paths.NATIVE_COMPILER_OPTIONS },
         .{ names.MODULE_NATIVE_LINKER, paths.NATIVE_LINKER_OPTIONS },

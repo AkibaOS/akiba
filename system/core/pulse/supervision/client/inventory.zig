@@ -19,7 +19,7 @@ pub fn collect(output: *[bounds.MAX_INSTANCES]Entry) ![]const Entry {
 
 fn next(after: u64) !?Entry {
     var entry: Entry = undefined;
-    const result = invoke.call(.DeviceInventory, @intFromEnum(Operation.Next), after, @intFromPtr(&entry), 0);
+    const result = invoke.call(.DeviceInventory, @intFromEnum(Operation.Next), after, @intFromPtr(&entry), @sizeOf(Entry));
     if (result.Status != @intFromEnum(Status.Success)) return error.InventoryRefused;
     if (result.Value == 0) return null;
     if (entry.ID != result.Value or entry.ID <= after) return error.InventoryRefused;

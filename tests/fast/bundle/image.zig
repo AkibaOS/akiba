@@ -44,7 +44,7 @@ pub fn verify(binary: []const u8) !void {
     const driver = try installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, binary.len);
     defer allocator.free(driver.Bytes);
     try std.testing.expect(driver.Description.Type == .Driver);
-    try std.testing.expect(manifest.supports(driver.Description, .Keyboard, .Keyboard, 1));
+    try std.testing.expect(manifest.supports(driver.Description, .Keyboard, .Ps2Keyboard, 1));
     try std.testing.expectEqualSlices(u8, binary, driver.Bytes);
     try std.testing.expectError(error.TooLarge, installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, binary.len - 1));
     try std.testing.expectError(error.MissingManifest, installed.resolve.open(reader, allocator, .SystemBinary, fixtures.LOOSE_ID, binary.len));

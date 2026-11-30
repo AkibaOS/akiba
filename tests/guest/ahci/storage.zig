@@ -4,6 +4,7 @@ const std = @import("std");
 
 const attachment = @import("mirai").device.ahci.attachment;
 const codec = @import("shared").ahci.discover.location;
+const catalog = @import("sdk").device.identity.catalog;
 const copy = @import("mirai").user.copy.transfer;
 const fixture = @import("tests").phase.constants.storage;
 const harness = @import("tests").guest.postman.harness;
@@ -96,7 +97,7 @@ fn inventory(primary: u64, secondary: u64) !void {
         if (entry.ID <= cursor) return error.InvalidInventoryOrder;
         cursor = entry.ID;
         if (entry.ID == first.ID or entry.ID == secondary) {
-            if (entry.Kind != .Ahci or entry.Availability != .Available or entry.Assignment != .Committed) return error.InvalidInventoryState;
+            if (catalog.decode(&entry.CompatibleID) != .PciAhci or entry.Availability != .Available or entry.Assignment != .Committed) return error.InvalidInventoryState;
             if (entry.ID == first.ID) seen_primary = true;
             if (entry.ID == secondary) seen_secondary = true;
         }

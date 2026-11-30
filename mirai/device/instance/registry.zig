@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const catalog = @import("sdk").device.identity.catalog;
 const guard = @import("asm").interrupts.guard;
 const limits = @import("mirai").device.constants.instance.limits;
 const state = @import("mirai").kata.state;
@@ -44,7 +45,11 @@ pub fn next(after: u64) error{InvalidArgument}!?Entry {
     const item = records[@intCast(after)];
     return .{
         .ID = item.Device.ID,
-        .Kind = item.Device.Kind,
+        .CompatibleID = catalog.encode(switch (item.Device.Kind) {
+            .Keyboard => .Ps2Keyboard,
+            .Ahci => .PciAhci,
+            .Framebuffer => .FirmwareFramebuffer,
+        }),
         .Availability = if (item.Available) .Available else .Unavailable,
         .Assignment = if (item.Assignment) |held| if (held.Committed) .Committed else .Reserved else .None,
     };

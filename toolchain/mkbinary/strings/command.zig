@@ -5,6 +5,8 @@ pub const PACK = "pack";
 pub const INSPECT = "inspect";
 pub const HELP = "--help";
 pub const USAGE = "Usage:\n  mkbinary build <source.zig> <bundle.world> <id> <sdk-directory> <output-directory> [zig-path]\n  mkbinary pack <native-image> <bundle.world> <id> <output-directory>\n  mkbinary inspect <bundle-directory>\n";
+pub const MANIFEST = "\nBundle header: bundle abi={d} type=<cli|service|driver>\nDriver blocks must declare provides and matches. CLI and service bundles cannot declare them.\nCompatible device IDs and current provider protocols:\n";
+pub const DEVICE_CONTRACT = "  matches \"{s}\"; provides \"{s}\" version={d}\n";
 pub const DEFAULT_BACKEND = "zig";
 pub const OBJECT = "program.o";
 pub const PAYLOAD = "payload";

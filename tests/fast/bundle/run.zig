@@ -18,9 +18,9 @@ test "first party declarations emit manifests the installed reader accepts with 
     const keyboard = try manifest.parse(allocator, @embedFile("keyboardmanifest"));
     const display = try manifest.parse(allocator, @embedFile("displaymanifest"));
     try std.testing.expect(afs.Type == .Service);
-    try std.testing.expect(ahci.Type == .Driver and manifest.supports(ahci, .Block, .Ahci, 1));
-    try std.testing.expect(keyboard.Type == .Driver and manifest.supports(keyboard, .Keyboard, .Keyboard, 1));
-    try std.testing.expect(display.Type == .Driver and manifest.supports(display, .Display, .Framebuffer, 1));
+    try std.testing.expect(ahci.Type == .Driver and manifest.supports(ahci, .Block, .PciAhci, 1));
+    try std.testing.expect(keyboard.Type == .Driver and manifest.supports(keyboard, .Keyboard, .Ps2Keyboard, 1));
+    try std.testing.expect(display.Type == .Driver and manifest.supports(display, .Display, .FirmwareFramebuffer, 1));
 }
 
 test "the native recipe keeps layout independent of type and rejects unsupported GUI" {
@@ -41,20 +41,31 @@ test "one World manifest describes all supported bundle types without granting h
     const allocator = std.testing.allocator;
     const binary = try manifest.parse(allocator, fixtures.DESCRIPTOR);
     try std.testing.expect(binary.Type == .Cli);
-    try std.testing.expect(!manifest.supports(binary, .Keyboard, .Keyboard, 1));
+    try std.testing.expect(!manifest.supports(binary, .Keyboard, .Ps2Keyboard, 1));
     const driver = try manifest.parse(allocator, fixtures.DRIVER);
     try std.testing.expect(driver.Type == .Driver);
-    try std.testing.expect(manifest.supports(driver, .Keyboard, .Keyboard, 1));
-    try std.testing.expect(!manifest.supports(driver, .Keyboard, .Keyboard, 2));
-    try std.testing.expect(!manifest.supports(driver, .Keyboard, .Framebuffer, 1));
+    try std.testing.expect(manifest.supports(driver, .Keyboard, .Ps2Keyboard, 1));
+    try std.testing.expect(!manifest.supports(driver, .Keyboard, .Ps2Keyboard, 2));
+    try std.testing.expect(!manifest.supports(driver, .Keyboard, .FirmwareFramebuffer, 1));
     try std.testing.expect((try manifest.parse(allocator, fixtures.GUI)).Type == .Gui);
     try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.MISSING_TYPE));
     try std.testing.expectError(error.UnsupportedType, manifest.parse(allocator, fixtures.UNKNOWN_TYPE));
-    try std.testing.expectError(error.UnsupportedVersion, manifest.parse(allocator, fixtures.UNSUPPORTED_VERSION));
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.LEGACY_SCHEMA_FIELD));
     try std.testing.expectError(error.UnsupportedABI, manifest.parse(allocator, fixtures.UNSUPPORTED_ABI));
     try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.ESCAPE));
     try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.DUPLICATE_MATCH));
     try std.testing.checkAllAllocationFailures(allocator, parseDriver, .{});
+}
+
+test "services cannot claim device matches and drivers must declare their contract" {
+    const allocator = std.testing.allocator;
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.SERVICE_CLAIMS_DRIVER));
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.DRIVER_WITHOUT_CLAIMS));
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.UNKNOWN_ID));
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.UNKNOWN_PROTOCOL));
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.WRONG_PAIR));
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.NO_MATCH));
+    try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.ZERO_PROTOCOL));
 }
 
 test "typed bundles resolve exact nested members in a writer-produced AFS image" {

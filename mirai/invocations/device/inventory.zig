@@ -8,6 +8,7 @@ const kata = @import("mirai").kata;
 const postman = @import("mirai").postman;
 const registry = @import("mirai").device.instance.registry;
 
+const Entry = @import("shared").device.types.inventory.Entry;
 const Frame = @import("mirai").interrupts.types.frame.InterruptFrame;
 const Operation = @import("shared").device.types.inventory.Operation;
 const Status = @import("shared").invocation.types.protocol.Status;
@@ -33,7 +34,7 @@ pub fn dispatch(caller: *Thread, frame: *Frame) void {
 fn perform(caller: *Thread, frame: *const Frame) !u64 {
     try postman.validate.current(caller);
     if (!kata.lifecycle.isPulse(caller.Owner)) return error.InvalidCaller;
-    if (frame.R10 != 0) return error.InvalidArgument;
+    if (frame.R10 != @sizeOf(Entry)) return error.InvalidArgument;
     if (frame.RDI != @intFromEnum(Operation.Next)) return error.InvalidArgument;
     try discover.scan();
     return next(caller, frame.RSI, frame.RDX);

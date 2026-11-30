@@ -2,18 +2,18 @@
 
 const std = @import("std");
 
+const catalog = @import("sdk").device.identity.catalog;
 const manifest = @import("shared").bundle.manifest.read;
-const policy = @import("pulse").world.constants.defaults;
 
 const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
-const Interface = @import("shared").bundle.types.manifest.descriptor.Interface;
-const Kind = @import("shared").device.types.instance.Kind;
+const DeviceID = @import("sdk").device.types.contract.DeviceID;
+const Interface = @import("sdk").device.types.contract.Interface;
 
-pub fn driver(candidates: []const Candidate, interface: Interface, hardware: Kind, preferred: ?[]const u8) error{ NoCompatible, Ambiguous, PreferenceInvalid }![]const u8 {
+pub fn driver(candidates: []const Candidate, interface: Interface, compatible: DeviceID, preferred: ?[]const u8) error{ NoCompatible, Ambiguous, PreferenceInvalid }![]const u8 {
     var selected: ?[]const u8 = null;
     for (candidates) |candidate| {
         if (preferred) |identity| if (!std.mem.eql(u8, identity, candidate.Identity)) continue;
-        if (candidate.State != .Description or !manifest.supports(candidate.State.Description, interface, hardware, policy.PROVIDER_VERSION)) continue;
+        if (candidate.State != .Description or !manifest.supports(candidate.State.Description, interface, compatible, catalog.protocol(interface).Version)) continue;
         if (selected != null) return error.Ambiguous;
         selected = candidate.Identity;
     }

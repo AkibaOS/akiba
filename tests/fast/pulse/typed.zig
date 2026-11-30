@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const catalog = @import("sdk").device.identity.catalog;
 const compile = @import("pulse").world.policy.jobs;
 const manifest = @import("shared").bundle.manifest.read;
 const parse = @import("pulse").world.parse.supervision;
@@ -13,8 +14,8 @@ const Entry = @import("shared").device.types.inventory.Entry;
 
 const ALLOCATOR = std.testing.allocator;
 const DISKS = [_]Entry{
-    .{ .ID = 7, .Kind = .Ahci, .Availability = .Available, .Assignment = .None },
-    .{ .ID = 8, .Kind = .Ahci, .Availability = .Available, .Assignment = .None },
+    .{ .ID = 7, .CompatibleID = catalog.encode(.PciAhci), .Availability = .Available, .Assignment = .None },
+    .{ .ID = 8, .CompatibleID = catalog.encode(.PciAhci), .Availability = .Available, .Assignment = .None },
 };
 
 pub fn grammar() !void {
@@ -88,6 +89,12 @@ pub fn selection() !void {
     var plan = try compile.make(ALLOCATOR, &automatic, &.{ primary, alternate }, &.{}, DISKS[0..1], null);
     defer plan.deinit();
     try std.testing.expectEqual(.Ambiguous, plan.Jobs[0].Admission.Refused);
+    var incompatible = try compile.make(ALLOCATOR, &automatic, &.{wrong}, &.{}, DISKS[0..1], null);
+    defer incompatible.deinit();
+    try std.testing.expectEqual(.NoCompatible, incompatible.Jobs[0].Admission.Refused);
+    var unknown = DISKS[0];
+    unknown.CompatibleID = @splat(0);
+    try std.testing.expectError(error.InvalidInventory, compile.make(ALLOCATOR, &automatic, &.{primary}, &.{}, &.{unknown}, null));
     var selected = try compile.make(ALLOCATOR, &explicit, &.{ primary, alternate }, &.{}, DISKS[0..1], null);
     defer selected.deinit();
     try std.testing.expectEqualStrings(samples.ALTERNATE, selected.Jobs[0].Binary);

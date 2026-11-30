@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const catalog = @import("sdk").device.identity.catalog;
 const limits = @import("shared").device.constants.inventory;
 const match = @import("pulse").devices.catalog.match;
 
@@ -10,7 +11,6 @@ const Document = @import("pulse").world.types.parse.document.Document;
 const Entry = @import("shared").device.types.inventory.Entry;
 const Interface = @import("shared").bundle.types.manifest.descriptor.Interface;
 const Job = @import("pulse").world.types.parse.document.Job;
-const Kind = @import("shared").device.types.instance.Kind;
 const Rule = @import("pulse").world.types.parse.supervision.Rule;
 const World = @import("pulse").world.types.parse.supervision.World;
 
@@ -18,7 +18,7 @@ pub fn make(allocator: std.mem.Allocator, world: *const World, drivers: []const 
     if (inventory.len > limits.MAX_INSTANCES) return error.InvalidInventory;
     var previous: u64 = 0;
     for (inventory) |device| {
-        if (device.ID <= previous) return error.InvalidInventory;
+        if (device.ID <= previous or catalog.decode(&device.CompatibleID) == null) return error.InvalidInventory;
         previous = device.ID;
     }
     var arena = std.heap.ArenaAllocator.init(allocator);
@@ -50,14 +50,15 @@ pub fn make(allocator: std.mem.Allocator, world: *const World, drivers: []const 
 fn provision(allocator: std.mem.Allocator, jobs: *std.ArrayList(Job), prototype: Job, interface: Interface, preferred: ?[]const u8, drivers: []const Candidate, inventory: []const Entry, boot_storage: ?u64) !void {
     const first = jobs.items.len;
     for (inventory) |device| {
-        if (device.Kind != hardware(interface) or device.Availability != .Available) continue;
+        const compatible = catalog.decode(&device.CompatibleID) orelse return error.InvalidInventory;
+        if (catalog.device(compatible).Interface != interface or device.Availability != .Available) continue;
         var job = prototype;
         job.InstanceID = device.ID;
         if (interface == .Block and boot_storage == device.ID and device.Assignment == .Committed) {
             job.Admission = .Present;
         } else {
             if (device.Assignment != .None) continue;
-            const selected = match.driver(drivers, interface, device.Kind, preferred) catch |failure| {
+            const selected = match.driver(drivers, interface, compatible, preferred) catch |failure| {
                 job.Admission = .{ .Refused = switch (failure) {
                     error.NoCompatible => .NoCompatible,
                     error.Ambiguous => .Ambiguous,
@@ -90,13 +91,5 @@ fn copyRule(allocator: std.mem.Allocator, rule: Rule) !Job {
         .Controller = rule.Controller,
         .Restarts = rule.Restarts,
         .Timeout = rule.Timeout,
-    };
-}
-
-fn hardware(interface: Interface) Kind {
-    return switch (interface) {
-        .Keyboard => .Keyboard,
-        .Display => .Framebuffer,
-        .Block => .Ahci,
     };
 }

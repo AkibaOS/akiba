@@ -11,6 +11,7 @@ pub fn main() !void {
     defer std.process.argsFree(allocator, args);
     if (args.len == 2 and same(args[1], labels.HELP)) {
         usage();
+        mkbinary.package.help.manifest();
         return;
     }
     if ((args.len == 7 or args.len == 8) and same(args[1], labels.BUILD)) {

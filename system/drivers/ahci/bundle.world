@@ -1,4 +1,4 @@
-bundle version=1 abi=1 type=driver {
-    provides block version=1
+bundle abi=1 type=driver {
+    provides "block" version=1
     matches "pci.ahci"
 }
