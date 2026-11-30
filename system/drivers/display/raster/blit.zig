@@ -6,7 +6,7 @@ const format = @import("sdk").display.constants.format;
 const geometry = @import("sdk").display.geometry.rectangle;
 const invoke = @import("sdk").invocation.call.native;
 const limits = @import("sdk").postman.constants.protocol;
-const pixels = @import("project").raster.row;
+const pixels = @import("row.zig");
 
 const Mode = @import("sdk").display.types.mode.Mode;
 const Operation = @import("sdk").device.types.operation.Operation;

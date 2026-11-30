@@ -2,18 +2,18 @@
 
 const std = @import("std");
 
-const decode = @import("project").input.decode;
+const decode = @import("../input/decode.zig");
 const invoke = @import("sdk").invocation.call.native;
 const limits = @import("sdk").postman.constants.protocol;
 const protocol = @import("sdk").keyboard.constants.postman;
-const queue = @import("project").service.queue;
+const queue = @import("queue.zig");
 const service = @import("sdk").postman.constants.protocol;
 
 const Event = @import("sdk").keyboard.types.event.Event;
 const Header = @import("sdk").postman.types.letter.Header;
 const Operation = @import("sdk").device.types.operation.Operation;
-const Queue = @import("project").types.service.queue.Queue;
-const State = @import("project").types.input.state.State;
+const Queue = @import("../types/service/queue.zig").Queue;
+const State = @import("../input/types/state.zig").State;
 const Status = @import("sdk").invocation.types.protocol.Status;
 
 pub fn listen(supervisor: u64) noreturn {

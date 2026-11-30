@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-const decode = @import("keyboard").input.decode;
+const decode = @import("keyboard").decode;
 const installed = @import("tests").fast.weaver.installed;
 
 const Event = @import("shared").keyboard.types.event.Event;
 const Key = @import("shared").keyboard.types.event.Key;
-const State = @import("keyboard").types.input.state.State;
+const State = @import("keyboard").types.state.State;
 
 test "Set 1 text reflects modifiers and releases produce no duplicate text" {
     var state: State = .{};

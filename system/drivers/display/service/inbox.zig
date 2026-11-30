@@ -1,6 +1,6 @@
 //! Serve Mode Queries And Complete Present Requests From Pulse
 
-const blit = @import("project").raster.blit;
+const blit = @import("../raster/blit.zig");
 const invoke = @import("sdk").invocation.call.native;
 const limits = @import("sdk").postman.constants.protocol;
 const protocol = @import("sdk").display.constants.postman;

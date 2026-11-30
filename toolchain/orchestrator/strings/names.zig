@@ -31,7 +31,6 @@ pub const EXECUTABLE_KEYBOARD = "keyboard";
 pub const IMPORT_KEYBOARD_IMAGE = "keyboardimage";
 pub const ENTRY_BINARY = "akiba_entry";
 pub const MODULE_BINARY = "binary";
-pub const MODULE_PROJECT = "project";
 pub const MODULE_BINARY_ASSEMBLY = "binaryasm";
 pub const OBJECT_ENTRY = "entry";
 pub const MODULE_SDK = "sdk";

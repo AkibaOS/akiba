@@ -1,6 +1,6 @@
 //! One Page Of Pending Normalized Key Events
 
-const limits = @import("project").constants.queue;
+const limits = @import("../../constants/queue.zig");
 
 const Event = @import("sdk").keyboard.types.event.Event;
 

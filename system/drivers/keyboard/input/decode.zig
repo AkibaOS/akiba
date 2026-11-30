@@ -1,12 +1,12 @@
 //! Translate Set 1 Input Into Text And Navigation Events
 
-const scan = @import("project").constants.input.scancode;
-const text = @import("project").input.text;
+const scan = @import("constants/scancode.zig");
+const text = @import("text.zig");
 
 const Event = @import("sdk").keyboard.types.event.Event;
 const Key = @import("sdk").keyboard.types.event.Key;
 const Modifiers = @import("sdk").keyboard.types.event.Modifiers;
-const State = @import("project").types.input.state.State;
+const State = @import("types/state.zig").State;
 
 pub fn feed(state: *State, byte: u8) ?Event {
     if (state.PauseIndex != 0) {

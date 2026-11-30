@@ -1,7 +1,7 @@
-//! Serve Display Requests For The Launch Owner
+//! Serve Keyboard Requests For The Launch Owner
 
 const data = @import("sdk").entry.record.data;
-const inbox = @import("project").service.inbox;
+const inbox = @import("service/inbox.zig");
 
 const Status = @import("sdk").invocation.types.protocol.Status;
 

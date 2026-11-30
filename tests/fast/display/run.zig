@@ -4,7 +4,7 @@ const std = @import("std");
 
 const display = @import("sdk").display;
 const installed = @import("tests").fast.weaver.installed;
-const pixels = @import("display").raster.row;
+const pixels = @import("display");
 
 const Mode = display.types.mode.Mode;
 const Rectangle = display.types.rectangle.Rectangle;

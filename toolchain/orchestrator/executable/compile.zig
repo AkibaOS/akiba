@@ -11,7 +11,6 @@ const Definition = @import("../types/executable/definition.zig").Definition;
 
 pub fn project(builder: *std.Build, sdk: *std.Build.Module, path: []const u8) *std.Build.Module {
     const root = builder.createModule(.{ .root_source_file = builder.path(path) });
-    root.addImport(names.MODULE_PROJECT, root);
     root.addImport(names.MODULE_SDK, sdk);
     return root;
 }

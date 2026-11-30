@@ -50,8 +50,8 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
     tool.addImport(names.MODULE_COMMON, modules.Common);
     tool.addImport(names.MODULE_SHARED, modules.Shared);
     checks.addImport(names.EXECUTABLE_MKAFSDISK, tool);
-    const keyboard = executable.project(builder, modules.Sdk, paths.KEYBOARD_ROOT);
-    const display = executable.project(builder, modules.Sdk, paths.DISPLAY_ROOT);
+    const keyboard = executable.project(builder, modules.Sdk, paths.KEYBOARD_DECODER);
+    const display = executable.project(builder, modules.Sdk, paths.DISPLAY_PIXELS);
     const dynamic = fixture.dynamic(builder);
     const step = builder.step(names.STEP_FAST_CHECKS, steps.FAST_CHECKS_DESCRIPTION);
     for (suites.FAST) |suite| {
