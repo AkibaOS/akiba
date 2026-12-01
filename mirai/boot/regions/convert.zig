@@ -114,7 +114,8 @@ fn classify(memory_type: boot.types.memory.UefiMemoryType, attributes: u64) Regi
     if (attributes & memory.RUNTIME_ATTRIBUTE != 0) return .Reserved;
     return switch (memory_type) {
         .Conventional => .Available,
-        .LoaderData => if (attributes & memory.LOADER_RETIREMENT_FORBIDDEN == 0) .LoaderData else .Reserved,
+        .LoaderData => if (attributes & memory.RECLAIM_FORBIDDEN == 0) .LoaderData else .Reserved,
+        .BootServicesCode, .BootServicesData => if (attributes & memory.RECLAIM_FORBIDDEN == 0) .BootServices else .Reserved,
         .ACPIReclaim => .ACPIReclaimable,
         .ACPINVS => .ACPINVS,
         .Unusable => .Bad,

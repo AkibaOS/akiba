@@ -53,7 +53,7 @@ pub fn build(
         .PhysicalPages = source.PhysicalPages,
     };
     for (memory_map) |region| {
-        if (region.RegionType != .LoaderData or region.BaseAddress >= physical_limit) continue;
+        if (!region.isDeferred() or region.BaseAddress >= physical_limit) continue;
         storage.access.assign(index, .{
             .Start = region.BaseAddress / sizes.PAGE_SIZE,
             .End = @min(physical_limit, region.endAddress()) / sizes.PAGE_SIZE,

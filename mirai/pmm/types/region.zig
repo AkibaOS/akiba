@@ -11,6 +11,7 @@ pub const RegionType = enum(u32) {
     ACPINVS = 4,
     Bad = 5,
     LoaderData = 6,
+    BootServices = 7,
     _,
 };
 
@@ -29,5 +30,9 @@ pub const MemoryRegion = struct {
 
     pub fn isUsable(self: MemoryRegion) bool {
         return self.RegionType == .Available;
+    }
+
+    pub fn isDeferred(self: MemoryRegion) bool {
+        return self.RegionType == .LoaderData or self.RegionType == .BootServices;
     }
 };

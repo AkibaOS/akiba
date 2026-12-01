@@ -16,6 +16,7 @@ const verify = @import("tests").guest.support.verify;
 const layout = common.constants.memory.layout;
 const sizes = common.constants.memory.sizes;
 const Descriptor = boot.types.memory.UefiMemoryDescriptor;
+const fixtures = inputs.SERVICES;
 
 pub fn run() !void {
     const flags = guard.acquire();
@@ -26,7 +27,42 @@ pub fn run() !void {
     try check(2, inputs.WIDE_STRIDE, false, labels.STRIDE);
     try check(inputs.COUNT, inputs.WIDE_STRIDE, true, labels.GROWTH);
     try malformed();
+    try services();
     verify.require(std.meta.eql(before, pmm.state.getStatistics()), labels.RELEASE);
+}
+
+fn services() !void {
+    const physical = try pmm.allocate.single.allocatePageZeroed();
+    defer pmm.free.single.freePage(physical);
+    const buffer: *[fixtures.len]Descriptor = @ptrFromInt(layout.PHYSMAP_BASE + physical);
+    for (buffer, fixtures, 1..) |*descriptor, fixture, page| {
+        descriptor.* = .{
+            .MemoryType = fixture[0],
+            .PhysicalStart = page * sizes.PAGE_SIZE,
+            .VirtualStart = 0,
+            .NumberOfPages = 1,
+            .Attribute = fixture[1],
+        };
+    }
+    const info: boot.types.memory.MemoryMapInfo = .{
+        .Entries = physical,
+        .EntryCount = fixtures.len,
+        .EntrySize = @sizeOf(Descriptor),
+        .DescriptorVersion = boot.constants.memory.DESCRIPTOR_VERSION,
+        .Reserved = 0,
+    };
+    const limit = kagami.state.getPolicy().PhysmapSize;
+    const raw = conversion.inspect(info, limit) orelse @panic(labels.SERVICES);
+    const loader = conversion.ownsLoaderBacking(raw, .{ .Start = fixtures.len, .End = fixtures.len + 1 });
+    const firmware = conversion.ownsLoaderBacking(raw, .{ .Start = 1, .End = 3 });
+    const regions = conversion.consume(info, limit) orelse @panic(labels.SERVICES);
+    const reclaimed = regions[0].RegionType;
+    verify.require(loader and !firmware and reclaimed == regions[1].RegionType and
+        reclaimed != .Reserved and reclaimed != .LoaderData and !regions[0].isUsable() and
+        regions[2].RegionType == .Reserved and regions[3].RegionType == .Reserved and
+        regions[4].RegionType == .Reserved and regions[5].RegionType == .ACPIReclaimable and
+        regions[6].RegionType == .ACPINVS and regions[7].RegionType == .Bad and
+        regions[8].RegionType == .LoaderData, labels.SERVICES);
 }
 
 fn malformed() !void {

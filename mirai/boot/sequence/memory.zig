@@ -5,7 +5,6 @@ const cpu = @import("asm").cpu;
 const heap = @import("mirai").memory.heap;
 const kagami = @import("mirai").kagami;
 const kalloc = @import("mirai").memory.kalloc;
-const math = @import("common").math;
 const options = @import("options");
 const pmm = @import("mirai").pmm;
 const print = @import("mirai").boot.sequence.print;
@@ -24,6 +23,7 @@ const sizes = common.constants.memory.sizes;
 const status = strings.sequence.status;
 const BootInfo = types.sequence.info.BootInfo;
 const Range = pmm.types.storage.layout.Range;
+const Reclaimed = types.retirement.reclaimed.Reclaimed;
 
 pub fn prepare(boot_info: *const BootInfo) bool {
     print.phase(status.SYSTEM_MEMORY);
@@ -74,7 +74,7 @@ pub fn finish(boot_info: *const BootInfo) bool {
     return true;
 }
 
-pub fn retireLoader(info: *const BootInfo) ?u64 {
+pub fn retire(info: *const BootInfo) ?Reclaimed {
     const stack_pointer = cpu.state.readStackPointer();
     const active_root = kagami.activate.getActivePML4();
     if (cpu.state.readFlags() & cpu.constants.control.registers.RFLAGS_INTERRUPT_ENABLE != 0 or
@@ -90,15 +90,8 @@ fn initializePMM(info: *const BootInfo) bool {
     const owned = info.Retirement.?;
     const limit = info.PhysmapSize;
     const exclusions = [_]Range{
-        roundedRange(info.KernelPhysicalBase, info.KernelPhysicalEnd, sizes.PAGE_SIZE, limit),
+        retirement.layout.kernelRange(info),
         retirement.layout.framebufferRange(info) orelse return false,
     } ++ owned.fixed();
     return pmm.init.setup.initializeFromMemoryMap(info.MemoryMap, limit, &exclusions);
-}
-
-fn roundedRange(start: u64, end: u64, alignment: u64, limit: u64) Range {
-    return .{
-        .Start = math.integer.alignDown(start, alignment) / sizes.PAGE_SIZE,
-        .End = @min(limit, math.integer.alignUp(end, alignment)) / sizes.PAGE_SIZE,
-    };
 }

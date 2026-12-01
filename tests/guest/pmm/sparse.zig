@@ -34,6 +34,7 @@ pub fn run() !void {
     const before = pmm.state.getStatistics();
     const memory_map = [_]MemoryRegion{
         region(0, inputs.SPARSE_LOW_PAGES),
+        .{ .BaseAddress = inputs.SPARSE_FIRMWARE_PAGE * sizes.PAGE_SIZE, .Length = sizes.PAGE_SIZE, .RegionType = .BootServices },
         region(inputs.SPARSE_FIRST_PAGE, 1),
         region(inputs.SPARSE_EXCLUDED_PAGE, 1),
         region(inputs.SPARSE_SECOND_PAGE, 1),
@@ -46,7 +47,7 @@ pub fn run() !void {
         .{ .Start = inputs.SPARSE_EXCLUDED_PAGE, .End = inputs.SPARSE_EXCLUDED_PAGE + 1 },
     };
     const planned = pmm.init.plan.analyze(&memory_map, clipped_limit, &exclusions) orelse @panic(labels.PMM_SPARSE_PLAN);
-    verify.require(planned.TotalPages == inputs.SPARSE_LOW_PAGES + 3 + inputs.SPARSE_SPAN_PAGES and
+    verify.require(planned.TotalPages == inputs.SPARSE_LOW_PAGES + 4 + inputs.SPARSE_SPAN_PAGES and
         planned.EligiblePages == inputs.SPARSE_SPAN_PAGES + 2 and planned.MetadataPages == 2 and
         planned.PackedBytes == inputs.SPARSE_PACKED_BYTES, labels.PMM_SPARSE_PLAN);
     checkNoTouch(&memory_map, clipped_limit, &backing);
@@ -61,8 +62,9 @@ pub fn run() !void {
         first.Header.EndPage == boundary and second.Header.FirstPage == boundary and
         bytesAt(backing.Pages[1])[sizes.PAGE_SIZE - 1] == inputs.UNCHANGED_BYTE and untouched(backing.Pages[2]) and
         statistics.MetadataPages == 2 and statistics.MetadataBytes == planned.PackedBytes and statistics.UsedPages == 0 and
-        statistics.FreePages == inputs.SPARSE_SPAN_PAGES and statistics.ReservedPages == inputs.SPARSE_LOW_PAGES + 3 and
+        statistics.FreePages == inputs.SPARSE_SPAN_PAGES and statistics.ReservedPages == inputs.SPARSE_LOW_PAGES + 4 and
         statistics.TotalPages == planned.TotalPages and access.read(local.Index, 0) == .Reserved and
+        access.read(local.Index, inputs.SPARSE_FIRMWARE_PAGE) == .Reserved and
         access.read(local.Index, inputs.SPARSE_FIRST_PAGE) == .Reserved and
         access.read(local.Index, inputs.SPARSE_SECOND_PAGE) == .Reserved and
         access.read(local.Index, inputs.SPARSE_EXCLUDED_PAGE) == .Reserved and
@@ -79,7 +81,7 @@ fn checkNoTouch(memory_map: []const MemoryRegion, clipped_limit: u64, backing: *
         .{ .Start = inputs.SPARSE_EXCLUDED_PAGE, .End = inputs.SPARSE_SECOND_PAGE + 1 },
         .{ .Start = inputs.SPARSE_HIGH_PAGE, .End = inputs.SPARSE_HIGH_PAGE + inputs.SPARSE_SPAN_PAGES },
     };
-    const reversed = [_]MemoryRegion{ memory_map[2], memory_map[1] };
+    const reversed = [_]MemoryRegion{ memory_map[3], memory_map[2] };
     const overlapped = [_]MemoryRegion{ region(inputs.SPARSE_FIRST_PAGE, 2), region(inputs.SPARSE_FIRST_PAGE + 1, 1) };
     verify.require(pmm.init.emission.build(memory_map, clipped_limit, &excluded, backing, mapFrame) == null and
         pmm.init.emission.build(&reversed, inputs.SPARSE_LIMIT, &.{}, backing, mapFrame) == null and

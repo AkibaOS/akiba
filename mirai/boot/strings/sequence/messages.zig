@@ -15,6 +15,7 @@ pub const EARLY_STATE_READY = "  Early processor and exception state ready\n";
 pub const INVALID_BOOT_INFO = "Invalid Kernel Startup Information";
 pub const ROOT_PREPARE_FAILED = "  Kernel map preparation failed: %s\n";
 pub const RETIRED_FRAMES = "  Retired loader frames returned to PMM: %d\n";
+pub const RECLAIMED_SERVICES = "  UEFI boot-services frames returned to PMM: %d\n";
 pub const OWNED_ROOT = "  Owned PML4 %x; loader PML4 %x; %d table pages\n";
 pub const HIGH_STACK_ACTIVE = "  Active high RSP %x\n";
 pub const LOW_IDENTITY_REMOVED = "  Low identity mappings absent\n";

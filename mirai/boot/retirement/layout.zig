@@ -137,11 +137,34 @@ pub fn retainedWindows(info: *const BootInfo) [2]Range {
     return .{ pmm.init.regions.lowReservation(info.PhysmapSize / sizes.PAGE_SIZE), framebufferRange(info).? };
 }
 
-fn outside(info: *const BootInfo, candidate: Range, occupied: []const Range) bool {
-    const image: Range = .{
+pub fn kernelRange(info: *const BootInfo) Range {
+    return .{
         .Start = info.KernelPhysicalBase / sizes.PAGE_SIZE,
         .End = (info.KernelPhysicalEnd + sizes.PAGE_MASK) / sizes.PAGE_SIZE,
     };
+}
+
+pub fn nextUnretained(remaining: *Range, keep: []const Range) ?Range {
+    while (remaining.Start < remaining.End) {
+        const start = remaining.Start;
+        var skip = start;
+        var end = remaining.End;
+        for (keep) |window| {
+            if (window.Start <= start and start < window.End) skip = @max(skip, window.End);
+            if (window.Start > start and window.Start < window.End) end = @min(end, window.Start);
+        }
+        if (skip > start) {
+            remaining.Start = @min(skip, remaining.End);
+        } else {
+            remaining.Start = end;
+            return .{ .Start = start, .End = end };
+        }
+    }
+    return null;
+}
+
+fn outside(info: *const BootInfo, candidate: Range, occupied: []const Range) bool {
+    const image = kernelRange(info);
     const surface = framebufferRange(info) orelse return false;
     if (overlap(candidate, image) or overlap(candidate, surface)) return false;
     for (occupied) |range| {

@@ -16,6 +16,7 @@ pub const SINGLE_BYTE: usize = 1;
 pub const SPARSE_LIMIT = common.constants.memory.layout.PHYSMAP_MAX_SIZE;
 pub const SPARSE_LOW_PAGES: u64 = 2;
 pub const SPARSE_FIRST_PAGE: u64 = 1024;
+pub const SPARSE_FIRMWARE_PAGE = SPARSE_FIRST_PAGE - 1;
 pub const SPARSE_EXCLUDED_PAGE = SPARSE_FIRST_PAGE + 2;
 pub const SPARSE_SECOND_PAGE = SPARSE_FIRST_PAGE + 4;
 pub const SPARSE_LOADER_PAGE = SPARSE_SECOND_PAGE + 1;

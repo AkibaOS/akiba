@@ -22,7 +22,7 @@ pub fn validate(regions: []const MemoryRegion, physical_limit: u64, exclusions: 
             (region.BaseAddress | region.Length) & sizes.PAGE_MASK != 0 or
             region.Length > std.math.maxInt(u64) - region.BaseAddress) return false;
         switch (region.RegionType) {
-            .Available, .Reserved, .ACPIReclaimable, .ACPINVS, .Bad, .LoaderData => {},
+            .Available, .Reserved, .ACPIReclaimable, .ACPINVS, .Bad, .LoaderData, .BootServices => {},
             else => return false,
         }
         previous_end = region.endAddress();
@@ -41,21 +41,21 @@ pub fn nextManaged(source: *Source) ?Range {
     return nextRegion(source, true);
 }
 
-fn included(region: MemoryRegion, include_loader: bool) bool {
-    return region.isUsable() or (include_loader and region.RegionType == .LoaderData);
+fn included(region: MemoryRegion, include_deferred: bool) bool {
+    return region.isUsable() or (include_deferred and region.isDeferred());
 }
 
-fn nextRegion(source: *Source, include_loader: bool) ?Range {
+fn nextRegion(source: *Source, include_deferred: bool) ?Range {
     while (source.Position < source.Regions.len) {
         const region = source.Regions[source.Position];
         source.Position += 1;
         const start = region.BaseAddress / sizes.PAGE_SIZE;
         if (start >= source.PhysicalPages) return null;
-        if (!included(region, include_loader)) continue;
+        if (!included(region, include_deferred)) continue;
         var end = @min(source.PhysicalPages, start + region.pageCount());
         while (end < source.PhysicalPages and source.Position < source.Regions.len) {
             const adjacent = source.Regions[source.Position];
-            if (!included(adjacent, include_loader) or adjacent.BaseAddress / sizes.PAGE_SIZE != end) break;
+            if (!included(adjacent, include_deferred) or adjacent.BaseAddress / sizes.PAGE_SIZE != end) break;
             source.Position += 1;
             end = @min(source.PhysicalPages, end + adjacent.pageCount());
         }

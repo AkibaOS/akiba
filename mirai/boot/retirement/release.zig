@@ -10,12 +10,14 @@ const walk = @import("mirai").boot.retirement.walk;
 const BootInfo = types.sequence.info.BootInfo;
 const Footprint = types.retirement.footprint.Footprint;
 const Index = pmm.types.storage.layout.Index;
+const MemoryRegion = pmm.types.region.MemoryRegion;
 const Range = pmm.types.storage.layout.Range;
+const Reclaimed = types.retirement.reclaimed.Reclaimed;
 const State = pmm.types.state.allocator.State;
 const access = pmm.storage.access;
 const sizes = common.constants.memory.sizes;
 
-pub fn from(manager: *State, info: *const BootInfo) ?u64 {
+pub fn from(manager: *State, info: *const BootInfo) ?Reclaimed {
     const owned = info.Retirement orelse return null;
     const index = manager.Index;
     const fixed = owned.fixed();
@@ -25,11 +27,14 @@ pub fn from(manager: *State, info: *const BootInfo) ?u64 {
             !access.matches(index, range.Start, range.End, .Reserved)) return null;
     }
     if (!geometry.validate(info, index)) return null;
+    const keep = geometry.retainedWindows(info);
+    const firmware_keep = keep ++ .{geometry.kernelRange(info)};
+    const services = verifyServices(index, info.MemoryMap, &firmware_keep) orelse return null;
     const ledger_pages = owned.Tables.ChildFrames / limits.LEDGER_CAPACITY +
         @intFromBool(owned.Tables.ChildFrames % limits.LEDGER_CAPACITY != 0);
     var pages = ledger_pages + owned.Tables.ChildFrames;
     for (fixed) |range| pages += range.End - range.Start;
-    if (pages > manager.Statistics.ReservedPages) return null;
+    if (services + pages > manager.Statistics.ReservedPages) return null;
 
     var committed = false;
     defer if (!committed) restoreMarks(index, owned);
@@ -60,20 +65,20 @@ pub fn from(manager: *State, info: *const BootInfo) ?u64 {
     if (!walk.exact(owned, info.PhysmapSize, index, consumeTableMark)) return null;
 
     committed = true;
-    const keep = geometry.retainedWindows(info);
+    publishServices(manager, info.MemoryMap, &firmware_keep);
     var released: u64 = 0;
     remaining = owned.Tables.ChildFrames;
     physical = owned.Tables.LedgerPhysical;
     while (remaining != 0) {
         const node = geometry.ledger(physical);
         const next = node.NextPhysical;
-        for (node.Frames[0..node.Count]) |frame| released += publish(manager, single(frame), keep);
+        for (node.Frames[0..node.Count]) |frame| released += publish(manager, single(frame), &keep);
         remaining -= node.Count;
-        released += publish(manager, single(physical), keep);
+        released += publish(manager, single(physical), &keep);
         physical = next;
     }
-    for (fixed) |range| released += publish(manager, range, keep);
-    return released;
+    for (fixed) |range| released += publish(manager, range, &keep);
+    return .{ .Loader = released, .BootServices = services };
 }
 
 fn single(physical: u64) Range {
@@ -110,27 +115,41 @@ fn restoreMarks(index: Index, owned: Footprint) void {
     }
 }
 
-fn publish(manager: *State, range: Range, keep: [2]Range) u64 {
+fn serviceRange(region: MemoryRegion, limit: u64) ?Range {
+    const start = region.BaseAddress / sizes.PAGE_SIZE;
+    if (region.RegionType != .BootServices or start >= limit) return null;
+    return .{ .Start = start, .End = @min(limit, region.endAddress() / sizes.PAGE_SIZE) };
+}
+
+fn verifyServices(index: Index, regions: []const MemoryRegion, keep: []const Range) ?u64 {
+    var pages: u64 = 0;
+    for (regions) |region| {
+        var remaining = serviceRange(region, index.PhysicalPages) orelse continue;
+        while (geometry.nextUnretained(&remaining, keep)) |span| {
+            if (!access.matches(index, span.Start, span.End, .Reserved)) return null;
+            pages += span.End - span.Start;
+        }
+    }
+    return pages;
+}
+
+fn publishServices(manager: *State, regions: []const MemoryRegion, keep: []const Range) void {
+    for (regions) |region| {
+        const range = serviceRange(region, manager.Index.PhysicalPages) orelse continue;
+        _ = publish(manager, range, keep);
+    }
+}
+
+fn publish(manager: *State, range: Range, keep: []const Range) u64 {
     var released: u64 = 0;
-    var start = range.Start;
-    while (start < range.End) {
-        var skip = start;
-        var end = range.End;
-        for (keep) |window| {
-            if (window.Start <= start and start < window.End) skip = @max(skip, window.End);
-            if (window.Start > start) end = @min(end, window.Start);
-        }
-        if (skip > start) {
-            start = skip;
-            continue;
-        }
-        const count = end - start;
-        access.assign(manager.Index, .{ .Start = start, .End = end }, .Free);
+    var remaining = range;
+    while (geometry.nextUnretained(&remaining, keep)) |span| {
+        const count = span.End - span.Start;
+        access.assign(manager.Index, span, .Free);
         manager.Statistics.FreePages += count;
         manager.Statistics.ReservedPages -= count;
-        manager.SearchStart = @min(manager.SearchStart, start);
+        manager.SearchStart = @min(manager.SearchStart, span.Start);
         released += count;
-        start = end;
     }
     return released;
 }

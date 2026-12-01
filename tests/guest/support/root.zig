@@ -19,6 +19,7 @@ const zones = @import("mirai").memory.zone.bootstrap;
 
 const BootInfo = types.sequence.info.BootInfo;
 const Range = pmm.types.storage.layout.Range;
+const Reclaimed = types.retirement.reclaimed.Reclaimed;
 const sizes = common.constants.memory.sizes;
 
 var completed: bool = false;
@@ -102,7 +103,7 @@ fn abortWithoutAllocating(prepared: *kagami.types.prepared.PreparedRoot) void {
     allocation.clear();
 }
 
-pub fn retire(info: *const BootInfo) ?u64 {
+pub fn retire(info: *const BootInfo) ?Reclaimed {
     defer allocation.clear();
     allocation.arm(0);
     const owned = info.Retirement orelse @panic(labels.RETIREMENT_FAILURE);
@@ -131,34 +132,72 @@ pub fn retire(info: *const BootInfo) ?u64 {
 
     const keep = retirement.layout.retainedWindows(info);
     var expected: u64 = 0;
-    for (owned.fixed()) |range| expected += eligibleCount(range, keep);
+    const manager = pmm.state.getState();
+    var earliest = manager.SearchStart;
+    for (owned.fixed()) |range| expected += countEligible(range, &keep, &earliest);
     var physical = owned.Tables.LedgerPhysical;
     while (physical != 0) {
         const chunk = retirement.layout.ledger(physical);
-        expected += eligibleCount(single(physical), keep);
-        for (chunk.Frames[0..chunk.Count]) |child| expected += eligibleCount(single(child), keep);
+        expected += countEligible(single(physical), &keep, &earliest);
+        for (chunk.Frames[0..chunk.Count]) |child| expected += countEligible(single(child), &keep, &earliest);
         physical = chunk.NextPhysical;
     }
+    const firmware_keep = keep ++ .{retirement.layout.kernelRange(info)};
+    var first_firmware = manager.Index.PhysicalPages;
+    const firmware = firmwareState(info, &firmware_keep, false, &first_firmware);
+    if (firmware != 0) refuseLiveFrame(info, first_firmware);
     const before = pmm.state.getStatistics();
-    const pages = memory.retireLoader(info) orelse return null;
+    const reclaimed = memory.retire(info) orelse return null;
     const after = pmm.state.getStatistics();
-    if (pages != expected or after.FreePages != before.FreePages + pages or
-        after.ReservedPages + pages != before.ReservedPages or after.UsedPages != before.UsedPages or
-        after.TotalPages != before.TotalPages or after.MetadataPages != before.MetadataPages or
-        after.MetadataBytes != before.MetadataBytes or !expectedRoles(single(frame), keep) or
-        !expectedRoles(single(owned.Tables.LedgerPhysical), keep) or !pmm.state.isAllocated(info.PML4Physical) or
-        pmm.state.getRole(info.KernelPhysicalBase) == .Free) @panic(labels.RETIREMENT_FAILURE);
+    const pages = reclaimed.Loader + reclaimed.BootServices;
+    if (reclaimed.Loader != expected or reclaimed.BootServices != firmware or
+        manager.SearchStart != @min(earliest, first_firmware) or
+        after.FreePages != before.FreePages + pages or after.ReservedPages + pages != before.ReservedPages or
+        after.UsedPages != before.UsedPages or after.TotalPages != before.TotalPages or
+        after.MetadataPages != before.MetadataPages or after.MetadataBytes != before.MetadataBytes or
+        !expectedRoles(single(frame), &keep) or !expectedRoles(single(owned.Tables.LedgerPhysical), &keep) or
+        !pmm.state.isAllocated(info.PML4Physical) or pmm.state.getRole(info.KernelPhysicalBase) == .Free)
+        @panic(labels.RETIREMENT_FAILURE);
     for (owned.fixed()) |range| {
-        if (!expectedRoles(range, keep)) @panic(labels.RETIREMENT_FAILURE);
+        if (!expectedRoles(range, &keep)) @panic(labels.RETIREMENT_FAILURE);
     }
+    _ = firmwareState(info, &firmware_keep, true, &first_firmware);
     mustRefuseRetirement(info);
     allocation.clear();
-    checkAllocatorReuse(info.LoaderPML4Physical, keep);
+    checkAllocatorReuse(info.LoaderPML4Physical, &keep);
+    if (firmware != 0) checkAllocatorReuse(first_firmware * sizes.PAGE_SIZE, &firmware_keep);
     retirement_checked = true;
-    return pages;
+    return reclaimed;
 }
 
-fn checkAllocatorReuse(physical: u64, keep: [2]Range) void {
+fn firmwareState(info: *const BootInfo, keep: []const Range, reclaimed: bool, earliest: *u64) u64 {
+    const limit = info.PhysmapSize / sizes.PAGE_SIZE;
+    var count: u64 = 0;
+    for (info.MemoryMap) |region| {
+        if (region.RegionType != .BootServices) continue;
+        const start = region.BaseAddress / sizes.PAGE_SIZE;
+        if (start >= limit) break;
+        const range: Range = .{ .Start = start, .End = @min(limit, region.endAddress() / sizes.PAGE_SIZE) };
+        if (reclaimed) {
+            if (!expectedRoles(range, keep)) @panic(labels.RETIREMENT_FAILURE);
+        } else if (!pmm.storage.access.matches(pmm.state.getState().Index, range.Start, range.End, .Reserved)) {
+            @panic(labels.RETIREMENT_FAILURE);
+        }
+        count += countEligible(range, keep, earliest);
+    }
+    return count;
+}
+
+fn refuseLiveFrame(info: *const BootInfo, page: u64) void {
+    const index = pmm.state.getState().Index;
+    const range: Range = .{ .Start = page, .End = page + 1 };
+    pmm.storage.access.assign(index, range, .Allocated);
+    defer pmm.storage.access.assign(index, range, .Reserved);
+    mustRefuseRetirement(info);
+    if (pmm.storage.access.read(index, page) != .Allocated or !allReserved(info)) @panic(labels.RETIREMENT_FAILURE);
+}
+
+fn checkAllocatorReuse(physical: u64, keep: []const Range) void {
     const page = physical / sizes.PAGE_SIZE;
     if (!eligible(page, keep)) return;
     const manager = pmm.state.getState();
@@ -190,20 +229,24 @@ fn single(physical: u64) Range {
     return .{ .Start = page, .End = page + 1 };
 }
 
-fn eligible(page: u64, keep: [2]Range) bool {
+fn eligible(page: u64, keep: []const Range) bool {
     for (keep) |window| {
         if (page >= window.Start and page < window.End) return false;
     }
     return true;
 }
 
-fn eligibleCount(range: Range, keep: [2]Range) u64 {
+fn countEligible(range: Range, keep: []const Range, earliest: *u64) u64 {
     var count: u64 = 0;
-    for (range.Start..range.End) |page| count += @intFromBool(eligible(page, keep));
+    for (range.Start..range.End) |page| {
+        if (!eligible(page, keep)) continue;
+        earliest.* = @min(earliest.*, page);
+        count += 1;
+    }
     return count;
 }
 
-fn expectedRoles(range: Range, keep: [2]Range) bool {
+fn expectedRoles(range: Range, keep: []const Range) bool {
     for (range.Start..range.End) |page| {
         const role: pmm.types.storage.layout.Role = if (eligible(page, keep)) .Free else .Reserved;
         if (pmm.state.getRole(page * sizes.PAGE_SIZE) != role) return false;
@@ -232,7 +275,7 @@ fn allReserved(info: *const BootInfo) bool {
 fn mustRefuseRetirement(info: *const BootInfo) void {
     const before = pmm.state.getStatistics();
     const search = pmm.state.getState().SearchStart;
-    if (memory.retireLoader(info) != null or search != pmm.state.getState().SearchStart or
+    if (memory.retire(info) != null or search != pmm.state.getState().SearchStart or
         !std.meta.eql(before, pmm.state.getStatistics())) @panic(labels.RETIREMENT_FAILURE);
 }
 
