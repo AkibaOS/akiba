@@ -12,6 +12,22 @@ const ImageError = @import("shared").elf.errors.image.ImageError;
 const Plan = types.image.Plan;
 const Policy = types.image.Policy;
 const Program = types.format.Elf64ProgramHeader;
+const Shape = types.image.Shape;
+
+pub fn shape(programs: []const Program) ImageError!Shape {
+    var result: Shape = .{ .Start = std.math.maxInt(u64), .End = 0, .Alignment = sizes.PAGE_SIZE };
+    for (programs) |segment| {
+        if (!segment.isLoadable()) continue;
+        if (segment.MemorySize == 0 or (segment.Alignment > 1 and !std.math.isPowerOfTwo(segment.Alignment))) return error.InvalidSegment;
+        const end = std.math.add(u64, segment.VirtualAddress, segment.MemorySize) catch return error.InvalidSegment;
+        const rounded = std.math.add(u64, end, sizes.PAGE_MASK) catch return error.InvalidSegment;
+        result.Start = @min(result.Start, pages.start(segment));
+        result.End = @max(result.End, rounded & ~sizes.PAGE_MASK);
+        result.Alignment = @max(result.Alignment, segment.Alignment);
+    }
+    if (result.End == 0) return error.NoLoadableSegments;
+    return result;
+}
 
 pub fn validatePolicy(policy: Policy) ImageError!void {
     if (policy.MinimumAddress < sizes.PAGE_SIZE or (policy.MinimumAddress & sizes.PAGE_MASK) != 0 or

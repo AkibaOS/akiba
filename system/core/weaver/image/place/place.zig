@@ -13,7 +13,6 @@ const Layout = elf.types.dynamic.Layout;
 const LayoutError = image.errors.layout.LayoutError;
 const Placement = image.types.layout.Placement;
 const Policy = elf.types.image.Policy;
-const Shape = image.types.layout.Shape;
 
 pub fn place(allocator: std.mem.Allocator, graph: *const Graph, biases: ?Biases, policy: Policy, reserved: []const Interval) LayoutError!Placement {
     if (biases) |specified| if (specified.Libraries.len != graph.Libraries.len) return error.InvalidPlacement;
@@ -67,40 +66,20 @@ fn fixed(allocator: std.mem.Allocator, data: []const u8, policy: Policy) LayoutE
 }
 
 fn fit(data: []const u8, floor: u64, policy: Policy, reserved: []const Interval) LayoutError!u64 {
-    const image_span = try shape(data);
-    var next = floor -| image_span.Span.Start;
+    const header = try elf.read.header.read(data);
+    const shape = try elf.validate.load.shape(try elf.read.programs.read(data, header));
+    var next = floor -| shape.Start;
     while (true) {
-        const bias = try alignAddress(next, image_span.Alignment);
-        const start = std.math.add(u64, bias, image_span.Span.Start) catch return error.InvalidPlacement;
-        const end = std.math.add(u64, bias, image_span.Span.End) catch return error.InvalidPlacement;
+        const bias = shape.alignedBias(next) orelse return error.InvalidPlacement;
+        const start = std.math.add(u64, bias, shape.Start) catch return error.InvalidPlacement;
+        const end = std.math.add(u64, bias, shape.End) catch return error.InvalidPlacement;
         if (end > policy.MaximumAddress + 1) return error.InvalidPlacement;
         next = bias;
         for (reserved) |region| {
-            if (start < region.End and region.Start < end) next = @max(next, region.End - image_span.Span.Start);
+            if (start < region.End and region.Start < end) next = @max(next, region.End - shape.Start);
         }
         if (next == bias) return bias;
     }
-}
-
-fn shape(data: []const u8) LayoutError!Shape {
-    const header = try elf.read.header.read(data);
-    const programs = try elf.read.programs.read(data, header);
-    var result: Shape = .{ .Span = .{ .Start = std.math.maxInt(u64), .End = 0 }, .Alignment = sizes.PAGE_SIZE };
-    for (programs) |segment| {
-        if (!segment.isLoadable()) continue;
-        if (segment.MemorySize == 0 or (segment.Alignment > 1 and !std.math.isPowerOfTwo(segment.Alignment))) return error.InvalidSegment;
-        const end = std.math.add(u64, segment.VirtualAddress, segment.MemorySize) catch return error.InvalidSegment;
-        result.Span.Start = @min(result.Span.Start, segment.VirtualAddress & ~sizes.PAGE_MASK);
-        result.Span.End = @max(result.Span.End, try alignAddress(end, sizes.PAGE_SIZE));
-        result.Alignment = @max(result.Alignment, segment.Alignment);
-    }
-    if (result.Span.End == 0) return error.NoLoadableSegments;
-    return result;
-}
-
-fn alignAddress(value: u64, alignment: u64) LayoutError!u64 {
-    const rounded = std.math.add(u64, value, alignment - 1) catch return error.InvalidPlacement;
-    return rounded & ~(alignment - 1);
 }
 
 fn checkReservations(reserved: []const Interval, policy: Policy) LayoutError!void {

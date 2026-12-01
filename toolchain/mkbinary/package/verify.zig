@@ -34,7 +34,9 @@ pub fn native(allocator: std.mem.Allocator, descriptor: Descriptor, bytes: []con
         defer image.deinit();
         try ranges.requireOrdinary(&image);
     } else {
-        var layout = try elf.validate.dynamic.parse(allocator, bytes, sizes.PAGE_SIZE, .Executable, policy);
+        const shape = try elf.validate.load.shape(try elf.read.programs.read(bytes, header));
+        const bias = shape.alignedBias(policy.MinimumAddress -| shape.Start) orelse return error.InvalidSegment;
+        var layout = try elf.validate.dynamic.parse(allocator, bytes, bias, .Executable, policy);
         layout.Image.deinit();
     }
     return profile;

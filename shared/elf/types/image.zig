@@ -11,6 +11,18 @@ pub const Policy = struct {
     MaximumPages: u64,
 };
 
+pub const Shape = struct {
+    Start: u64,
+    End: u64,
+    Alignment: u64,
+
+    pub fn alignedBias(self: Shape, minimum: u64) ?u64 {
+        const mask = self.Alignment - 1;
+        const rounded = std.math.add(u64, minimum, mask) catch return null;
+        return rounded & ~mask;
+    }
+};
+
 pub const Plan = struct {
     Allocator: std.mem.Allocator,
     Entry: u64,
