@@ -10,6 +10,7 @@ const labels = @import("tests").guest.strings.postman.deadline;
 const postman = @import("mirai").postman;
 const print = @import("mirai").boot.sequence.print;
 const sensei = @import("mirai").sensei;
+const verify = @import("tests").guest.support.verify;
 
 const DeadlineError = @import("tests").guest.errors.postman.deadline.DeadlineError;
 const InvocationResult = @import("tests").guest.types.postman.fixtures.InvocationResult;
@@ -18,6 +19,7 @@ pub fn run() !void {
     try arbitration();
     try expires(false);
     try expires(true);
+    try lateReply();
     try answered();
 }
 
@@ -36,6 +38,39 @@ fn arbitration() !void {
     sensei.deadline.completed(&timer);
     sensei.deadline.expire(until);
     if (timer.TimedOut or timer.Deadline != null) return DeadlineError.InvalidDeadlineWinner;
+}
+
+fn lateReply() !void {
+    var client = try harness.create();
+    defer harness.dispose(client.ID);
+    var server = try harness.create();
+    defer harness.dispose(server.ID);
+    try harness.input(&server, &inputs.REPLY);
+    try harness.descriptor(&client, server.ID, inputs.OUTPUT_BYTES);
+    var call = harness.call(&client);
+    call.Service = .CallTimed;
+    call.Second = inputs.DEADLINE_TICKS;
+    try harness.install(&client, &.{call});
+    try harness.install(&server, &.{ harness.receive(&server, inputs.OUTPUT_BYTES), harness.reply(&server) });
+    try harness.start(&server);
+    try harness.waitBlocked(&server);
+    try harness.start(&client);
+    try harness.waitStep(&server, 1);
+    {
+        const flags = guard.acquire();
+        defer guard.release(flags);
+        const scheduled = sensei.registry.find(client.Target.?) orelse return DeadlineError.RetainedDeadline;
+        const until = scheduled.Deadline orelse return DeadlineError.RetainedDeadline;
+        try harness.advance(&server, 1);
+        sensei.deadline.expire(until);
+        try harness.check(scheduled.TimedOut and client.Target.?.Status == .Ready);
+        sensei.run.rescheduleTo(false, server.Target);
+    }
+    try harness.waitStep(&server, 2);
+    try harness.waitStep(&client, 1);
+    verify.require(try harness.resultIs(&server, 2, .PeerGone, 0) and try harness.resultIs(&client, 1, .TimedOut, 0) and
+        try harness.untouched(&client) and (try harness.mailbox(&server)).Held == 0 and
+        (try harness.record(&server)).Serving == null and (try harness.record(&client)).Pending == null, labels.LATE_REPLY);
 }
 
 fn answered() !void {

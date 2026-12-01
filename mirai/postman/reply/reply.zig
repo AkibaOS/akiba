@@ -1,8 +1,10 @@
 //! Bound One Shot Reply Delivery
 
 const guard = @import("asm").interrupts.guard;
+const lifetime = @import("mirai").postman.lifetime;
 const notification = @import("mirai").postman.notification;
 const record = @import("mirai").postman.record;
+const registry = @import("mirai").sensei.registry;
 const storage = @import("mirai").postman.storage;
 const validate = @import("mirai").postman.validate;
 
@@ -28,6 +30,12 @@ pub fn send(server: *Thread, reply_ticket: u64, letter_type: u64, payload: []con
     if (!validate.live(target)) {
         storage.release(envelope);
         return PostError.PeerGone;
+    }
+    if (registry.find(target)) |waiting| {
+        if (waiting.TimedOut) {
+            lifetime.returnCall(envelope);
+            return PostError.PeerGone;
+        }
     }
     try validate.payload(payload);
     @memcpy(envelope.Payload[0..payload.len], payload);
