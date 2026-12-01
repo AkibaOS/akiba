@@ -2,13 +2,17 @@
 
 const abi = @import("shared").invocation.types.protocol;
 const constants = @import("tests").guest.constants.postman.transport;
+const guard = @import("asm").interrupts.guard;
 const harness = @import("tests").guest.postman.harness;
 const labels = @import("tests").guest.strings.postman.witnesses;
+const sensei = @import("mirai").sensei;
 const verify = @import("tests").guest.support.verify;
 
 pub fn run() !void {
     try outputFailures();
     try nextReceiver();
+    try provisionalWake();
+    try timeoutHandoff();
     try closeReceivers();
 }
 
@@ -79,6 +83,73 @@ fn nextReceiver() !void {
         (try harness.payloadIs(&second, &constants.REQUEST)) and header.Sender == sender.ID and
         destination.Receivers.Count == 0 and destination.Queued == 0 and destination.Held == 0 and
         (try harness.mailbox(&sender)).Outgoing == 0, labels.RECEIVE_HANDOFF);
+}
+
+fn provisionalWake() !void {
+    var first = try harness.create();
+    defer harness.dispose(first.ID);
+    var second = try harness.sibling(&first, 1);
+    var sender = try harness.create();
+    defer harness.dispose(sender.ID);
+    var timed = harness.receive(&first, constants.OUTPUT_BYTES);
+    timed.Service = .ReceiveActivity;
+    timed.LetterType = constants.PROVISIONAL_WAKE_TICKS;
+    try harness.install(&first, &.{timed});
+    try harness.install(&second, &.{harness.receive(&second, constants.OUTPUT_BYTES)});
+    try harness.install(&sender, &.{harness.send(&sender, first.ID, constants.LETTER_TYPE, constants.REQUEST.len)});
+    try harness.start(&first);
+    try harness.waitBlocked(&first);
+    const scheduled = sensei.registry.find(first.Target.?) orelse return error.InvalidFixture;
+    const until = scheduled.Deadline orelse return error.InvalidFixture;
+    {
+        const flags = guard.acquire();
+        defer guard.release(flags);
+        try harness.start(&sender);
+        try harness.start(&second);
+    }
+    try harness.waitStep(&second, 1);
+    try harness.check(try harness.resultIs(&second, 1, .Success, constants.REQUEST.len));
+    try harness.waitBlocked(&first);
+    const preserved = scheduled.Deadline == until;
+    if (preserved) {
+        sensei.deadline.expire(until);
+        try harness.waitStep(&first, 1);
+    }
+    verify.require(preserved and try harness.resultIs(&first, 1, .TimedOut, 0) and
+        scheduled.Deadline == null and !scheduled.TimedOut, labels.RECEIVE_DEADLINE);
+}
+
+fn timeoutHandoff() !void {
+    var first = try harness.create();
+    defer harness.dispose(first.ID);
+    var second = try harness.sibling(&first, 1);
+    var sender = try harness.create();
+    defer harness.dispose(sender.ID);
+    var timed = harness.receive(&first, constants.OUTPUT_BYTES);
+    timed.Service = .ReceiveActivity;
+    timed.LetterType = constants.PROVISIONAL_WAKE_TICKS;
+    try harness.install(&first, &.{timed});
+    try harness.install(&second, &.{harness.receive(&second, constants.OUTPUT_BYTES)});
+    try harness.install(&sender, &.{harness.send(&sender, first.ID, constants.LETTER_TYPE, constants.REQUEST.len)});
+    try harness.start(&first);
+    try harness.waitBlocked(&first);
+    try harness.start(&second);
+    try harness.waitBlocked(&second);
+    {
+        const flags = guard.acquire();
+        defer guard.release(flags);
+        const scheduled = sensei.registry.find(first.Target.?) orelse return error.InvalidFixture;
+        const until = scheduled.Deadline orelse return error.InvalidFixture;
+        try harness.start(&sender);
+        sensei.run.rescheduleTo(false, sender.Target);
+        try harness.check(first.Target.?.Status == .Ready and second.Target.?.Status == .Blocked);
+        sensei.deadline.expire(until);
+    }
+    try harness.waitStep(&first, 1);
+    try harness.waitStep(&second, 1);
+    verify.require(try harness.resultIs(&first, 1, .TimedOut, 0) and try harness.untouched(&first) and
+        try harness.resultIs(&second, 1, .Success, constants.REQUEST.len) and
+        try harness.payloadIs(&second, &constants.REQUEST), labels.RECEIVE_TIMEOUT_HANDOFF);
 }
 
 fn closeReceivers() !void {

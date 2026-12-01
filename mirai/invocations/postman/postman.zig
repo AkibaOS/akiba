@@ -79,7 +79,14 @@ fn receive(current: *Thread, frame: *const InterruptFrame) !Result {
     const waiters = try postman.receive.queue(current);
     const predicate: sensei.types.predicate.Predicate = if (activity) postman.receive.activity else postman.receive.ready;
     if (activity and frame.R10 != 0) {
-        if (!try sensei.wait.blockFromInvocationUntil(waiters, predicate, @ptrCast(current), null, frame.R10)) return .{ .Status = .TimedOut };
+        if (!try sensei.wait.blockFromInvocationUntil(waiters, predicate, @ptrCast(current), null, frame.R10)) {
+            if (postman.receive.ready(@ptrCast(current))) {
+                _ = try sensei.wait.wakeOldest(waiters);
+            } else if (postman.receive.activity(@ptrCast(current))) {
+                _ = try sensei.wait.wakeAll(waiters);
+            }
+            return .{ .Status = .TimedOut };
+        }
     } else try sensei.wait.blockFromInvocation(waiters, predicate, @ptrCast(current), null);
     errdefer _ = sensei.wait.wakeOldest(waiters) catch @panic(messages.INVALID_CONTEXT);
     if (activity) {
