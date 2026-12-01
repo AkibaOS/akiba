@@ -4,6 +4,15 @@ const graphics = @import("shared").graphics;
 
 pub const PixelFormat = graphics.types.pixel.PixelFormat;
 
+pub const Window = struct {
+    Start: u64,
+    End: u64,
+
+    pub fn overlaps(self: Window, start: u64, end: u64) bool {
+        return self.Start < end and start < self.End;
+    }
+};
+
 pub const FramebufferInfo = extern struct {
     Base: u64,
     Size: u64,

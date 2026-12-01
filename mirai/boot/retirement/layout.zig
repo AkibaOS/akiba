@@ -2,6 +2,7 @@
 
 const common = @import("common");
 const conversion = @import("mirai").boot.regions.convert;
+const framebuffer = @import("shared").boot.device.framebuffer;
 const limits = @import("shared").boot.constants.retirement;
 const paging = @import("mirai").kagami.tables.walk;
 const params = @import("shared").boot.types.params;
@@ -127,14 +128,13 @@ fn fixedGeometry(info: *const BootInfo) bool {
         owned.Parameters.End - owned.Parameters.Start == (@sizeOf(params.BootParams) + sizes.PAGE_MASK) / sizes.PAGE_SIZE;
 }
 
+pub fn framebufferRange(info: *const BootInfo) ?Range {
+    const covered = framebuffer.pages(info.FramebufferPhysicalAddress, info.FramebufferSize, info.PhysmapSize) orelse return null;
+    return .{ .Start = covered.Start / sizes.PAGE_SIZE, .End = covered.End / sizes.PAGE_SIZE };
+}
+
 pub fn retainedWindows(info: *const BootInfo) [2]Range {
-    return .{
-        pmm.init.regions.lowReservation(info.PhysmapSize / sizes.PAGE_SIZE),
-        .{
-            .Start = (info.FramebufferPhysicalAddress & ~sizes.LARGE_PAGE_MASK) / sizes.PAGE_SIZE,
-            .End = @min(info.PhysmapSize, (info.FramebufferPhysicalAddress + info.FramebufferSize + sizes.LARGE_PAGE_MASK) & ~sizes.LARGE_PAGE_MASK) / sizes.PAGE_SIZE,
-        },
-    };
+    return .{ pmm.init.regions.lowReservation(info.PhysmapSize / sizes.PAGE_SIZE), framebufferRange(info).? };
 }
 
 fn outside(info: *const BootInfo, candidate: Range, occupied: []const Range) bool {
@@ -142,11 +142,8 @@ fn outside(info: *const BootInfo, candidate: Range, occupied: []const Range) boo
         .Start = info.KernelPhysicalBase / sizes.PAGE_SIZE,
         .End = (info.KernelPhysicalEnd + sizes.PAGE_MASK) / sizes.PAGE_SIZE,
     };
-    const framebuffer: Range = .{
-        .Start = info.FramebufferPhysicalAddress / sizes.PAGE_SIZE,
-        .End = (info.FramebufferPhysicalAddress + info.FramebufferSize + sizes.PAGE_MASK) / sizes.PAGE_SIZE,
-    };
-    if (overlap(candidate, image) or overlap(candidate, framebuffer)) return false;
+    const surface = framebufferRange(info) orelse return false;
+    if (overlap(candidate, image) or overlap(candidate, surface)) return false;
     for (occupied) |range| {
         if (overlap(candidate, range)) return false;
     }

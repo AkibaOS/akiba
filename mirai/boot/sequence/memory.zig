@@ -91,7 +91,7 @@ fn initializePMM(info: *const BootInfo) bool {
     const limit = info.PhysmapSize;
     const exclusions = [_]Range{
         roundedRange(info.KernelPhysicalBase, info.KernelPhysicalEnd, sizes.PAGE_SIZE, limit),
-        roundedRange(info.FramebufferPhysicalAddress, info.FramebufferPhysicalAddress + info.FramebufferSize, sizes.LARGE_PAGE_SIZE, limit),
+        retirement.layout.framebufferRange(info) orelse return false,
     } ++ owned.fixed();
     return pmm.init.setup.initializeFromMemoryMap(info.MemoryMap, limit, &exclusions);
 }

@@ -9,6 +9,7 @@ const control = @import("asm").cpu.control;
 const cpuid = @import("asm").cpu.cpuid;
 const efi = @import("hikari").efi;
 const errors = @import("hikari").paging.errors;
+const framebuffer = @import("shared").boot.device.framebuffer;
 const math = @import("common").math;
 const msr = @import("asm").cpu.msr;
 const registers = @import("asm").cpu.constants.control.registers;
@@ -148,14 +149,10 @@ pub const PageTableSetup = struct {
     }
 
     pub fn mapFramebuffer(self: *PageTableSetup, base: u64, size: u64) SetupError!void {
-        if (base == 0 or size == 0 or base >= self.PhysmapSize or size > self.PhysmapSize - base) {
-            return SetupError.InvalidMapping;
-        }
-        const start = math.integer.alignDown(base, sizes.LARGE_PAGE_SIZE);
-        const end = math.integer.alignUp(base + size, sizes.LARGE_PAGE_SIZE);
-        if (end > self.PhysmapSize) return SetupError.InvalidMapping;
-        try self.modifyAlias(start, start, end - start, .Framebuffer, false);
-        try self.modifyAlias(layout.PHYSMAP_BASE + start, start, end - start, .Framebuffer, true);
+        const covered = framebuffer.pages(base, size, self.PhysmapSize) orelse return SetupError.InvalidMapping;
+        const length = covered.End - covered.Start;
+        try self.modifyAlias(covered.Start, covered.Start, length, .Framebuffer, false);
+        try self.modifyAlias(layout.PHYSMAP_BASE + covered.Start, covered.Start, length, .Framebuffer, true);
     }
 
     pub fn protectKernelAliases(self: *PageTableSetup, physical: u64, size: u64, writable: bool) SetupError!void {

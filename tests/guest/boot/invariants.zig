@@ -69,10 +69,17 @@ pub fn run() void {
     const rodata_alias = kagami.tables.walk.lookup(root.PML4Physical, policy.PhysmapBase + policy.Image.Rodata.PhysicalStart).?;
     verify.require(!rodata.Executable and !rodata.Writable and !rodata.UserAccessible and
         !rodata_alias.Executable and !rodata_alias.Writable and !rodata_alias.UserAccessible, labels.RODATA);
-    if (policy.FramebufferEnd > policy.FramebufferStart) {
-        const framebuffer = kagami.tables.walk.lookup(root.PML4Physical, policy.PhysmapBase + policy.FramebufferStart).?;
-        verify.require(!framebuffer.UserAccessible and !framebuffer.Executable and framebuffer.Entry.CacheDisabled, labels.FRAMEBUFFER);
-    }
+    const start = boot_info.FramebufferPhysicalAddress & ~sizes.PAGE_MASK;
+    const end = (boot_info.FramebufferPhysicalAddress + boot_info.FramebufferSize + sizes.PAGE_MASK) & ~sizes.PAGE_MASK;
+    const framebuffer = kagami.tables.walk.lookup(root.PML4Physical, policy.PhysmapBase + start).?;
+    const retained = retirement.retainedWindows(boot_info)[1];
+    const adjacent_cached = if (start >= sizes.PAGE_SIZE)
+        !kagami.tables.walk.lookup(root.PML4Physical, policy.PhysmapBase + start - sizes.PAGE_SIZE).?.Entry.CacheDisabled
+    else
+        true;
+    verify.require(policy.FramebufferStart == start and policy.FramebufferEnd == end and
+        retained.Start == start / sizes.PAGE_SIZE and retained.End == end / sizes.PAGE_SIZE and adjacent_cached and
+        !framebuffer.UserAccessible and !framebuffer.Executable and framebuffer.Entry.CacheDisabled, labels.FRAMEBUFFER);
     const active_tss = tss.state.getBootTSS();
     const descriptor = gdt.state.getTable().TSS;
     const limit = (@as(u20, @as(u4, @truncate(descriptor.LimitHighAndFlags))) << @bitSizeOf(u16)) | descriptor.LimitLow;

@@ -20,7 +20,6 @@ const handoff = @import("hikari").sequence.handoff;
 const interrupts = @import("asm").interrupts.flags;
 const loader = @import("hikari").loader;
 const location = @import("hikari").disk.device.location;
-const math = @import("common").math;
 const msr = @import("asm").cpu.msr;
 const options = @import("options");
 const partition = @import("hikari").sequence.partition;
@@ -166,10 +165,10 @@ fn launch(image_handle: efi.types.base.Handle, system_table: *efi.types.services
     };
     page_setup.mapIdentity(@intFromPtr(current_image.ImageBase), current_image.ImageSize) catch return status.NO_MAPPING;
     page_setup.mapPhysmap() catch return status.OUT_OF_RESOURCES;
-    if (mode.FramebufferBase >= page_setup.PhysmapSize or mode.FramebufferSize > page_setup.PhysmapSize - mode.FramebufferBase) return status.NO_MAPPING;
-    const framebuffer_start = math.integer.alignDown(mode.FramebufferBase, sizes.LARGE_PAGE_SIZE);
-    const framebuffer_end = math.integer.alignUp(mode.FramebufferBase + mode.FramebufferSize, sizes.LARGE_PAGE_SIZE);
-    if (framebuffer_start < loaded_image.EndAddress and loaded_image.BaseAddress < framebuffer_end) return status.NO_MAPPING;
+    const framebuffer_pages = boot.device.framebuffer.pages(mode.FramebufferBase, mode.FramebufferSize, page_setup.PhysmapSize) orelse return status.NO_MAPPING;
+    const loader_base = @intFromPtr(current_image.ImageBase);
+    const loader_end = std.math.add(u64, loader_base, current_image.ImageSize) catch return status.NO_MAPPING;
+    if (framebuffer_pages.overlaps(loaded_image.BaseAddress, loaded_image.EndAddress) or framebuffer_pages.overlaps(loader_base, loader_end)) return status.NO_MAPPING;
     page_setup.mapFramebuffer(mode.FramebufferBase, mode.FramebufferSize) catch return status.NO_MAPPING;
     for (loaded_image.Segments[0..loaded_image.SegmentCount]) |region| {
         page_setup.mapKernelSegment(

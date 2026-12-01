@@ -30,6 +30,7 @@ pub const PAGING_CLOSING = "partially released loader roots reject mapping alloc
 pub const PAGING_ZERO_ROOT = "an unusable zero root remains a claim until released";
 pub const PAGING_ZERO_CHILD = "teardown preserves a refused zero child and independently releases real pages";
 pub const PAGING_RELEASE_RETRY = "loader teardown retries without allocation or duplicate page release";
+pub const PAGING_FRAMEBUFFER = "framebuffer cache and execute attributes leave adjacent pages intact in both loader aliases";
 pub const PAGING_ACTIVE = "loader teardown refuses the active firmware root without beginning release";
 pub const EXITED_RELEASE = "scripted exit success leaves Exited ownership frozen until fixture release";
 pub const MAP_METADATA = "handoff rejects invalid descriptor stride and version before attempting exit";

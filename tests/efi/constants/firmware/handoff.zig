@@ -28,6 +28,9 @@ pub const LARGE_MAP_ENTRIES: usize = 44000;
 pub const EXTENDED_DESCRIPTOR_BYTES: usize = 4104;
 pub const OWNED_TABLES: usize = 2049;
 pub const PAGING_RELEASE_PAGES: usize = 5;
+pub const FRAME_WINDOW: u64 = 0x200000;
+pub const FRAME_OFFSET: u64 = PAGE_BYTES + 16;
+pub const FRAME_BYTES: u64 = PAGE_BYTES / 2;
 pub const PAGING_RESERVATION_POINTS: usize = 2;
 
 pub const GROWTH_MAPS = [_]types.MapReply{

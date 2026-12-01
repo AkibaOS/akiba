@@ -3,6 +3,7 @@
 const common = @import("common");
 const cpu = @import("asm").cpu;
 const errors = @import("mirai").kagami.errors.bootstrap.preparation;
+const framebuffer = @import("shared").boot.device.framebuffer;
 const guard = @import("asm").interrupts.guard;
 const image = @import("mirai").boot.image;
 const imagetypes = @import("mirai").boot.types.image.manifest;
@@ -47,9 +48,8 @@ fn prepareWith(info: *const sequence.BootInfo, comptime observe: ?*const fn () v
     const physmap_size = @min(physical_limit, layout.PHYSMAP_MAX_SIZE);
     try validateInfo(info, physmap_size);
     const manifest = try image.read(info);
-    const framebuffer_start = info.FramebufferPhysicalAddress & ~sizes.LARGE_PAGE_MASK;
-    const framebuffer_end = (info.FramebufferPhysicalAddress + info.FramebufferSize + sizes.LARGE_PAGE_MASK) & ~sizes.LARGE_PAGE_MASK;
-    if (framebuffer_start < manifest.PhysicalEnd and manifest.PhysicalStart < framebuffer_end) {
+    const framebuffer_pages = framebuffer.pages(info.FramebufferPhysicalAddress, info.FramebufferSize, physmap_size) orelse return errors.BootError.InvalidBootInfo;
+    if (framebuffer_pages.overlaps(manifest.PhysicalStart, manifest.PhysicalEnd)) {
         return errors.BootError.InvalidBootInfo;
     }
     const stack_base = stacklimits.AREA_BASE + stacklimits.GUARD_PAGES * sizes.PAGE_SIZE;
@@ -63,8 +63,8 @@ fn prepareWith(info: *const sequence.BootInfo, comptime observe: ?*const fn () v
         .PhysmapBase = info.PhysmapBase,
         .PhysmapSize = physmap_size,
         .PhysicalLimit = physical_limit,
-        .FramebufferStart = framebuffer_start,
-        .FramebufferEnd = framebuffer_end,
+        .FramebufferStart = framebuffer_pages.Start,
+        .FramebufferEnd = framebuffer_pages.End,
         .BootStackBase = stack_base,
         .BootStackTop = stack_base + stacklimits.STACK_SIZE,
     };

@@ -3,6 +3,7 @@
 const base = @import("hikari").efi.types.base;
 const control = @import("asm").cpu.control;
 const convention = @import("hikari").efi.constants.convention;
+const layout = @import("common").constants.memory.layout;
 const indices = @import("common").constants.paging.indices;
 const inputs = @import("tests").efi.constants.firmware.handoff;
 const labels = @import("tests").efi.strings.firmware.handoff;
@@ -15,6 +16,7 @@ const services = @import("hikari").efi.types.services;
 const status = @import("hikari").efi.status;
 const statuses = @import("hikari").efi.constants.status.codes;
 
+const Entry = paging.types.entry.PageTableEntry;
 const Setup = paging.types.setup.PageTableSetup;
 const Table = paging.types.table.PageTable;
 
@@ -41,6 +43,7 @@ pub fn run(real: *services.boot.BootServices) !void {
     try zeroChild(&wrapped);
     for (0..inputs.PAGING_RELEASE_PAGES) |position| try release(&wrapped, position);
     try active(&wrapped);
+    try framebuffer(&wrapped);
 }
 
 fn growth(wrapped: *services.boot.BootServices) !void {
@@ -201,6 +204,35 @@ fn active(wrapped: *services.boot.BootServices) !void {
     setup.L4 = original;
     output.require(!released and !setup.Closing and freed == baseline and setup.RootOwned and
         setup.deinitialize() and allocated == freed, labels.PAGING_ACTIVE);
+}
+
+fn framebuffer(wrapped: *services.boot.BootServices) !void {
+    var setup: Setup = .{ .BootServices = wrapped };
+    try setup.initialize();
+    defer _ = setup.deinitialize();
+    setup.PhysmapLimit = inputs.PHYSICAL_LIMIT;
+    const neighbor = inputs.FRAME_WINDOW;
+    const frame = neighbor + inputs.FRAME_OFFSET;
+    try setup.mapIdentity(neighbor, inputs.FRAME_WINDOW);
+    try setup.mapPhysmap();
+    try setup.mapFramebuffer(frame, inputs.FRAME_BYTES);
+    const code = entry(setup.L4, neighbor) orelse return error.InvalidMapping;
+    const normal = entry(setup.L4, layout.PHYSMAP_BASE + neighbor) orelse return error.InvalidMapping;
+    const framebuffer_low = entry(setup.L4, frame) orelse return error.InvalidMapping;
+    const framebuffer_high = entry(setup.L4, layout.PHYSMAP_BASE + frame) orelse return error.InvalidMapping;
+    output.require(!code.NoExecute and !code.CacheDisable and !normal.CacheDisable and
+        framebuffer_low.NoExecute and framebuffer_low.CacheDisable and framebuffer_high.NoExecute and framebuffer_high.CacheDisable, labels.PAGING_FRAMEBUFFER);
+}
+
+fn entry(root: *Table, address: u64) ?Entry {
+    var table = root;
+    for ([_]u6{ indices.PML4_SHIFT, indices.PDPT_SHIFT, indices.PD_SHIFT, indices.PT_SHIFT }) |shift| {
+        const found = table.getEntry(@intCast((address >> shift) & indices.INDEX_MASK)).*;
+        if (!found.isPresent()) return null;
+        if (shift == indices.PT_SHIFT or found.isHuge()) return found;
+        table = @ptrFromInt(found.getAddress());
+    }
+    return null;
 }
 
 fn refusesTable(setup: *Setup) bool {
