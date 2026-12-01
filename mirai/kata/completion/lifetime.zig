@@ -50,10 +50,19 @@ pub fn release(id: u64) bool {
     var waiter = record.Waiters.Head;
     while (waiter) |waiting| : (waiter = waiting.Next) sensei.deadline.completed(waiting);
     _ = sensei.wait.wakeAll(&record.Waiters) catch @panic(messages.INVALID_OBSERVER);
-    if (state.findByID(record.OwnerID)) |owner| {
-        if (postman.inbox.find(owner)) |mailbox| postman.notification.receivers(mailbox);
-    }
+    notifyOwner(record.OwnerID);
     return true;
+}
+
+pub fn adopt(previous_owner: u64, new_owner: u64) void {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    if (storage.transfer(previous_owner, new_owner)) notifyOwner(new_owner);
+}
+
+fn notifyOwner(identifier: u64) void {
+    const owner = state.findByID(identifier) orelse return;
+    if (postman.inbox.find(owner)) |mailbox| postman.notification.receivers(mailbox);
 }
 
 pub fn peek(id: u64) ?Outcome {

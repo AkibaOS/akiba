@@ -5,9 +5,11 @@ const std = @import("std");
 const afs = @import("mirai").bootstrap.storage.afs;
 const authority = @import("mirai").bootstrap.storage.provider;
 const bundle = @import("tests").guest.ahci.bundle;
+const completion = @import("tests").guest.completion.support;
 const display = @import("tests").guest.ahci.display;
 const drive = @import("tests").guest.support.drive;
 const events = @import("tests").fixtures.constants.service;
+const exchange_limits = @import("tests").guest.constants.postman.transport;
 const fixture = @import("tests").guest.constants.ahci.fixture;
 const guard = @import("asm").interrupts.guard;
 const halt = @import("asm").cpu.halt;
@@ -34,6 +36,7 @@ const status = @import("shared").pulse.constants.status;
 const storage = @import("tests").guest.ahci.storage;
 const supervisor = @import("tests").guest.ahci.supervisor;
 const thread = @import("mirai").thread;
+const verify = @import("tests").guest.support.verify;
 const weaver = @import("mirai").bootstrap.weaver.handoff;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
@@ -80,6 +83,7 @@ pub fn prove(volume: Volume) !bool {
     }
 
     const ready = weaver.startupFinished(pulse.ID);
+    if (ready) try adoptedCompletion(pulse);
     const keyboard_id = if (ready) actual: {
         const owner = deviceOwner(.Keyboard, ports.IRQ) orelse return WitnessError.KeyboardDriverMissing;
         const target = thread.state.firstFor(owner) orelse return WitnessError.KeyboardDriverMissing;
@@ -101,6 +105,33 @@ pub fn prove(volume: Volume) !bool {
     drive.run();
     const outcome = context.Outcome orelse return WitnessError.PulseProbeDidNotRun;
     return (try outcome) and waiting(pulse);
+}
+
+fn adoptedCompletion(pulse: Prepared) !void {
+    var sponsor = try harness.create();
+    defer harness.dispose(sponsor.ID);
+    try harness.install(&sponsor, &.{harness.receive(&sponsor, exchange_limits.OUTPUT_BYTES)});
+    try harness.start(&sponsor);
+    try harness.waitBlocked(&sponsor);
+    var launcher = try harness.child(&sponsor);
+    defer completion.dispose(launcher.ID);
+    try harness.install(&launcher, &.{harness.receive(&launcher, exchange_limits.OUTPUT_BYTES)});
+    try harness.start(&launcher);
+    try harness.waitBlocked(&launcher);
+    const orphan = try completion.finished(launcher.Owner);
+    try completion.reclaimed(orphan.ID);
+    try harness.check(waiting(pulse) and kata.completion.storage.ownerOf(orphan.ID) == launcher.ID and
+        kata.completion.storage.ownerOf(launcher.ID) == sponsor.ID);
+    const notified = try observedAdoption(pulse, launcher.Owner, orphan.ID);
+    drive.run();
+    verify.require(notified and kata.completion.storage.ownerOf(orphan.ID) == null and waiting(pulse), policy_labels.ADOPTED_WAKE);
+}
+
+fn observedAdoption(pulse: Prepared, launcher: *Kata, child: u64) !bool {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    try kata.finish.terminate(launcher, .Completed);
+    return pulse.Thread.Status == .Ready and kata.completion.storage.readyFor(pulse.ID) == child;
 }
 
 pub fn proveStartupRollback(volume: Volume, required_job: bool) !bool {

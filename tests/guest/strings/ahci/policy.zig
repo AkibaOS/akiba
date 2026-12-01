@@ -7,3 +7,4 @@ pub const INVALID_WORLD = "invalid";
 pub const REQUIRED_JOB = "required";
 pub const ROLLBACK = "Pulse collects its started children and releases device bindings before reporting startup failure";
 pub const ROLLBACK_DETAIL = "Pulse rollback: outcome=%d published=%d remaining=%d uncollected=%d weaver=%d disk=%d afs=%d keyboard=%d\n";
+pub const ADOPTED_WAKE = "an already retained orphan wakes Pulse and is collected without a new letter or another termination";

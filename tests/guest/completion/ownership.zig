@@ -37,7 +37,7 @@ pub fn run() !void {
     try harness.waitStep(&other, 3);
     verify.require(observed and (try support.response(&other, 3, inputs.NOT_OWNER, 0)) and
         std.meta.eql(expected, try support.record(&other)) and kata.completion.storage.ownerOf(target.ID) == owner.ID, labels.OWNER);
-    kata.completion.storage.adopt(owner.ID, other.ID);
+    kata.completion.lifetime.adopt(owner.ID, other.ID);
     try harness.advance(&owner, 1);
     try harness.waitStep(&owner, 2);
     const revoked = (try support.response(&owner, 2, inputs.NOT_OWNER, 0)) and (try harness.untouched(&owner));

@@ -124,7 +124,7 @@ pub fn dispose(identifier: u64) void {
     defer guard.release(flags);
     const current = thread.state.getCurrent().?.Owner.ID;
     if (kata.completion.storage.ownerOf(identifier)) |owner| {
-        if (owner != current and owner != 0) kata.completion.storage.adopt(owner, current);
+        if (owner != current and owner != 0) kata.completion.lifetime.adopt(owner, current);
     }
     scheduling.dispose(identifier) catch |failure| verify.failure(failure);
 }

@@ -19,7 +19,7 @@ pub fn designatePulse(owner: *Kata) bool {
     defer guard.release(previous_flags);
     if (!state.owns(owner) or owner.Permanent or owner.State != .Born or pulse_id != null) return false;
     pulse_id = owner.ID;
-    completion.storage.adopt(constants.KERNEL_ID, owner.ID);
+    completion.lifetime.adopt(constants.KERNEL_ID, owner.ID);
     return true;
 }
 
@@ -33,7 +33,7 @@ pub fn discard(owner: *const Kata) void {
     const previous_flags = guard.acquire();
     defer guard.release(previous_flags);
     if (owner.State == .Born and pulse_id == owner.ID) {
-        completion.storage.adopt(owner.ID, constants.KERNEL_ID);
+        completion.lifetime.adopt(owner.ID, constants.KERNEL_ID);
         pulse_id = null;
     }
 }
@@ -85,5 +85,5 @@ pub fn die(owner: *Kata, outcome: Outcome) void {
     owner.State = .Dead;
     instances.retire(owner.ID);
     if (pulse_id == owner.ID) @panic(messages.PULSE_EXIT);
-    completion.storage.adopt(owner.ID, pulse_id orelse constants.KERNEL_ID);
+    completion.lifetime.adopt(owner.ID, pulse_id orelse constants.KERNEL_ID);
 }

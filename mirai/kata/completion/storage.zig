@@ -65,15 +65,16 @@ pub fn readyFor(owner_id: u64) ?u64 {
     while (current) |node| : (current = tree.lookup.next(node)) {
         const record: *Completion = @fieldParentPtr(fields.COMPLETION_OWNER, node);
         if (record.OwnerID != owner_id) break;
-        if (record.Published and record.Reclaimed and !record.Collected and record.Outcome != null) return record.ID;
+        if (collectable(record)) return record.ID;
     }
     return null;
 }
 
-pub fn adopt(previous_owner: u64, new_owner: u64) void {
+pub fn transfer(previous_owner: u64, new_owner: u64) bool {
     const flags = guard.acquire();
     defer guard.release(flags);
-    if (previous_owner == new_owner) return;
+    if (previous_owner == new_owner) return false;
+    var wake = false;
     var current = tree.lookup.lowerBound(&owners, ownerKey(previous_owner, constants.KERNEL_ID));
     while (current) |node| {
         const record: *Completion = @fieldParentPtr(fields.COMPLETION_OWNER, node);
@@ -83,7 +84,13 @@ pub fn adopt(previous_owner: u64, new_owner: u64) void {
         if (!tree.remove.remove(&owners, node)) @panic(messages.INVALID_OBSERVER);
         record.OwnerID = new_owner;
         if (!tree.insert.insert(&owners, node, ownerKey(new_owner, record.ID))) @panic(messages.INVALID_OBSERVER);
+        wake = wake or collectable(record);
     }
+    return wake;
+}
+
+fn collectable(record: *const Completion) bool {
+    return record.Published and record.Reclaimed and !record.Collected and record.Outcome != null;
 }
 
 pub fn remove(record: *Completion) bool {
