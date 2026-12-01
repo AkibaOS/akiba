@@ -3,8 +3,6 @@
 const graphics = @import("shared").graphics;
 const packing = @import("sdk").display.geometry.pixel;
 
-const channels = graphics.constants.pixel;
-
 const PixelFormat = graphics.types.pixel.PixelFormat;
 
 pub const Color = struct {
@@ -21,13 +19,8 @@ pub const Color = struct {
     }
 
     pub fn fromPixel(pixel: u32, format: PixelFormat) Color {
-        const low: u8 = @truncate(pixel >> channels.SHIFT_LOW);
-        const middle: u8 = @truncate(pixel >> channels.SHIFT_MIDDLE);
-        const high: u8 = @truncate(pixel >> channels.SHIFT_HIGH);
-        return switch (format) {
-            .RGB => Color.rgb(low, middle, high),
-            else => Color.rgb(high, middle, low),
-        };
+        const layout = packing.shifts(format);
+        return Color.rgb(@truncate(pixel >> layout.Red), @truncate(pixel >> layout.Green), @truncate(pixel >> layout.Blue));
     }
 
     pub fn blend(self: Color, other: Color, numerator: u32, denominator: u32) Color {

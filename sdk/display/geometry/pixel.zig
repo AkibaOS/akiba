@@ -1,10 +1,16 @@
-//! Encode A Packed Display Pixel In Native Byte Order
-
-const std = @import("std");
+//! Encode Display Pixels And Describe Their Channel Positions
 
 const PixelFormat = @import("sdk").display.types.pixel.PixelFormat;
+const Shifts = @import("sdk").display.types.channels.Shifts;
+
+pub fn shifts(format: PixelFormat) Shifts {
+    return if (format == .RGB)
+        .{ .Red = 0, .Green = @bitSizeOf(u8), .Blue = 2 * @bitSizeOf(u8) }
+    else
+        .{ .Red = 2 * @bitSizeOf(u8), .Green = @bitSizeOf(u8), .Blue = 0 };
+}
 
 pub fn encode(format: PixelFormat, red: u8, green: u8, blue: u8) u32 {
-    const bytes: [@sizeOf(u32)]u8 = if (format == .RGB) .{ red, green, blue, 0 } else .{ blue, green, red, 0 };
-    return std.mem.readInt(u32, &bytes, .little);
+    const layout = shifts(format);
+    return (@as(u32, red) << layout.Red) | (@as(u32, green) << layout.Green) | (@as(u32, blue) << layout.Blue);
 }

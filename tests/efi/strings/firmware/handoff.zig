@@ -3,6 +3,7 @@
 pub const GROUP = "CHECK GROUP Hikari handoff client logic with scripted ExitBootServices; firmware remains active\n";
 pub const NEWLINE = "\n";
 pub const COUNT = "{d}";
+pub const PIXEL_SHIFTS = "Hikari publishes RGB and BGR shifts that encode the same distinct pixel bytes as the SDK";
 pub const BOOT_FAILURE_STATUS = "loader returns unsupported to firmware if graphics output is unavailable";
 pub const COUNT_MISMATCH = "Firmware assertion count mismatch";
 pub const FORMAT_FAILED = "Firmware count formatting failed";

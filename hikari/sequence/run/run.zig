@@ -55,31 +55,10 @@ fn launch(image_handle: efi.types.base.Handle, system_table: *efi.types.services
         console.print(console_output, messages.ERROR_DISPLAY);
         return status.UNSUPPORTED;
     };
-    const mode = gop.Mode;
-    const info = mode.Info;
-    const framebuffer = boot.types.framebuffer.FramebufferInfo{
-        .Base = mode.FramebufferBase,
-        .Size = mode.FramebufferSize,
-        .Width = info.HorizontalResolution,
-        .Height = info.VerticalResolution,
-        .Stride = info.PixelsPerScanLine,
-        .PixelFormat = switch (info.PixelFormat) {
-            .RGB => .RGB,
-            .BGR => .BGR,
-            else => .Unknown,
-        },
-        .RedMaskSize = @bitSizeOf(u8),
-        .RedMaskShift = 2 * @bitSizeOf(u8),
-        .GreenMaskSize = @bitSizeOf(u8),
-        .GreenMaskShift = @bitSizeOf(u8),
-        .BlueMaskSize = @bitSizeOf(u8),
-        .BlueMaskShift = 0,
-        .Reserved = .{ 0, 0 },
-    };
-    if (!framebuffer.isValid()) {
+    const framebuffer = graphics.framebuffer(gop.Mode) orelse {
         console.print(console_output, messages.ERROR_DISPLAY);
         return status.UNSUPPORTED;
-    }
+    };
     _ = splash.initialize(framebuffer, console_output, !options.DIAGNOSTIC_LOADER);
     splash.report(messages.INITIALIZING_DISPLAY);
     splash.report(messages.LOCATING_FILE_SYSTEM);
@@ -165,11 +144,11 @@ fn launch(image_handle: efi.types.base.Handle, system_table: *efi.types.services
     };
     page_setup.mapIdentity(@intFromPtr(current_image.ImageBase), current_image.ImageSize) catch return status.NO_MAPPING;
     page_setup.mapPhysmap() catch return status.OUT_OF_RESOURCES;
-    const framebuffer_pages = boot.device.framebuffer.pages(mode.FramebufferBase, mode.FramebufferSize, page_setup.PhysmapSize) orelse return status.NO_MAPPING;
+    const framebuffer_pages = boot.device.framebuffer.pages(framebuffer.Base, framebuffer.Size, page_setup.PhysmapSize) orelse return status.NO_MAPPING;
     const loader_base = @intFromPtr(current_image.ImageBase);
     const loader_end = std.math.add(u64, loader_base, current_image.ImageSize) catch return status.NO_MAPPING;
     if (framebuffer_pages.overlaps(loaded_image.BaseAddress, loaded_image.EndAddress) or framebuffer_pages.overlaps(loader_base, loader_end)) return status.NO_MAPPING;
-    page_setup.mapFramebuffer(mode.FramebufferBase, mode.FramebufferSize) catch return status.NO_MAPPING;
+    page_setup.mapFramebuffer(framebuffer.Base, framebuffer.Size) catch return status.NO_MAPPING;
     for (loaded_image.Segments[0..loaded_image.SegmentCount]) |region| {
         page_setup.mapKernelSegment(
             region.VirtualAddress,

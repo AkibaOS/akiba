@@ -6,7 +6,10 @@ const efi = @import("hikari").efi;
 const font = @import("shared").font;
 const gop = @import("hikari").sequence.graphics;
 const graphics = @import("shared").graphics;
+const inputs = @import("tests").efi.constants.firmware.handoff;
+const output = @import("tests").efi.firmware.run;
 const phase = @import("tests").phase;
+const labels = @import("tests").efi.strings.firmware.handoff;
 const screen = @import("tests").screen;
 const types = @import("tests").efi.types.firmware.display;
 
@@ -18,6 +21,34 @@ const Surface = graphics.types.surface.Surface;
 var active: ?types.Session = null;
 var pool: efi.types.buffer.claims.PoolClaim = .{};
 var pool_services: ?*BootServices = null;
+
+pub fn verifyHandoff() !void {
+    var info = std.mem.zeroes(efi.types.graphics.GraphicsOutputModeInformation);
+    info.HorizontalResolution = 1;
+    info.VerticalResolution = 1;
+    info.PixelsPerScanLine = 1;
+    const mode: efi.types.graphics.GraphicsOutputProtocolMode = .{
+        .MaxMode = 1,
+        .Mode = 0,
+        .Info = &info,
+        .SizeOfInfo = @sizeOf(@TypeOf(info)),
+        .FramebufferBase = inputs.FRAME_WINDOW,
+        .FramebufferSize = @sizeOf(u32),
+    };
+    var valid = true;
+    for ([_]efi.types.graphics.PixelFormat{ .RGB, .BGR }) |format| {
+        info.PixelFormat = format;
+        const frame = gop.framebuffer(&mode) orelse return error.InvalidFramebufferFixture;
+        const red: u32 = 0x11;
+        const green: u32 = 0x22;
+        const blue: u32 = 0x44;
+        const handoff = (red << @as(u5, @intCast(frame.RedMaskShift))) |
+            (green << @as(u5, @intCast(frame.GreenMaskShift))) | (blue << @as(u5, @intCast(frame.BlueMaskShift)));
+        const encoded = graphics.types.color.Color.rgb(red, green, blue).toPixel(frame.PixelFormat);
+        valid = valid and handoff == encoded;
+    }
+    output.require(valid, labels.PIXEL_SHIFTS);
+}
 
 pub fn start(services: *BootServices, offer: phase.types.live.frames.Offer, cancel_ready: bool) !void {
     var surface = locateSurface(services) orelse return error.FirmwareViewportUnavailable;

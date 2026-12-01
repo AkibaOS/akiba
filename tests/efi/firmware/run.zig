@@ -36,6 +36,7 @@ pub fn main() void {
     writeText(labels.GROUP);
     checkpoint(system_table.BootServices);
     status.run(system_table);
+    display.verifyHandoff() catch |failure| failAtEdge(@errorName(failure));
     suite.run(system_table.BootServices, image_handle) catch |failure| failAtEdge(@errorName(failure));
     checkpoint(system_table.BootServices);
     writeText(loadinglabels.GROUP);
