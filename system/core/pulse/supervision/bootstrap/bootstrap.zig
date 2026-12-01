@@ -4,6 +4,8 @@ const std = @import("std");
 
 const invoke = @import("shared").invocation.call.native;
 const letters = @import("shared").launch.constants.service.postman;
+const limits = @import("pulse").world.constants.defaults;
+const service = @import("pulse").supervision.client.service;
 const status = @import("shared").pulse.constants.boot.weaver;
 
 const Call = @import("sdk").postman.types.call.Call;
@@ -24,11 +26,11 @@ pub fn start() !u64 {
         .ReplyCapacity = 0,
         .Metadata = @intFromPtr(&header),
     };
-    const replied = invoke.call(.Call, @intFromPtr(&query), 0, 0, 0);
+    const replied = service.timedCall(&query, limits.TIMEOUT_TICKS);
     if (replied.Status != @intFromEnum(Status.Success) or replied.Value != 0 or header.Sender != launched.Value or
-        header.Type != status.READY or header.Length != 0 or header.ReplyTicket != 0) return error.WeaverHandshakeRefused;
+        header.Type != status.READY or header.Length != 0 or header.ReplyTicket != 0) return service.rollback(error.WeaverHandshakeRefused, &.{launched.Value});
     const confirmation = invoke.call(.BootstrapWeaver, @intFromEnum(Operation.Confirm), launched.Value, 0, 0);
-    if (confirmation.Status != @intFromEnum(Status.Success)) return error.WeaverHandshakeRefused;
+    if (confirmation.Status != @intFromEnum(Status.Success)) return service.rollback(error.WeaverHandshakeRefused, &.{launched.Value});
     return launched.Value;
 }
 
@@ -45,7 +47,7 @@ pub fn configure(weaver: u64, afs: u64) !void {
         .ReplyCapacity = 0,
         .Metadata = @intFromPtr(&header),
     };
-    const response = invoke.call(.Call, @intFromPtr(&query), 0, 0, 0);
+    const response = service.timedCall(&query, limits.TIMEOUT_TICKS);
     if (response.Status != @intFromEnum(Status.Success) or response.Value != 0 or header.Sender != weaver or
         header.Type != letters.CONFIGURED or header.Length != 0 or header.ReplyTicket != 0) return error.WeaverConfigurationRefused;
 }

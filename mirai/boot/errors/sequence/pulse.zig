@@ -5,6 +5,7 @@ pub const PulseBootError = error{
     AfsServiceRejected,
     AhciDriverNotReady,
     BootVolumeMissing,
+    BootstrapCleanupFailed,
     PulseDidNotEnterPersona,
     ServiceStartupFailed,
     WeaverNotReady,

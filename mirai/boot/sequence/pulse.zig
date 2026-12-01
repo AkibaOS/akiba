@@ -32,6 +32,7 @@ pub fn activate(info: *const BootInfo) !void {
         .Failed => |reason| return switch (reason) {
             .AfsBundle => PulseBootError.AfsServiceRejected,
             .Services => PulseBootError.ServiceStartupFailed,
+            .Cleanup => PulseBootError.BootstrapCleanupFailed,
         },
     }
     if (!prepared.Thread.Started or prepared.Thread.Mode != .Persona) return PulseBootError.PulseDidNotEnterPersona;
