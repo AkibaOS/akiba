@@ -38,6 +38,10 @@ test "Weaver loads the exact fixed AHCI ELF without rebasing it or accepting ove
 test "Weaver resolves a native library through a real writer produced AFS catalog" {
     try afs.installed(@embedFile("dynamicimage"), @embedFile("dynamiclibrary"));
 }
+
+test "Weaver refuses an oversized AFS dependency after stat before allocating or reading it" {
+    try afs.oversized(@embedFile("dynamicimage"));
+}
 const ALIAS = "alias.lib";
 const OTHER_CASE = "Probe.lib";
 const STORAGE_WORD = inputs.PAGE_BYTES + inputs.DYNAMIC_TABLE;
@@ -59,13 +63,14 @@ const Unit = struct {
 const Catalog = struct {
     Units: []const Unit,
 
-    fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, identity: []const u8) error{ OutOfMemory, LibraryReadFailed }!?[]u8 {
+    fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, identity: []const u8, maximum: usize) weaver.library.errors.library.ReadError!?[]u8 {
         const catalog: *const Catalog = @ptrCast(@alignCast(context));
         for (catalog.Units) |unit| {
             if (!std.mem.eql(u8, unit.Identity, identity) or parent.len != unit.Parent.len) continue;
             for (parent, unit.Parent) |requested, actual| {
                 if (!std.mem.eql(u8, requested, actual)) break;
             } else {
+                if (unit.Bytes.len > maximum) return error.ImageTooLarge;
                 if (unit.Reads) |count| count.* += 1;
                 return try allocator.dupe(u8, unit.Bytes);
             }
@@ -143,6 +148,29 @@ test "Weaver discards a partial graph when a transitive system library is missin
         .{ .Parent = &INSTALLED, .Identity = LEAF, .Bytes = &leaf },
     } };
     try std.testing.expectError(error.LibraryNotFound, weaver.library.load.collect.collect(ALLOCATOR, .{ .Context = &catalog, .ReadFromOrigin = Catalog.read }, &executable));
+}
+
+test "Weaver budgets distinct direct and transitive snapshots together and recovers after exceeding the budget" {
+    const executable = encodeGraph(PROBE_INDEX, null, null);
+    const probe = encodeGraph(BRIDGE_INDEX, null, PROBE_INDEX);
+    const bridge = encodeGraph(PROBE_INDEX, null, BRIDGE_INDEX);
+    var first_reads: usize = 0;
+    var second_reads: usize = 0;
+    const catalog: Catalog = .{ .Units = &.{
+        .{ .Parent = &SYSTEM, .Identity = fixturetext.DYNAMIC_LIBRARY, .Bytes = &probe, .Reads = &first_reads },
+        .{ .Parent = &SYSTEM, .Identity = BRIDGE, .Bytes = &bridge, .Reads = &second_reads },
+    } };
+    const source: weaver.library.types.source.Source = .{ .Context = &catalog, .ReadFromOrigin = Catalog.read };
+    const collect = weaver.library.load.collect.within;
+    const exact = probe.len + bridge.len;
+    try std.testing.expectError(error.ImageTooLarge, collect(ALLOCATOR, source, &executable, exact - 1));
+    try std.testing.expectEqual(@as(usize, 1), first_reads);
+    try std.testing.expectEqual(@as(usize, 0), second_reads);
+    var admitted = try collect(ALLOCATOR, source, &executable, exact);
+    defer admitted.deinit();
+    try std.testing.expectEqual(@as(usize, 2), admitted.Libraries.len);
+    try std.testing.expectEqual(@as(usize, 2), first_reads);
+    try std.testing.expectEqual(@as(usize, 1), second_reads);
 }
 
 test "Weaver returns all dependency graph allocations at every injected allocation refusal" {

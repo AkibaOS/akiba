@@ -21,6 +21,6 @@ pub fn prove(bytes: []const u8) !void {
     try std.testing.expect(placement.Executable.Image.Entry != 0);
 }
 
-fn noLibrary(_: *const anyopaque, _: std.mem.Allocator, _: []const []const u8, _: []const u8) weaver.library.errors.library.ReadError!?[]u8 {
+fn noLibrary(_: *const anyopaque, _: std.mem.Allocator, _: []const []const u8, _: []const u8, _: usize) weaver.library.errors.library.ReadError!?[]u8 {
     return null;
 }

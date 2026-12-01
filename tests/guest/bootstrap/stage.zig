@@ -56,12 +56,14 @@ pub fn access(source: *const Source) weaver.library.types.source.Source {
     return .{ .Context = source, .ReadFromOrigin = read };
 }
 
-fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, name: []const u8) ReadError!?[]u8 {
+fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, name: []const u8, maximum: usize) ReadError!?[]u8 {
     const source: *const Source = @ptrCast(@alignCast(context));
     const expected = paths.SYSTEM_LIBRARY_PARTS;
     if (!std.mem.eql(u8, name, fixturetext.DYNAMIC_SOURCE) or parent.len != expected.len) return null;
     for (parent, expected) |actual, component| if (!std.mem.eql(u8, actual, component)) return null;
-    return try allocator.dupe(u8, source.Library orelse return null);
+    const bytes = source.Library orelse return null;
+    if (bytes.len > maximum) return error.ImageTooLarge;
+    return try allocator.dupe(u8, bytes);
 }
 
 pub fn codeAddress(layout: *const Layout) !u64 {

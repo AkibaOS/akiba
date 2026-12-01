@@ -6,14 +6,52 @@ const afs = @import("sdk").afs;
 const elf = @import("tests").fixtures.constants.elf.layout;
 const files = @import("tests").fast.image;
 const geometry = @import("tests").fast.constants.image.fixtures;
+const letters = @import("sdk").afs.constants.service.postman;
 const names = @import("tests").fast.strings.image.witnesses;
 const packer = @import("mkafsdisk");
+const request = @import("tests").fast.weaver.request;
 const strings = @import("tests").fast.weaver.strings.afs;
 const weaver = @import("weaver");
 
+const Call = @import("sdk").postman.types.call.Call;
+const Client = @import("sdk").afs.types.service.client.Client;
 const Device = @import("tests").fast.weaver.types.afs.Device;
+const Header = @import("sdk").postman.types.letter.Header;
+const Result = @import("sdk").invocation.types.protocol.Result;
+const Status = @import("sdk").invocation.types.protocol.Status;
+
 const ALLOCATOR = std.testing.allocator;
 const LIBRARY_NAME = @import("tests").fixtures.strings.elf.identities.DYNAMIC_SOURCE;
+const OVERSIZED_BYTES: u64 = 128 * 1024 * 1024;
+const ENDPOINT: u64 = 17;
+
+var requests: usize = 0;
+var reads: usize = 0;
+
+pub fn oversized(program: []const u8) !void {
+    requests = 0;
+    reads = 0;
+    const client: Client = .{ .Endpoint = ENDPOINT, .Timeout = letters.TIMEOUT_TICKS, .Invoke = exchange };
+    const source = weaver.library.ipc.source.source(&client);
+    const backing = try ALLOCATOR.alloc(u8, program.len + geometry.CELL_BYTES);
+    defer ALLOCATOR.free(backing);
+    var limit = std.heap.FixedBufferAllocator.init(backing);
+    try request.rejectsOversizedLibrary(limit.allocator(), source, program);
+    try std.testing.expectEqual(@as(usize, 1), requests);
+    try std.testing.expectEqual(@as(usize, 0), reads);
+}
+
+fn exchange(call: *const Call, _: u64) Result {
+    requests += 1;
+    if (call.Type == letters.READ) reads += 1;
+    if (call.Destination != ENDPOINT or call.Type != letters.STAT or call.ReplyCapacity != @sizeOf(u64))
+        return .{ .Status = @intFromEnum(Status.InvalidArgument), .Value = 0 };
+    const size: *[@sizeOf(u64)]u8 = @ptrFromInt(call.Reply);
+    std.mem.writeInt(u64, size, OVERSIZED_BYTES, .little);
+    const header: *Header = @ptrFromInt(call.Metadata);
+    header.* = .{ .Sender = ENDPOINT, .Type = letters.SIZE, .Length = @sizeOf(u64), .ReplyTicket = 0 };
+    return .{ .Status = @intFromEnum(Status.Success), .Value = @sizeOf(u64) };
+}
 
 pub fn installed(program: []const u8, library: []const u8) !void {
     var temporary = std.testing.tmpDir(.{});

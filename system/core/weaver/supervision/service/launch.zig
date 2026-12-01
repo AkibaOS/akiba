@@ -23,9 +23,8 @@ pub fn start(endpoint: u64, request: Request, ticket: u64, launcher: u64, expect
     const active = try bundle.resolve.open(reader, allocator, scope, request.Identity, limits.MAX_EXECUTABLE_BYTES);
     defer allocator.free(active.Bytes);
     if (active.Description.Type != expected) return error.TypeMismatch;
-    var afs = endpoint;
-    const provider = source.source(&afs);
-    const channel: Channel = .{ .Ticket = ticket, .Context = &afs, .Invoke = provision };
+    const provider = source.source(&client);
+    const channel: Channel = .{ .Ticket = ticket, .Context = &client, .Invoke = provision };
     return transaction.run(allocator, provider, active.Bytes, .{
         .Policy = .{
             .MinimumAddress = policy.sizes.PAGE_SIZE,

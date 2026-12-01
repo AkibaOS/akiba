@@ -12,12 +12,12 @@ const ReadError = @import("weaver").library.errors.library.ReadError;
 const Result = @import("sdk").invocation.types.protocol.Result;
 const Source = @import("weaver").library.types.source.Source;
 
-pub fn source(endpoint: *const u64) Source {
-    return .{ .Context = endpoint, .ReadFromOrigin = read };
+pub fn source(afs_client: *const Client) Source {
+    return .{ .Context = afs_client, .ReadFromOrigin = read };
 }
 
-pub fn read(context: *const anyopaque, allocator: std.mem.Allocator, parents: []const []const u8, unit: []const u8) ReadError!?[]u8 {
-    const endpoint: *const u64 = @ptrCast(@alignCast(context));
+fn read(context: *const anyopaque, allocator: std.mem.Allocator, parents: []const []const u8, unit: []const u8, maximum: usize) ReadError!?[]u8 {
+    const afs_client: *const Client = @ptrCast(@alignCast(context));
     var path: std.ArrayList(u8) = .empty;
     defer path.deinit(allocator);
     for (parents) |parent| {
@@ -25,8 +25,11 @@ pub fn read(context: *const anyopaque, allocator: std.mem.Allocator, parents: []
         try path.append(allocator, letters.PATH_SEPARATOR);
     }
     try path.appendSlice(allocator, unit);
-    return afs.service.client.readAll(client(endpoint.*), allocator, path.items) catch |failure|
-        return if (failure == error.OutOfMemory) error.OutOfMemory else error.LibraryReadFailed;
+    return afs.service.client.readWithin(afs_client.*, allocator, path.items, maximum) catch |failure| switch (failure) {
+        error.OutOfMemory => error.OutOfMemory,
+        error.TooLarge => error.ImageTooLarge,
+        else => error.LibraryReadFailed,
+    };
 }
 
 pub fn client(endpoint: u64) Client {

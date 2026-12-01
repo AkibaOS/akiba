@@ -14,9 +14,14 @@ const Metadata = elf.types.dynamic.Metadata;
 const Source = library.types.source.Source;
 
 pub fn open(allocator: std.mem.Allocator, source: Source, name: []const u8) LibraryError!Library {
+    return within(allocator, source, name, library.constants.budget.MAX_SNAPSHOT_BYTES);
+}
+
+pub fn within(allocator: std.mem.Allocator, source: Source, name: []const u8, maximum: usize) LibraryError!Library {
     try checkName(name);
-    const bytes = (try source.ReadFromOrigin(source.Context, allocator, &location.SYSTEM_LIBRARY_PARTS, name)) orelse return error.LibraryNotFound;
+    const bytes = (try source.ReadFromOrigin(source.Context, allocator, &location.SYSTEM_LIBRARY_PARTS, name, maximum)) orelse return error.LibraryNotFound;
     errdefer allocator.free(bytes);
+    if (bytes.len > maximum) return error.ImageTooLarge;
     const metadata = try elf.read.dynamic.read(bytes);
     const identity = try checkIdentity(metadata, name);
     return .{ .Allocator = allocator, .Bytes = bytes, .Identity = identity, .Metadata = metadata };

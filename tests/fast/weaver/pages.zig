@@ -100,8 +100,9 @@ fn encodeRelative(bytes: []u8, address: u64) void {
     fixture.write64(bytes, TABLE + 11 * inputs.DYNAMIC_WORD_BYTES + 8, 0);
 }
 
-fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, name: []const u8) weaver.library.errors.library.ReadError!?[]u8 {
+fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, name: []const u8, maximum: usize) weaver.library.errors.library.ReadError!?[]u8 {
     const library: *const [inputs.DATA_BYTES]u8 = @ptrCast(@alignCast(context));
     if (parent.len != 2 or !std.mem.eql(u8, parent[0], "system") or !std.mem.eql(u8, parent[1], "libraries") or !std.mem.eql(u8, name, fixturetext.DYNAMIC_LIBRARY)) return null;
+    if (library.len > maximum) return error.ImageTooLarge;
     return try allocator.dupe(u8, library);
 }

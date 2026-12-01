@@ -14,7 +14,7 @@ pub fn source(catalog: *const Catalog) Source {
     return .{ .Context = catalog, .ReadFromOrigin = read };
 }
 
-fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, name: []const u8) ReadError!?[]u8 {
+fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const []const u8, name: []const u8, maximum: usize) ReadError!?[]u8 {
     const expected = location.SYSTEM_LIBRARY_PARTS;
     if (parent.len != expected.len) return null;
     for (parent, expected) |actual, component| if (!std.mem.eql(u8, actual, component)) return null;
@@ -23,7 +23,8 @@ fn read(context: *const anyopaque, allocator: std.mem.Allocator, parent: []const
     defer allocator.free(cell);
     const unit = (afs.read.catalog.open(catalog, &expected, name, cell) catch return error.LibraryReadFailed) orelse return null;
     const length = afs.read.unit.size(&catalog.Reader, &unit.DataChannel) catch return error.LibraryReadFailed;
-    const count = std.math.cast(usize, length) orelse return error.LibraryReadFailed;
+    const count = std.math.cast(usize, length) orelse return error.ImageTooLarge;
+    if (count > maximum) return error.ImageTooLarge;
     const bytes = try allocator.alloc(u8, count);
     errdefer allocator.free(bytes);
     _ = afs.read.unit.readUnit(&catalog.Reader, &unit, bytes, cell) catch return error.LibraryReadFailed;

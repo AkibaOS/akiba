@@ -99,6 +99,14 @@ pub fn rejectsBeforeBegin() !void {
     try std.testing.expectEqual(@as(usize, 0), sink.Aborted);
 }
 
+pub fn rejectsOversizedLibrary(allocator: std.mem.Allocator, source: weaver.library.types.source.Source, executable: []const u8) !void {
+    var sink: Sink = .{};
+    try std.testing.expectError(error.ImageTooLarge, execute(allocator, source, executable, &sink, STARTUP, null));
+    try std.testing.expectEqual(@as(usize, 0), sink.Begin);
+    try std.testing.expectEqual(@as(usize, 0), sink.Allocated);
+    try std.testing.expect(sink.Start == null);
+}
+
 pub fn aborts() !void {
     var sink: Sink = .{ .RefuseLoad = true };
     try std.testing.expectError(error.ProvisionRefused, launch(&sink, true, STARTUP));
@@ -160,6 +168,10 @@ fn launchWith(sink: *Sink, available: bool, startup_address: u64, cache: ?*weave
     fixture.write64(&library, TABLE, 21);
     fixture.write64(&library, TABLE + 8, 0);
     const source: ?[]const u8 = if (available) &library else null;
+    return execute(ALLOCATOR, .{ .Context = &source, .ReadFromOrigin = read }, &executable, sink, startup_address, cache);
+}
+
+fn execute(allocator: std.mem.Allocator, source: weaver.library.types.source.Source, executable: []const u8, sink: *Sink, startup_address: u64, cache: ?*weaver.launch.types.cache.state.Cache) !u64 {
     const options: weaver.launch.types.request.Options = .{
         .Biases = .{ .Executable = 0x200000, .Libraries = &.{0x400000} },
         .Policy = .{ .MinimumAddress = inputs.PAGE_BYTES, .MaximumAddress = inputs.USER_END, .MaximumPages = inputs.MAXIMUM_PAGES },
@@ -171,7 +183,7 @@ fn launchWith(sink: *Sink, available: bool, startup_address: u64, cache: ?*weave
         .Parameters = &PARAMETERS,
         .Cache = cache,
     };
-    return weaver.launch.transaction.run.run(ALLOCATOR, .{ .Context = &source, .ReadFromOrigin = read }, &executable, options, .{ .Ticket = TICKET, .Context = sink, .Invoke = Sink.invoke });
+    return weaver.launch.transaction.run.run(allocator, source, executable, options, .{ .Ticket = TICKET, .Context = sink, .Invoke = Sink.invoke });
 }
 
 fn prepare(bytes: []u8) void {
@@ -180,7 +192,9 @@ fn prepare(bytes: []u8) void {
     fixture.write64(bytes, TABLE + 11 * inputs.DYNAMIC_WORD_BYTES + 8, 0);
 }
 
-fn read(context: *const anyopaque, allocator: std.mem.Allocator, _: []const []const u8, _: []const u8) weaver.library.errors.library.ReadError!?[]u8 {
+fn read(context: *const anyopaque, allocator: std.mem.Allocator, _: []const []const u8, _: []const u8, maximum: usize) weaver.library.errors.library.ReadError!?[]u8 {
     const source: *const ?[]const u8 = @ptrCast(@alignCast(context));
-    return try allocator.dupe(u8, source.* orelse return null);
+    const bytes = source.* orelse return null;
+    if (bytes.len > maximum) return error.ImageTooLarge;
+    return try allocator.dupe(u8, bytes);
 }
