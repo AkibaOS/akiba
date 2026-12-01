@@ -31,7 +31,8 @@ pub fn start(weaver: u64, job: Job) !u64 {
         .Metadata = @intFromPtr(&header),
     };
     const response = invoke.call(.CallTimed, @intFromPtr(&descriptor), defaults.LAUNCH_TICKS, 0, 0);
-    if (response.Status == @intFromEnum(Status.TimedOut) and response.Value != 0) {
+    const interrupted = response.Status == @intFromEnum(Status.TimedOut) or response.Status == @intFromEnum(Status.PeerGone);
+    if (interrupted and response.Value != 0) {
         try service.terminate(response.Value);
         if (!service.wait(response.Value, defaults.LAUNCH_TICKS)) return error.ShutdownFailed;
         try service.collect(response.Value);

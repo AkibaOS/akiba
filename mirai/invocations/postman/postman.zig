@@ -117,10 +117,7 @@ fn call(current: *Thread, frame: *const InterruptFrame) !Result {
         if (!try sensei.wait.blockFromInvocationUntil(waiters, postman.call.ready, @ptrCast(current), preferred, frame.RSI))
             return .{ .Status = .TimedOut, .Value = try postman.call.cancel(current) };
     } else try sensei.wait.blockFromInvocation(waiters, postman.call.ready, @ptrCast(current), preferred);
-    const view = try postman.call.peek(current);
-    const result = try deliver(current, descriptor.Reply, descriptor.ReplyCapacity, descriptor.Metadata, view);
-    if (result.Status == .Success) try postman.call.consume(current);
-    return result;
+    return collectOutcome(current, descriptor.Reply, descriptor.ReplyCapacity, descriptor.Metadata);
 }
 
 fn reply(current: *Thread, frame: *const InterruptFrame) !Result {
@@ -131,10 +128,18 @@ fn reply(current: *Thread, frame: *const InterruptFrame) !Result {
 }
 
 fn collect(current: *Thread, frame: *const InterruptFrame) !Result {
-    const view = try postman.call.peek(current);
-    const result = try deliver(current, frame.RDI, frame.RSI, frame.RDX, view);
-    if (result.Status == .Success) try postman.call.consume(current);
-    return result;
+    return collectOutcome(current, frame.RDI, frame.RSI, frame.RDX);
+}
+
+fn collectOutcome(current: *Thread, buffer: u64, capacity: u64, metadata: u64) !Result {
+    switch (try postman.call.peek(current)) {
+        .Returned => |child| return .{ .Status = .PeerGone, .Value = child },
+        .Reply => |view| {
+            const result = try deliver(current, buffer, capacity, metadata, view);
+            if (result.Status == .Success) try postman.call.consume(current);
+            return result;
+        },
+    }
 }
 
 fn close(current: *Thread) !Result {

@@ -11,10 +11,10 @@ const storage = @import("mirai").postman.storage;
 const ticket = @import("mirai").postman.ticket;
 const validate = @import("mirai").postman.validate;
 
+const Outcome = @import("mirai").postman.types.letter.Outcome;
 const PostError = @import("mirai").postman.errors.transport.PostError;
 const Queue = @import("mirai").sensei.types.queue.links.Queue;
 const Thread = @import("mirai").thread.types.thread.Thread;
-const View = @import("mirai").postman.types.letter.View;
 
 pub fn begin(sender: *Thread, destination_id: u64, letter_type: u64, payload: []const u8) PostError!?*Thread {
     const previous_flags = guard.acquire();
@@ -55,7 +55,7 @@ pub fn ready(context: ?*anyopaque) bool {
     return pending.Status != .Queued and pending.Status != .Delivered;
 }
 
-pub fn peek(client: *Thread) PostError!View {
+pub fn peek(client: *Thread) PostError!Outcome {
     const previous_flags = guard.acquire();
     defer guard.release(previous_flags);
     try validate.current(client);
@@ -63,13 +63,14 @@ pub fn peek(client: *Thread) PostError!View {
     const pending = entry.Pending orelse return PostError.InvalidState;
     switch (pending.Status) {
         .Queued, .Delivered => return PostError.WouldBlock,
-        .Replied => return .{
+        .Replied => return .{ .Reply = .{
             .Header = pending.Header,
             .Payload = pending.Payload[0..@intCast(pending.Header.Length)],
-        },
+        } },
         .Returned => {
+            const published = pending.PublishedChild;
             storage.release(pending);
-            return PostError.PeerGone;
+            return .{ .Returned = published };
         },
         .Free, .OneWay => return PostError.InvalidState,
     }

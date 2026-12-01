@@ -23,6 +23,12 @@ const Operation = types.Operation;
 const IMAGE = @embedFile("provisionimage");
 
 pub fn run() !void {
+    try staged(null);
+    try staged(false);
+    try staged(true);
+}
+
+fn staged(comptime disconnect: ?bool) !void {
     var plan = try elf.validate.image.parse(kernel.get(), IMAGE, .{
         .MinimumAddress = constants.PAGE_BYTES,
         .MaximumAddress = @import("tests").fixtures.constants.elf.layout.USER_END,
@@ -35,7 +41,8 @@ pub fn run() !void {
     const bytes = IMAGE[@intCast(segment.Offset)..][0..@intCast(segment.UnitSize)];
 
     var server = try harness.create();
-    defer harness.dispose(server.ID);
+    var server_alive = true;
+    defer if (server_alive) harness.dispose(server.ID);
     var client = try harness.create();
     defer harness.dispose(client.ID);
     try harness.check(launch.request.authority.grant(server.Owner));
@@ -53,7 +60,8 @@ pub fn run() !void {
     try harness.waitBlocked(&client);
     try harness.advance(&server, 2);
     try harness.waitStep(&server, 3);
-    verify.require(try harness.resultIs(&server, 3, .Success, 0), labels.PROVISION_PAGE);
+    const allocated = try harness.resultIs(&server, 3, .Success, 0);
+    if (disconnect == null) verify.require(allocated, labels.PROVISION_PAGE) else try harness.check(allocated);
     const delivery = (try harness.record(&server)).Serving orelse return error.InvalidFixture;
     const draft = (launch.request.lease.transaction(delivery) orelse return error.InvalidFixture).Child orelse return error.InvalidFixture;
 
@@ -61,7 +69,8 @@ pub fn run() !void {
     try next(&server, 4);
     var first: [1]u8 = undefined;
     try copy.read(draft, &first, constants.CODE_BASE);
-    verify.require(try harness.resultIs(&server, 4, .InvalidAddress, 0) and first[0] == 0, labels.PROVISION_COPY);
+    const copy_refused = try harness.resultIs(&server, 4, .InvalidAddress, 0) and first[0] == 0;
+    if (disconnect == null) verify.require(copy_refused, labels.PROVISION_COPY) else try harness.check(copy_refused);
     try descriptor(&server, &.{ constants.CODE_BASE, source, segment.UnitSize });
     try harness.advance(&server, 8);
     try harness.waitStep(&server, 9);
@@ -73,25 +82,47 @@ pub fn run() !void {
     try next(&server, 11);
     const refused = try harness.resultIs(&server, 11, .InvalidState, 0) and draft.State == .Born and draft.ThreadCount == 0 and
         !kata.completion.storage.find(draft.ID).?.Published;
+    if (disconnect == false) {
+        const identifier = draft.ID;
+        try next(&server, 12);
+        try harness.check(refused and try harness.resultIs(&server, 12, .Success, 0));
+        harness.dispose(server.ID);
+        server_alive = false;
+        try harness.waitStep(&client, 1);
+        verify.require(try harness.resultIs(&client, 1, .PeerGone, 0) and kata.state.findByID(identifier) == null and
+            kata.completion.storage.ownerOf(identifier) == null, labels.PROVISION_LOST_DRAFT);
+        return;
+    }
     try harness.advance(&server, 13);
     try harness.waitStep(&server, 14);
     const result = try started(&server, 13);
     try harness.check(result != 0);
-    verify.require(refused and try harness.resultIs(&server, 12, .Success, 0) and
-        try harness.resultIs(&server, 14, .InvalidState, 0) and kata.completion.storage.ownerOf(result) == client.ID, labels.PROVISION_PUBLISH);
+    const published = refused and try harness.resultIs(&server, 12, .Success, 0) and
+        try harness.resultIs(&server, 14, .InvalidState, 0) and kata.completion.storage.ownerOf(result) == client.ID;
+    if (disconnect == null) verify.require(published, labels.PROVISION_PUBLISH) else try harness.check(published);
     try next(&server, 15);
     const not_owner = try harness.resultIs(&server, 15, .NotOwner, 0);
-    try harness.input(&server, std.mem.asBytes(&result));
-    try next(&server, 16);
-    try harness.waitStep(&client, 1);
-    try harness.check(try harness.resultIs(&client, 1, .Success, @sizeOf(u64)));
+    if (disconnect == true) {
+        harness.dispose(server.ID);
+        server_alive = false;
+        try harness.waitStep(&client, 1);
+        verify.require(try harness.resultIs(&client, 1, .PeerGone, result) and
+            kata.completion.storage.ownerOf(result) == client.ID, labels.PROVISION_LOST_REPLY);
+        try copy.write(client.Owner, client.Data + constants.TICKET_OFFSET, std.mem.asBytes(&result));
+    } else {
+        try harness.input(&server, std.mem.asBytes(&result));
+        try next(&server, 16);
+        try harness.waitStep(&client, 1);
+        try harness.check(try harness.resultIs(&client, 1, .Success, @sizeOf(u64)));
+    }
     try next(&client, 2);
     const receipt = try completion.record(&client);
     const waited = try harness.resultIs(&client, 2, .Success, inputs.RECORD_BYTES) and receipt.Kind == inputs.EXITED and
         receipt.Result == constants.PROVISION_RESULT;
     try next(&client, 3);
     verify.require(not_owner and waited and try harness.resultIs(&client, 3, .Success, inputs.RECORD_BYTES) and
-        kata.state.findByID(result) == null and kata.completion.storage.ownerOf(result) == null, labels.PROVISION_RESULT);
+        kata.state.findByID(result) == null and kata.completion.storage.ownerOf(result) == null,
+        if (disconnect == true) labels.PROVISION_RECOVERED_RESULT else labels.PROVISION_RESULT);
 }
 
 fn installClient(client: *Actor, destination: u64) !void {
