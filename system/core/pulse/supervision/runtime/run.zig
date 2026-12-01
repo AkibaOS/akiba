@@ -25,11 +25,7 @@ const Operation = @import("shared").pulse.types.boot.control.Operation;
 const Query = @import("shared").invocation.types.protocol.Query;
 const Status = @import("shared").invocation.types.protocol.Status;
 
-pub fn start(weaver: u64, afs: u64, disk: BootDisk) noreturn {
-    run(weaver, afs, disk) catch failed(.Services);
-}
-
-fn run(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
+pub fn start(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
     const owner = invoke.call(.Query, @intFromEnum(Query.Kata), 0, 0, 0);
     if (owner.Status != @intFromEnum(Status.Success) or owner.Value == 0) return error.InvalidOwner;
     const allocator = memory.allocator();
@@ -38,13 +34,10 @@ fn run(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
     var plan = try policy.init(allocator, &document);
     defer policy.deinit(&plan);
     var context: Context = .{ .Plan = &plan, .WeaverID = weaver, .AfsID = afs, .Disk = disk };
-    drive.run(&context) catch {
-        context.Phase = .Degraded;
-        policy.shutdown(&plan);
-    };
-    const ready = drive.startupReady(&context);
-    report(if (ready) null else .Services);
-    if (context.Phase == .Starting) context.Phase = if (drive.degraded(&context)) .Degraded else .Running;
+    drive.run(&context) catch |failure| return drive.rollbackStartup(&context, failure);
+    if (!drive.startupReady(&context)) return drive.rollbackStartup(&context, error.RequiredServiceUnavailable);
+    report(null);
+    context.Phase = if (drive.degraded(&context)) .Degraded else .Running;
     inbox.listen(&context);
 }
 

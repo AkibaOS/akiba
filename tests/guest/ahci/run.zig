@@ -12,6 +12,7 @@ const kernel = @import("mirai").memory.allocator.native;
 const layout = @import("common").constants.memory.layout;
 const messages = @import("tests").guest.strings.ahci.storage;
 const names = @import("tests").phase.strings.scenario;
+const policy = @import("tests").guest.strings.ahci.policy;
 const paths = @import("tests").fixtures.strings.elf.boot;
 const pci = @import("mirai").device.pci.configuration;
 const physmap = @import("mirai").kagami.tables.physmap;
@@ -41,6 +42,13 @@ pub fn enabled() !bool {
 pub fn run() !void {
     const info = boot.getBootInfo() orelse return WitnessError.AhciBootVolumeMissing;
     const expected = info.Volume orelse return WitnessError.AhciBootVolumeMissing;
+    var selection: [@max(policy.INVALID_WORLD.len, policy.REQUIRED_JOB.len)]u8 = undefined;
+    if (config.readValue(policy.ROLLBACK_FILE, &selection, true)) |mode| {
+        const required_job = std.mem.eql(u8, mode, policy.REQUIRED_JOB);
+        if (!required_job and !std.mem.eql(u8, mode, policy.INVALID_WORLD)) return WitnessError.InvalidAhciMode;
+        verify.require(try pulse.proveStartupRollback(expected, required_job), policy.ROLLBACK);
+        return;
+    }
     const allocator = kernel.get();
     expectMissing(expected, allocator) catch |failure| {
         try diagnose();

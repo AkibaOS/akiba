@@ -24,5 +24,5 @@ fn boot() !noreturn {
     const ahci = storage.ahci.start() catch |failure| return service.rollback(failure, &.{weaver});
     const afs = storage.afs.start(ahci.KataID, &afs_bootstrap) catch |failure| return service.rollback(failure, &.{ ahci.KataID, weaver });
     bootstrap.configure(weaver, afs) catch |failure| return service.rollback(failure, &.{ afs, ahci.KataID, weaver });
-    runtime.start(weaver, afs, ahci);
+    runtime.start(weaver, afs, ahci) catch |failure| return service.rollback(failure, &.{ afs, ahci.KataID, weaver });
 }

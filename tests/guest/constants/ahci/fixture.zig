@@ -17,3 +17,5 @@ pub const INVENTORY_STACK: u64 = 0x1b04000;
 pub const BOOT_PORT: u8 = 0;
 pub const LEGACY_DISPLAY_SERVICE: u64 = 22;
 pub const LEGACY_AHCI_SERVICE: u64 = 16;
+pub const ROLLBACK_CORE_CHILDREN: usize = 3;
+pub const ROLLBACK_JOB_CHILDREN: usize = 4;

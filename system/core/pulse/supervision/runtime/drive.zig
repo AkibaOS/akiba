@@ -14,12 +14,12 @@ pub fn run(context: *Context) !void {
             .Start => |index| {
                 const job = context.Plan.Jobs[index];
                 const identifier = binary.start(context.WeaverID, job) catch |failure| {
-                    if (failure == error.ShutdownFailed or failure == error.CollectionFailed) return failure;
+                    if (failure == error.ShutdownFailed or failure == error.CollectionFailed) return error.BootstrapCleanupFailed;
                     policy.failed(context.Plan, index);
                     continue;
                 };
                 policy.started(context.Plan, index, identifier) catch |failure| {
-                    try service.stop(identifier, job.Timeout);
+                    service.stop(identifier, job.Timeout) catch return error.BootstrapCleanupFailed;
                     return failure;
                 };
                 const ready = if (job.InstanceID) |instance| ready: {
@@ -43,6 +43,25 @@ pub fn run(context: *Context) !void {
             },
         }
     }
+}
+
+pub fn rollbackStartup(context: *Context, failure: anyerror) anyerror {
+    const plan = context.Plan;
+    policy.shutdown(plan);
+    var incomplete = failure == error.BootstrapCleanupFailed;
+    var position = plan.Order.len;
+    while (position != 0) {
+        position -= 1;
+        const index = plan.Order[position];
+        const identifier = plan.Services[index].ID;
+        if (identifier == 0) continue;
+        service.stop(identifier, plan.Jobs[index].Timeout) catch {
+            incomplete = true;
+            continue;
+        };
+        policy.stopped(plan, index);
+    }
+    return if (incomplete) error.BootstrapCleanupFailed else failure;
 }
 
 pub fn outcome(context: *Context, identifier: u64) !void {

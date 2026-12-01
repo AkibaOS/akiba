@@ -9,6 +9,7 @@ const display = @import("tests").guest.ahci.display;
 const drive = @import("tests").guest.support.drive;
 const events = @import("tests").fixtures.constants.service;
 const fixture = @import("tests").guest.constants.ahci.fixture;
+const guard = @import("asm").interrupts.guard;
 const halt = @import("asm").cpu.halt;
 const handoff = @import("mirai").bootstrap.storage.handoff;
 const harness = @import("tests").guest.postman.harness;
@@ -23,9 +24,11 @@ const launch = @import("mirai").bootstrap.pulse.launch;
 const locators = @import("mirai").device.constants.instance.limits;
 const ordinary = @import("tests").guest.ahci.ordinary;
 const policy = @import("tests").guest.ahci.policy;
+const policy_labels = @import("tests").guest.strings.ahci.policy;
 const ports = @import("mirai").drivers.constants.keyboard.ports;
 const postman = @import("mirai").postman;
 const record = @import("tests").guest.ahci.record;
+const serial = @import("mirai").drivers.serial.write;
 const sensei = @import("mirai").sensei;
 const status = @import("shared").pulse.constants.status;
 const storage = @import("tests").guest.ahci.storage;
@@ -98,6 +101,43 @@ pub fn prove(volume: Volume) !bool {
     drive.run();
     const outcome = context.Outcome orelse return WitnessError.PulseProbeDidNotRun;
     return (try outcome) and waiting(pulse);
+}
+
+pub fn proveStartupRollback(volume: Volume, required_job: bool) !bool {
+    const pulse = try launch.start(volume);
+    const watchdog = sensei.state.getState().Ticks + events.JOBS * 2 * events.TIMEOUT_TICKS;
+    while (weaver.startupState(pulse.ID) == null) {
+        if (sensei.state.getState().Ticks >= watchdog) return WitnessError.ServiceStartupDeadline;
+        try sensei.run.yield();
+        if (weaver.startupState(pulse.ID) == null) halt.waitForInterrupt();
+    }
+    const result = weaver.startupState(pulse.ID).?;
+    const marker = try kata.create.create();
+    const admitted = marker.ID - pulse.ID - 1;
+    try kata.destroy.destroy(marker);
+    const expected = if (required_job) fixture.ROLLBACK_JOB_CHILDREN else fixture.ROLLBACK_CORE_CHILDREN;
+    const remaining = childCount(pulse.Owner);
+    const uncollected = kata.completion.storage.readyFor(pulse.ID) orelse 0;
+    const resident = weaver.readyFor(pulse.ID);
+    const disk = authority.readyDriver(pulse.ID) orelse 0;
+    const files = afs.ready(pulse.ID);
+    const keyboard_bound = deviceOwner(.Keyboard, ports.IRQ) != null;
+    const outcome: u64 = if (result == .Failed) @intFromEnum(result.Failed) else std.math.maxInt(u64);
+    serial.printf(policy_labels.ROLLBACK_DETAIL, .{
+        outcome, admitted, remaining, uncollected, @as(u64, @intFromBool(resident)), disk,
+        @as(u64, @intFromBool(files)), @as(u64, @intFromBool(keyboard_bound)),
+    });
+    return result == .Failed and result.Failed == .Services and admitted == expected and remaining == 0 and
+        uncollected == 0 and !resident and disk == 0 and !files and !keyboard_bound;
+}
+
+fn childCount(owner: *const Kata) usize {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    var count: usize = 0;
+    var child = kata.state.next(owner);
+    while (child) |current| : (child = kata.state.next(current)) count += 1;
+    return count;
 }
 
 fn monitor(argument: ?*anyopaque) callconv(.{ .x86_64_sysv = .{} }) noreturn {
