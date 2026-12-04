@@ -73,10 +73,17 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 verify.require(true, labels.READ_REFUSAL);
                 const location = try codec.decode(fixture.LOCATION);
                 try attachment.verifyDetached(location);
+                const before_revision = instances.revision();
+                quarantine.retain(location.Address);
+                const retired_revision = instances.revision();
                 quarantine.retain(location.Address);
                 const unavailable = (try instances.next(device - 1)) orelse return error.SecondaryDeviceMissing;
                 verify.require(unavailable.ID == device and unavailable.Availability == .Unavailable and
                     unavailable.Assignment == .Committed, labels.INVENTORY_UNAVAILABLE);
+                const parent = (try instances.next(unavailable.ParentID - 1)) orelse return error.InvalidInventoryState;
+                verify.require(parent.ID == unavailable.ParentID and parent.Role == .Topology and
+                    parent.Availability == .Unavailable and instances.resolve(replacement, handle) == null and
+                    retired_revision == before_revision + 1 and instances.revision() == retired_revision, labels.RETIRED_TREE);
                 const pending = try kata.create.createFor(client.Owner);
                 defer kata.destroy.destroy(pending) catch @panic(labels.DISK_CLEANUP);
                 if (instances.reserve(device, pending)) |_| return error.UnavailableDiskRebound else |failure| {

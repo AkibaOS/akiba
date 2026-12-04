@@ -5,6 +5,7 @@ const std = @import("std");
 const catalog = @import("sdk").device.identity.catalog;
 const guard = @import("asm").interrupts.guard;
 const limits = @import("mirai").device.constants.instance.limits;
+const messages = @import("mirai").device.strings.instance.messages;
 const state = @import("mirai").kata.state;
 
 const Entry = @import("shared").device.types.inventory.Entry;
@@ -18,6 +19,13 @@ const Role = @import("shared").device.types.inventory.Role;
 var records: [limits.MAX_INSTANCES]Record = undefined;
 var count: usize = 0;
 var last_handle: u64 = 0;
+var inventory_revision: u64 = 0;
+
+pub fn revision() u64 {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    return inventory_revision;
+}
 
 pub fn register(kind: Kind, location: u64, identity: Identity) ?u64 {
     return registerNode(kind, location, identity, 0, .Endpoint);
@@ -55,6 +63,7 @@ fn registerNode(kind: Kind, location: u64, identity: Identity, parent: u64, role
         .Role = role,
     } };
     count += 1;
+    changed();
     return identifier;
 }
 
@@ -132,8 +141,23 @@ pub fn resolve(owner: *const Kata, handle: u64) ?Instance {
 pub fn disable(identifier: u64) void {
     const flags = guard.acquire();
     defer guard.release(flags);
-    const entry = record(identifier) orelse return;
-    entry.Available = false;
+    if (identifier == 0 or identifier > count) return;
+    const start: usize = @intCast(identifier - 1);
+    var subtree: [limits.MAX_INSTANCES]bool = @splat(false);
+    var updated = false;
+    for (records[start..count], start..) |*entry, index| {
+        const parent = entry.Device.ParentID;
+        if (index != start and (parent == 0 or !subtree[@intCast(parent - 1)])) continue;
+        subtree[index] = true;
+        updated = updated or entry.Available;
+        entry.Available = false;
+    }
+    if (updated) changed();
+}
+
+fn changed() void {
+    if (inventory_revision == std.math.maxInt(u64)) @panic(messages.REVISION_EXHAUSTED);
+    inventory_revision += 1;
 }
 
 pub fn assignedOwner(identifier: u64) ?*Kata {

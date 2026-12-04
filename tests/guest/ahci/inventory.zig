@@ -50,7 +50,7 @@ pub fn prove(pulse: u64) !void {
     const destination = client.Data + locations.OUTPUT_OFFSET;
     var wrong_size = query(0, 0);
     wrong_size.LetterType = @sizeOf(Entry) - 1;
-    try harness.install(&client, &.{ query(0, destination), query(last, destination), query(last + 1, destination), query(0, 0), wrong_size });
+    try harness.install(&client, &.{ query(0, destination), query(last, destination), query(last + 1, destination), query(0, 0), wrong_size, revisionCall() });
     try harness.start(&client);
     try harness.waitTimedStep(&client, 1, timing.TIMEOUT_TICKS);
     var entry: Entry = undefined;
@@ -69,18 +69,28 @@ pub fn prove(pulse: u64) !void {
     try harness.waitTimedStep(&client, 5, timing.TIMEOUT_TICKS);
     const size = try harness.resultIs(&client, 5, .InvalidArgument, 0);
     try harness.advance(&client, 5);
-    verify.require(record and end and cursor and address and size and keyboard and ahci and display, labels.INVENTORY_WIRE);
+    try harness.waitTimedStep(&client, 6, timing.TIMEOUT_TICKS);
+    const stamped = instances.revision() != 0 and try harness.resultIs(&client, 6, .Success, instances.revision());
+    try harness.advance(&client, 6);
+    verify.require(record and end and cursor and address and size and stamped and keyboard and ahci and display, labels.INVENTORY_WIRE);
     try unrelated();
 }
 
 fn unrelated() !void {
     var caller = try harness.create();
     defer harness.dispose(caller.ID);
-    try harness.install(&caller, &.{query(0, caller.Data + locations.OUTPUT_OFFSET)});
+    try harness.install(&caller, &.{ query(0, caller.Data + locations.OUTPUT_OFFSET), revisionCall() });
     try harness.start(&caller);
     try harness.waitTimedStep(&caller, 1, timing.TIMEOUT_TICKS);
-    verify.require(try harness.resultIs(&caller, 1, .InvalidCaller, 0) and try harness.payloadIs(&caller, &.{}), labels.INVENTORY_AUTHORITY);
     try harness.advance(&caller, 1);
+    try harness.waitTimedStep(&caller, 2, timing.TIMEOUT_TICKS);
+    verify.require(try harness.resultIs(&caller, 1, .InvalidCaller, 0) and
+        try harness.resultIs(&caller, 2, .InvalidCaller, 0) and try harness.payloadIs(&caller, &.{}), labels.INVENTORY_AUTHORITY);
+    try harness.advance(&caller, 2);
+}
+
+fn revisionCall() Operation {
+    return .{ .Service = .DeviceInventory, .First = .{ .Immediate = @intFromEnum(Request.Revision) } };
 }
 
 fn query(after: u64, destination: u64) Operation {

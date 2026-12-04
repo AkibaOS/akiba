@@ -24,6 +24,7 @@ pub const UNRELATED_DISK = "both attached disks refuse an unrelated reader witho
 pub const TWO_DISKS = "separate AHCI controllers serve distinct primary and secondary disk contents";
 pub const REBOUND_DISK = "the secondary disk rebinds without interrupting the primary volume";
 pub const STALE_DISK = "an old block handle is refused while the new assignment reads the secondary disk";
+pub const RETIRED_TREE = "retiring a PCI controller revokes descendant handles and publishes the parent unavailable";
 pub const BLOCKED_CONTROLLER = "an unavailable controller refuses reassignment while another controller remains usable";
 pub const DISK_CLEANUP = "secondary disk fixture could not discard its unpublished Kata";
 pub const READ_REFUSAL = "a refused out-of-range block request does not retire a healthy driver";

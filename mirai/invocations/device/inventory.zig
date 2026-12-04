@@ -34,10 +34,16 @@ pub fn dispatch(caller: *Thread, frame: *Frame) void {
 fn perform(caller: *Thread, frame: *const Frame) !u64 {
     try postman.validate.current(caller);
     if (!kata.lifecycle.isPulse(caller.Owner)) return error.InvalidCaller;
-    if (frame.R10 != @sizeOf(Entry)) return error.InvalidArgument;
-    if (frame.RDI != @intFromEnum(Operation.Next)) return error.InvalidArgument;
+    const operation = std.enums.fromInt(Operation, frame.RDI) orelse return error.InvalidArgument;
+    switch (operation) {
+        .Next => if (frame.R10 != @sizeOf(Entry)) return error.InvalidArgument,
+        .Revision => if (frame.RSI != 0 or frame.RDX != 0 or frame.R10 != 0) return error.InvalidArgument,
+    }
     try discover.scan();
-    return next(caller, frame.RSI, frame.RDX);
+    return switch (operation) {
+        .Next => next(caller, frame.RSI, frame.RDX),
+        .Revision => registry.revision(),
+    };
 }
 
 fn next(caller: *const Thread, after: u64, destination: u64) !u64 {
