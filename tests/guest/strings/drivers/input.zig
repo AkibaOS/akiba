@@ -28,6 +28,7 @@ pub const WATCH_START = "a Pulse thread can subscribe to the observed inventory 
 pub const WATCH_CHANGE = "removed device wakes its subscriber and remains observable until the same revision is acknowledged";
 pub const REUSED_INVENTORY = "detached topology slots stay reusable without reusing IDs, cursor positions or leases";
 pub const RETIRED_TREE = "retiring a PCI controller revokes descendant handles and publishes the parent unavailable";
+pub const RECONCILED_ARRIVAL = "Pulse attaches a newly registered real disk on arrival with a fresh lease without replacing the primary driver";
 pub const RECONCILED_REMOVAL = "Pulse automatically collects the removed endpoint driver before any client contacts it and keeps the primary driver running";
 pub const BLOCKED_CONTROLLER = "an unavailable controller refuses reassignment while another controller remains usable";
 pub const DISK_CLEANUP = "secondary disk fixture could not discard its unpublished Kata";

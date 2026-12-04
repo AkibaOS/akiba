@@ -34,16 +34,22 @@ pub fn run(context: *Context) !void {
                 }
                 try policy.ready(context.Plan, index);
             },
-            .Stop => |index| {
-                try service.stop(context.Plan.Services[index].ID, context.Plan.Jobs[index].Timeout);
-                policy.stopped(context.Plan, index);
-            },
+            .Stop => |index| try stop(context, index),
             .Idle => {
                 if (context.Phase == .Stopping) try stopCore(context);
                 return;
             },
         }
     }
+}
+
+pub fn drain(context: *Context) !void {
+    while (policy.nextStop(context.Plan)) |index| try stop(context, index);
+}
+
+fn stop(context: *Context, index: usize) !void {
+    try service.stop(context.Plan.Services[index].ID, context.Plan.Jobs[index].Timeout);
+    policy.stopped(context.Plan, index);
 }
 
 pub fn rollbackStartup(context: *Context, failure: anyerror) anyerror {

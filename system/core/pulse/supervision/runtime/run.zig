@@ -1,24 +1,16 @@
 //! Load And Supervise The Installed Pulse World
 
-const std = @import("std");
-
 const bounds = @import("shared").device.constants.inventory;
-const bundle = @import("shared").bundle.installed;
 const drive = @import("pulse").supervision.runtime.drive;
 const inbox = @import("pulse").supervision.runtime.inbox;
 const inventory = @import("pulse").supervision.client.inventory;
 const invoke = @import("shared").invocation.call.native;
-const jobs = @import("pulse").world.policy.jobs;
 const memory = @import("pulse").supervision.memory;
-const parser = @import("pulse").world.parse.supervision;
-const paths = @import("shared").location.strings.installed.paths;
-const policy = @import("pulse").supervision.plan.model;
+const planning = @import("pulse").supervision.runtime.planning;
 const pulse = @import("pulse").supervision.inbox;
-const storage = @import("pulse").supervision.client.storage;
 
 const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;
 const Context = @import("pulse").supervision.types.runtime.context.Context;
-const Document = @import("pulse").world.types.parse.document.Document;
 const Entry = @import("shared").device.types.inventory.Entry;
 const Failure = @import("shared").pulse.types.boot.control.Failure;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
@@ -29,13 +21,16 @@ pub fn start(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
     const owner = invoke.call(.Query, @intFromEnum(Query.Kata), 0, 0, 0);
     if (owner.Status != @intFromEnum(Status.Success) or owner.Value == 0) return error.InvalidOwner;
     const allocator = memory.allocator();
+    var configuration = try planning.read(allocator, afs);
+    defer configuration.deinit();
     const scratch = try allocator.alloc(Entry, bounds.MAX_INSTANCES);
     defer allocator.free(scratch);
+    const primary = try planning.allocate(allocator, &configuration);
+    defer planning.release(allocator, primary);
+    const alternate = try planning.allocate(allocator, &configuration);
+    defer planning.release(allocator, alternate);
     const devices = try inventory.capture(scratch);
-    var document = try configured(allocator, afs, disk.InstanceID, devices.Entries);
-    defer document.deinit();
-    var plan = try policy.init(allocator, &document);
-    defer policy.deinit(&plan);
+    var plan = try planning.build(allocator, primary, &configuration, disk.InstanceID, devices.Entries);
     var context: Context = .{
         .Plan = &plan,
         .WeaverID = weaver,
@@ -43,6 +38,9 @@ pub fn start(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
         .Disk = disk,
         .Inventory = scratch,
         .Revision = devices.Revision,
+        .LastDevice = devices.last(),
+        .Configuration = &configuration,
+        .Banks = .{ primary, alternate },
     };
     drive.run(&context) catch |failure| return drive.rollbackStartup(&context, failure);
     if (!drive.startupReady(&context)) return drive.rollbackStartup(&context, error.RequiredServiceUnavailable);
@@ -50,20 +48,6 @@ pub fn start(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
     report(null);
     context.Phase = if (drive.degraded(&context)) .Degraded else .Running;
     inbox.listen(&context);
-}
-
-fn configured(allocator: std.mem.Allocator, afs: u64, boot_instance: u64, devices: []const Entry) !Document {
-    const source = try storage.read(afs, allocator, paths.PULSE_WORLD);
-    defer allocator.free(source);
-    var world = try parser.parse(allocator, source);
-    defer world.deinit();
-    var client = storage.client(afs);
-    const reader = bundle.source.fromAfs(&client);
-    var drivers = try bundle.catalog.scan(reader, allocator, .SystemDriver);
-    defer drivers.deinit();
-    var services = try bundle.catalog.scan(reader, allocator, .SystemService);
-    defer services.deinit();
-    return jobs.make(allocator, &world, drivers.Candidates, services.Candidates, devices, boot_instance);
 }
 
 pub fn failed(reason: Failure) noreturn {

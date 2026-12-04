@@ -2,7 +2,9 @@
 
 const std = @import("std");
 
+const ahci = @import("shared").ahci;
 const attachment = @import("mirai").device.ahci.attachment;
+const backend = @import("mirai").device.ahci.storage;
 const catalog = @import("sdk").device.identity.catalog;
 const codec = @import("shared").ahci.discover.location;
 const copy = @import("mirai").user.copy.transfer;
@@ -32,6 +34,7 @@ const Offer = @import("sdk").device.types.offer.Offer;
 const Operation = @import("tests").guest.types.postman.fixtures.Operation;
 const Read = @import("shared").ahci.types.device.invocation.Read;
 const InventoryOperation = @import("shared").device.types.inventory.Operation;
+const Location = ahci.types.discover.selection.Location;
 const Kata = @import("mirai").kata.types.kata.Kata;
 
 pub fn prove(pulse: u64, primary: u64) !void {
@@ -42,7 +45,7 @@ pub fn prove(pulse: u64, primary: u64) !void {
     try inventory(primary, device);
     try denyOutside(primary, identifier);
     var client = try harness.attach(.{ .Owner = kata.state.findByID(pulse).?, .ID = pulse, .Code = fixture.CODE, .Data = fixture.DATA, .Stack = fixture.STACK });
-    try harness.install(&client, &([_]Operation{harness.call(&client)} ** 10));
+    try harness.install(&client, &([_]Operation{harness.call(&client)} ** 11));
     try read(&client, primary, 1, false);
     try read(&client, identifier, 2, true);
     verify.require(primary != identifier, labels.TWO_DISKS);
@@ -75,22 +78,26 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 try read(&client, replacement.ID, 8, true);
                 verify.require(true, labels.READ_REFUSAL);
                 const location = try codec.decode(fixture.LOCATION);
+                const fresh = try recreate(location, device, replacement.ID, handle, primary);
+                const new_owner = instances.assignedOwner(fresh) orelse return error.SecondaryDriverMissing;
+                const fresh_handle = instances.handleFor(new_owner) orelse return error.SecondaryDriverMissing;
+                try read(&client, new_owner.ID, 9, true);
                 try attachment.verifyDetached(location);
                 const before_revision = instances.revision();
                 const watcher = try watch(client.Owner, before_revision);
-                const removed_id = replacement.ID;
+                const removed_id = new_owner.ID;
                 const retired_revision = revoked: {
                     const flags = guard.acquire();
                     defer guard.release(flags);
                     quarantine.retain(location.Address);
                     const revision = instances.revision();
                     quarantine.retain(location.Address);
-                    const unavailable = (try instances.next(device - 1)) orelse return error.SecondaryDeviceMissing;
-                    verify.require(unavailable.ID == device and unavailable.Availability == .Unavailable and
+                    const unavailable = (try instances.next(fresh - 1)) orelse return error.SecondaryDeviceMissing;
+                    verify.require(unavailable.ID == fresh and unavailable.Availability == .Unavailable and
                         unavailable.Assignment == .Committed, labels.INVENTORY_UNAVAILABLE);
                     const parent = (try instances.next(unavailable.ParentID - 1)) orelse return error.InvalidInventoryState;
                     verify.require(parent.ID == unavailable.ParentID and parent.Role == .Topology and
-                        parent.Availability == .Unavailable and instances.resolve(replacement, handle) == null and
+                        parent.Availability == .Unavailable and instances.resolve(new_owner, fresh_handle) == null and
                         revision == before_revision + 1 and instances.revision() == revision, labels.RETIRED_TREE);
                     break :revoked revision;
                 };
@@ -100,21 +107,41 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 try acknowledge(&watcher, retired_revision, removed_id);
                 const pending = try kata.create.createFor(client.Owner);
                 defer kata.destroy.destroy(pending) catch @panic(labels.DISK_CLEANUP);
-                if (instances.reserve(device, pending)) |_| return error.UnavailableDiskRebound else |failure| {
+                if (instances.reserve(fresh, pending)) |_| return error.UnavailableDiskRebound else |failure| {
                     if (failure != error.InvalidTarget) return failure;
                 }
-                try read(&client, primary, 9, false);
+                try read(&client, primary, 10, false);
                 verify.require(true, labels.BLOCKED_CONTROLLER);
                 try harness.descriptorFor(&client, removed_id, driver.QUERY, 0, @sizeOf(Offer));
-                try harness.advance(&client, 9);
-                try harness.waitTimedStep(&client, 10, timing.TIMEOUT_TICKS);
-                verify.require(try harness.resultIs(&client, 10, .InvalidPeer, 0), labels.UNAVAILABLE_READY);
                 try harness.advance(&client, 10);
+                try harness.waitTimedStep(&client, 11, timing.TIMEOUT_TICKS);
+                verify.require(try harness.resultIs(&client, 11, .InvalidPeer, 0), labels.UNAVAILABLE_READY);
+                try harness.advance(&client, 11);
                 return;
             }
         }
         try sensei.run.yield();
     }
+    return error.SecondaryRebindDeadline;
+}
+
+fn recreate(location: Location, device: u64, old_driver: u64, old_handle: u64, primary: u64) !u64 {
+    try attachment.verifyDetached(location);
+    instances.disable(device);
+    if (!try retired(old_driver) or !instances.forget(device)) return error.SecondaryRebindDeadline;
+    const measured = (try ahci.discover.pci.inspect(pci.source(), location.Address)) orelse return error.SecondaryDeviceMissing;
+    const fresh = try backend.register(location, measured.Identity);
+    const deadline = sensei.state.getState().Ticks + timing.RECOVERY_TICKS;
+    while (sensei.state.getState().Ticks < deadline) {
+        if (instances.assignedOwner(fresh)) |owner| {
+            const handle = instances.handleFor(owner) orelse return error.SecondaryDriverMissing;
+            verify.require(fresh > device and owner.ID != old_driver and handle != old_handle and
+                instances.resolve(owner, old_handle) == null and kata.state.findByID(primary) != null, labels.RECONCILED_ARRIVAL);
+            return fresh;
+        }
+        try sensei.run.yield();
+    }
+    verify.require(false, labels.RECONCILED_ARRIVAL);
     return error.SecondaryRebindDeadline;
 }
 

@@ -4,19 +4,24 @@ const std = @import("std");
 
 const Action = @import("pulse").supervision.types.plan.state.Action;
 const Document = @import("pulse").world.types.parse.document.Document;
+const Job = @import("pulse").world.types.parse.document.Job;
 const Model = @import("pulse").supervision.types.plan.state.Model;
 const Service = @import("pulse").supervision.types.plan.state.Service;
 
 pub fn init(allocator: std.mem.Allocator, document: *const Document) !Model {
     const services = try allocator.alloc(Service, document.Jobs.len);
-    for (document.Jobs, services) |job, *service| {
+    return bind(allocator, document.Jobs, document.Order, services);
+}
+
+pub fn bind(allocator: std.mem.Allocator, jobs: []const Job, order: []const usize, services: []Service) Model {
+    for (jobs, services) |job, *service| {
         service.* = .{ .Stage = switch (job.Admission) {
             .Launch => .Pending,
             .Present => .Ready,
             .Refused => .Unavailable,
         } };
     }
-    return .{ .Allocator = allocator, .Jobs = document.Jobs, .Order = document.Order, .Services = services };
+    return .{ .Allocator = allocator, .Jobs = jobs, .Order = order, .Services = services };
 }
 
 pub fn deinit(model: *Model) void {
@@ -24,14 +29,19 @@ pub fn deinit(model: *Model) void {
     model.* = undefined;
 }
 
-pub fn next(model: *const Model) Action {
+pub fn nextStop(model: *const Model) ?usize {
     var index = model.Order.len;
     while (index != 0) {
         index -= 1;
         const ordinal = model.Order[index];
         const service = model.Services[ordinal];
-        if (service.ID != 0 and (service.NeedsStop or model.Stopping)) return .{ .Stop = ordinal };
+        if (service.ID != 0 and (service.NeedsStop or model.Stopping)) return ordinal;
     }
+    return null;
+}
+
+pub fn next(model: *const Model) Action {
+    if (nextStop(model)) |index| return .{ .Stop = index };
     if (model.Stopping) return .Idle;
     for (model.Order) |ordinal| if (eligible(model, ordinal)) return .{ .Start = ordinal };
     return .Idle;

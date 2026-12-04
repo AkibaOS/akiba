@@ -74,7 +74,9 @@ fn progress(context: *Context) void {
     };
     drive.run(context) catch {
         if (context.Phase != .Stopping) reconcile.fail(context);
+        return;
     };
+    if (!context.Plan.Stopping) context.Phase = if (drive.degraded(context)) .Degraded else .Running;
 }
 
 fn controller(context: *const Context, identifier: u64) bool {
