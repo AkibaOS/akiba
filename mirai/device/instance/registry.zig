@@ -1,4 +1,4 @@
-//! Boot Device Registration And Exclusive Kata Assignments
+//! Reusable Device Slots With Stable Identities And Kata Leases
 
 const std = @import("std");
 
@@ -17,8 +17,8 @@ const Kind = @import("mirai").device.types.instance.record.Kind;
 const Record = @import("mirai").device.types.instance.record.Record;
 const Role = @import("shared").device.types.inventory.Role;
 
-var records: [limits.MAX_INSTANCES]Record = undefined;
-var count: usize = 0;
+var records: [limits.MAX_INSTANCES]?Record = @splat(null);
+var last_device: u64 = 0;
 var last_handle: u64 = 0;
 var inventory_revision: u64 = 0;
 
@@ -50,29 +50,45 @@ fn registerNode(kind: Kind, location: u64, identity: Identity, parent: u64, role
     }
     if (find(kind, location)) |identifier| {
         const existing = record(identifier).?;
-        return if (existing.Device.ParentID == parent and existing.Device.Role == role and
+        return if (existing.Available and existing.Device.ParentID == parent and existing.Device.Role == role and
             std.meta.eql(existing.Device.Identity, identity)) identifier else null;
     }
-    if (count == records.len or catalog.inspect(&identity) == null) return null;
-    const identifier = count + 1;
-    records[count] = .{ .Device = .{
-        .ID = identifier,
-        .Kind = kind,
-        .Location = location,
-        .Identity = identity,
-        .ParentID = parent,
-        .Role = role,
-    } };
-    count += 1;
-    changed();
-    return identifier;
+    if (last_device == std.math.maxInt(u64) or catalog.inspect(&identity) == null) return null;
+    for (&records) |*slot| {
+        if (slot.* != null) continue;
+        const identifier = last_device + 1;
+        slot.* = .{ .Device = .{
+            .ID = identifier,
+            .Kind = kind,
+            .Location = location,
+            .Identity = identity,
+            .ParentID = parent,
+            .Role = role,
+        } };
+        last_device = identifier;
+        changed();
+        return identifier;
+    }
+    return null;
 }
 
 pub fn find(kind: Kind, location: u64) ?u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
-    for (records[0..count]) |entry| {
-        if (entry.Device.Kind == kind and entry.Device.Location == location) return entry.Device.ID;
+    for (&records) |*slot| {
+        if (slot.*) |*entry| {
+            if (entry.Device.Kind == kind and entry.Device.Location == location) return entry.Device.ID;
+        }
+    }
+    return null;
+}
+
+pub fn slotOf(identifier: u64) ?usize {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    if (identifier == 0 or identifier > last_device) return null;
+    for (&records, 0..) |*slot, index| {
+        if (slot.*) |*entry| if (entry.Device.ID == identifier) return index;
     }
     return null;
 }
@@ -80,9 +96,15 @@ pub fn find(kind: Kind, location: u64) ?u64 {
 pub fn next(after: u64) error{InvalidArgument}!?Entry {
     const flags = guard.acquire();
     defer guard.release(flags);
-    if (after > count) return error.InvalidArgument;
-    if (after == count) return null;
-    const item = records[@intCast(after)];
+    if (after > last_device) return error.InvalidArgument;
+    var first: ?*const Record = null;
+    for (&records) |*slot| {
+        if (slot.*) |*entry| {
+            if (entry.Device.ID <= after) continue;
+            if (first == null or entry.Device.ID < first.?.Device.ID) first = entry;
+        }
+    }
+    const item = first orelse return null;
     return .{
         .ID = item.Device.ID,
         .Identity = item.Device.Identity,
@@ -139,19 +161,40 @@ pub fn resolve(owner: *const Kata, handle: u64) ?Instance {
     return if (entry.Available and assignment.Committed and assignment.Handle == handle) entry.Device else null;
 }
 
+pub fn forget(identifier: u64) bool {
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    const index = slotOf(identifier) orelse return false;
+    const entry = &records[index].?;
+    if (entry.Available or entry.Assignment != null) return false;
+    for (&records) |*slot| {
+        if (slot.*) |*other| if (other.Device.ParentID == identifier) return false;
+    }
+    records[index] = null;
+    changed();
+    return true;
+}
+
 pub fn disable(identifier: u64) void {
     const flags = guard.acquire();
     defer guard.release(flags);
-    if (identifier == 0 or identifier > count) return;
-    const start: usize = @intCast(identifier - 1);
-    var subtree: [limits.MAX_INSTANCES]bool = @splat(false);
+    const first = record(identifier) orelse return;
+    var subtree: [limits.MAX_INSTANCES]*Record = undefined;
+    subtree[0] = first;
+    var length: usize = 1;
+    var index: usize = 0;
     var updated = false;
-    for (records[start..count], start..) |*entry, index| {
-        const parent = entry.Device.ParentID;
-        if (index != start and (parent == 0 or !subtree[@intCast(parent - 1)])) continue;
-        subtree[index] = true;
+    while (index < length) : (index += 1) {
+        const entry = subtree[index];
         updated = updated or entry.Available;
         entry.Available = false;
+        for (&records) |*slot| {
+            if (slot.*) |*candidate| {
+                if (candidate.Device.ParentID != entry.Device.ID) continue;
+                subtree[length] = candidate;
+                length += 1;
+            }
+        }
     }
     if (updated) changed();
 }
@@ -173,15 +216,17 @@ pub fn assignedOwner(identifier: u64) ?*Kata {
 }
 
 fn heldBy(identifier: u64) ?*Record {
-    for (records[0..count]) |*entry| {
-        if (entry.Assignment) |assignment| if (assignment.Owner == identifier) return entry;
+    for (&records) |*slot| {
+        if (slot.*) |*entry| {
+            if (entry.Assignment) |assignment| if (assignment.Owner == identifier) return entry;
+        }
     }
     return null;
 }
 
 fn record(identifier: u64) ?*Record {
-    if (identifier == 0 or identifier > count) return null;
-    return &records[@intCast(identifier - 1)];
+    const index = slotOf(identifier) orelse return null;
+    return &records[index].?;
 }
 
 fn live(owner: *const Kata) bool {

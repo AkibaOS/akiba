@@ -32,8 +32,9 @@ pub fn register(location: Location, identity: Identity) error{CapacityReached}!u
     const key = codec.encode(location);
     const parent = try controller(location.Address, identity);
     const identifier = instances.child(.Ahci, key, identity, parent) orelse return error.CapacityReached;
-    const slot = &records[@intCast(identifier - 1)];
-    if (slot.* == null) slot.* = .{ .ID = identifier, .Location = location };
+    const index = instances.slotOf(identifier) orelse unreachable;
+    const slot = &records[index];
+    if (slot.* == null or slot.*.?.ID != identifier) slot.* = .{ .ID = identifier, .Location = location };
     return identifier;
 }
 
@@ -41,7 +42,9 @@ pub fn authorize(caller: *Thread, handle: u64) !*Disk {
     try postman.validate.current(caller);
     const device = instances.resolve(caller.Owner, handle) orelse return error.InvalidCaller;
     if (device.Kind != .Ahci) return error.InvalidTarget;
-    const record = if (records[@intCast(device.ID - 1)]) |*value| value else return error.InvalidTarget;
+    const index = instances.slotOf(device.ID) orelse return error.InvalidTarget;
+    const record = if (records[index]) |*value| value else return error.InvalidTarget;
+    if (record.ID != device.ID) return error.InvalidTarget;
     if (record.Handle != handle) record.* = .{ .ID = record.ID, .Location = record.Location, .Handle = handle };
     return record;
 }
@@ -71,8 +74,10 @@ pub fn confirmDisk(record: *Disk, volume: Volume) !void {
 pub fn verified(identifier: u64, handle: u64, expected: Volume) bool {
     const flags = guard.acquire();
     defer guard.release(flags);
-    if (identifier == 0 or identifier > records.len or handle == 0) return false;
-    const record = records[@intCast(identifier - 1)] orelse return false;
+    if (handle == 0) return false;
+    const index = instances.slotOf(identifier) orelse return false;
+    const record = records[index] orelse return false;
+    if (record.ID != identifier) return false;
     const volume = record.Volume orelse return false;
     return record.Handle == handle and std.meta.eql(volume, expected);
 }
