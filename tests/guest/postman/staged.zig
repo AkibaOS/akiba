@@ -121,8 +121,7 @@ fn staged(comptime disconnect: ?bool) !void {
         receipt.Result == constants.PROVISION_RESULT;
     try next(&client, 3);
     verify.require(not_owner and waited and try harness.resultIs(&client, 3, .Success, inputs.RECORD_BYTES) and
-        kata.state.findByID(result) == null and kata.completion.storage.ownerOf(result) == null,
-        if (disconnect == true) labels.PROVISION_RECOVERED_RESULT else labels.PROVISION_RESULT);
+        kata.state.findByID(result) == null and kata.completion.storage.ownerOf(result) == null, if (disconnect == true) labels.PROVISION_RECOVERED_RESULT else labels.PROVISION_RESULT);
 }
 
 fn installClient(client: *Actor, destination: u64) !void {

@@ -155,7 +155,7 @@ pub fn proveStartupRollback(volume: Volume, required_job: bool) !bool {
     const keyboard_bound = deviceOwner(.Keyboard, ports.IRQ) != null;
     const outcome: u64 = if (result == .Failed) @intFromEnum(result.Failed) else std.math.maxInt(u64);
     serial.printf(policy_labels.ROLLBACK_DETAIL, .{
-        outcome, admitted, remaining, uncollected, @as(u64, @intFromBool(resident)), disk,
+        outcome,                       admitted,                               remaining, uncollected, @as(u64, @intFromBool(resident)), disk,
         @as(u64, @intFromBool(files)), @as(u64, @intFromBool(keyboard_bound)),
     });
     return result == .Failed and result.Failed == .Services and admitted == expected and remaining == 0 and
