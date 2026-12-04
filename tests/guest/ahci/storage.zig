@@ -17,7 +17,6 @@ const magic = @import("sdk").afs.constants.magic;
 const pci = @import("mirai").device.pci.configuration;
 const pci_fields = @import("shared").ahci.constants.discover.pci;
 const pci_identity = @import("sdk").device.identity.pci;
-const selectors = @import("sdk").device.identity.selector;
 const protocol = @import("sdk").storage.constants.postman;
 const quarantine = @import("mirai").device.ahci.quarantine;
 const sensei = @import("mirai").sensei;
@@ -114,7 +113,8 @@ fn inventory(primary: u64, secondary: u64) !void {
             const source = pci.source();
             const identifier_word = source.Read(source.Context, location.Address, pci_fields.IDENTIFIER_OFFSET);
             const hardware = pci_identity.model(@truncate(identifier_word), @truncate(identifier_word >> @bitSizeOf(u16)));
-            if (reported.Interface != .Block or !selectors.same(&reported.Facts[0].Key, &hardware) or
+            const rank = catalog.rank(reported, &hardware) orelse return error.InvalidInventoryState;
+            if (reported.Interface != .Block or rank.Tier != .Hardware or
                 entry.Availability != .Available or entry.Assignment != .Committed) return error.InvalidInventoryState;
             if (entry.ID == first.ID) seen_primary = true;
             if (entry.ID == secondary) seen_secondary = true;

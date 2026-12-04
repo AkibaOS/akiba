@@ -22,7 +22,7 @@ const Recipe = @import("shared").bundle.types.manifest.recipe.Recipe;
 const Tier = @import("sdk").device.types.selector.Tier;
 const KEYBOARD = platform.keyboard(1);
 const DISPLAY = platform.display();
-const BLOCK = pci.device(.Block, 0x8086, 0x2922, fixtures.AHCI_CLASS);
+const BLOCK = pci.device(.Block, .{ .Model = .{ .Vendor = 0x8086, .Device = 0x2922 }, .Class = fixtures.AHCI_CLASS });
 
 test "first party declarations emit manifests the installed reader accepts with their exact role" {
     const allocator = std.testing.allocator;

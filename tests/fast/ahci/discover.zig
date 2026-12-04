@@ -44,6 +44,17 @@ pub fn sameClassPair() ![2]Controller {
     return .{ first, second };
 }
 
+pub fn variantPair() ![2]Controller {
+    var trace: Trace = .{ .Devices = &.{
+        .{ .Key = values.SINGLE_SLOT, .Identifier = values.FIRST_HARDWARE, .Subsystem = values.FIRST_SUBSYSTEM },
+        .{ .Key = values.REMOTE_TARGET, .Identifier = values.FIRST_HARDWARE, .Subsystem = values.SECOND_SUBSYSTEM, .Class = values.SECOND_REVISION_CLASS },
+    } };
+    var cursor: Cursor = .{};
+    const first = (try discovery.pci.next(source(&trace), &cursor)) orelse return error.TestUnexpectedResult;
+    const second = (try discovery.pci.next(source(&trace), &cursor)) orelse return error.TestUnexpectedResult;
+    return .{ first, second };
+}
+
 pub fn refusesResources() !void {
     var devices = [_]Device{.{ .Key = values.REMOTE_TARGET, .Bar = values.IO_BAR }};
     const device = &devices[0];
@@ -117,6 +128,7 @@ fn read(context: ?*anyopaque, address: Address, register: u8) u32 {
             values.CLASS_OFFSET => device.Class,
             values.HEADER_OFFSET => device.Header,
             values.BAR_OFFSET => device.Bar,
+            values.SUBSYSTEM_OFFSET => device.Subsystem,
             else => values.ABSENT,
         };
     }

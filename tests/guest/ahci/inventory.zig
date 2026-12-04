@@ -13,7 +13,6 @@ const locations = @import("tests").guest.constants.postman.transport;
 const pci = @import("sdk").device.identity.pci;
 const pci_fields = @import("shared").ahci.constants.discover.pci;
 const platform = @import("sdk").device.identity.platform;
-const selector = @import("sdk").device.identity.selector;
 const timing = @import("tests").fixtures.constants.service;
 const verify = @import("tests").guest.support.verify;
 
@@ -44,7 +43,7 @@ pub fn prove(pulse: u64) !void {
             .Display => display = identity.Facts.len == 1 and platform.knownInterface(&identity.Facts[0].Key) == .Display,
             .Block => {
                 const compatible = pci.category(pci_fields.AHCI_CLASS);
-                ahci = ahci or (identity.Facts.len == 2 and selector.same(&identity.Facts[1].Key, &compatible));
+                if (catalog.rank(identity, &compatible)) |matched| ahci = ahci or matched.Tier == .Compatible;
             },
         }
     }

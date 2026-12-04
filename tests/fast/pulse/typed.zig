@@ -10,7 +10,6 @@ const lease = @import("sdk").device.lease;
 const manifest = @import("shared").bundle.manifest.read;
 const parse = @import("pulse").world.parse.supervision;
 const pci = @import("sdk").device.identity.pci;
-const selector = @import("sdk").device.identity.selector;
 const Tier = @import("sdk").device.types.selector.Tier;
 const policy = @import("pulse").supervision.plan.model;
 const samples = @import("tests").fast.pulse.strings.policy;
@@ -135,8 +134,10 @@ pub fn ranksMeasuredDevices() !void {
     for (&disks, measured) |*disk, controller| disk.Identity = controller.Identity;
     const left = catalog.inspect(&disks[0].Identity).?;
     const right = catalog.inspect(&disks[1].Identity).?;
-    try std.testing.expect(selector.same(&left.Facts[1].Key, &right.Facts[1].Key));
-    try std.testing.expect(!selector.same(&left.Facts[0].Key, &right.Facts[0].Key));
+    const class = pci.category(fixtures.AHCI_CLASS);
+    try std.testing.expectEqual(.Compatible, catalog.rank(left, &class).?.Tier);
+    try std.testing.expectEqual(.Compatible, catalog.rank(right, &class).?.Tier);
+    try std.testing.expect(catalog.rank(right, &left.Facts[0].Key) == null);
     var automatic = try parse.parse(ALLOCATOR, samples.REQUIRED);
     defer automatic.deinit();
     const generic = try candidate(samples.PRIMARY, samples.DRIVER);
@@ -161,6 +162,30 @@ pub fn ranksMeasuredDevices() !void {
     defer preferred.deinit();
     try std.testing.expectEqualStrings(samples.ALTERNATE, preferred.Jobs[0].Binary);
     try std.testing.expectEqualStrings(samples.ALTERNATE, preferred.Jobs[1].Binary);
+}
+
+pub fn ranksVariants() !void {
+    const measured = try discovery.variantPair();
+    var disks = DISKS;
+    for (&disks, measured) |*disk, controller| disk.Identity = controller.Identity;
+    var automatic = try parse.parse(ALLOCATOR, samples.REQUIRED);
+    defer automatic.deinit();
+    const candidates = [_]Candidate{
+        try candidate(samples.BOARD, samples.BOARD_DRIVER),
+        try candidate(samples.REVISION, samples.REVISION_DRIVER),
+        try candidate(samples.BOARD_REVISION, samples.BOARD_REVISION_DRIVER),
+        try candidate(samples.FIRST_EXACT, fixtures.EXACT_PCI_DRIVER),
+        try candidate(samples.PRIMARY, samples.DRIVER),
+    };
+    var ranked = try compile.make(ALLOCATOR, &automatic, &candidates, &.{}, &disks, null);
+    defer ranked.deinit();
+    try std.testing.expectEqualStrings(samples.BOARD_REVISION, ranked.Jobs[0].Binary);
+    try std.testing.expectEqualStrings(samples.REVISION, ranked.Jobs[1].Binary);
+    const ordinary = try discovery.sameClassPair();
+    disks[0].Identity = ordinary[0].Identity;
+    var fallback = try compile.make(ALLOCATOR, &automatic, &candidates, &.{}, disks[0..1], null);
+    defer fallback.deinit();
+    try std.testing.expectEqualStrings(samples.FIRST_EXACT, fallback.Jobs[0].Binary);
 }
 
 pub fn rejectCliService() !void {

@@ -9,6 +9,7 @@ pub const Device = struct {
     Header: u32 = 0,
     Command: u16 = values.MEMORY_ENABLED,
     Bar: u32 = values.BAR,
+    Subsystem: u32 = values.ABSENT,
     Port: ?u8 = null,
     Fails: bool = false,
 };

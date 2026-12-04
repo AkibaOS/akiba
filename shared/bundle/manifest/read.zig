@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const bounds = @import("sdk").device.constants.selector;
+const catalog = @import("sdk").device.identity.catalog;
 const limits = @import("shared").bundle.constants.contract;
 const names = @import("shared").bundle.manifest.names;
 const schema = @import("shared").bundle.strings.schema;
@@ -45,14 +46,9 @@ pub fn parse(allocator: std.mem.Allocator, bytes: []const u8) ManifestError!Desc
 pub fn rank(description: *const Descriptor, device: View) ?wire.Rank {
     if (description.Type != .Driver) return null;
     var strongest: ?wire.Rank = null;
-    for (device.Facts, 0..) |*fact, position| {
-        for (description.Selectors[0..description.SelectorCount]) |*key| {
-            if (!selector.same(key, &fact.Key)) continue;
-            const tier = std.enums.fromInt(wire.Tier, fact.Tier) orelse continue;
-            const result: wire.Rank = .{ .Tier = tier, .Position = position };
-            if (strongest == null or result.stronger(strongest.?)) strongest = result;
-            break;
-        }
+    for (description.Selectors[0..description.SelectorCount]) |*key| {
+        const result = catalog.rank(device, key) orelse continue;
+        if (strongest == null or result.stronger(strongest.?)) strongest = result;
     }
     return strongest;
 }

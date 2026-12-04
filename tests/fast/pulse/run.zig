@@ -37,6 +37,10 @@ test "same-class PCI devices select their exact drivers before a generic match" 
     try typed.ranksMeasuredDevices();
 }
 
+test "PCI subsystem and revision read from hardware outrank a model fallback" {
+    try typed.ranksVariants();
+}
+
 test "driver readiness refuses a generic or mismatched offer" {
     const correct = lease.offer(.Display);
     const reply: Header = .{ .Sender = 7, .Type = 0x445256000002, .Length = @sizeOf(Offer), .ReplyTicket = 0 };

@@ -47,16 +47,27 @@ fn headerKind(source: Source, address: Address) u8 {
 }
 
 fn candidate(source: Source, address: Address, header: u8, id: u32) DiscoverError!?Controller {
-    const class: u24 = @truncate(source.Read(source.Context, address, fields.CLASS_OFFSET) >> fields.CLASS_SHIFT);
+    const class_word = source.Read(source.Context, address, fields.CLASS_OFFSET);
+    const class: u24 = @truncate(class_word >> fields.CLASS_SHIFT);
     if (class != fields.AHCI_CLASS) return null;
     if (header & fields.HEADER_KIND != fields.TYPE_ZERO) return error.InvalidAhciFunction;
     const command: u16 = @truncate(source.Read(source.Context, address, fields.COMMAND_OFFSET));
     const bar = source.Read(source.Context, address, fields.BAR_OFFSET);
     if (command & fields.MEMORY_ENABLE == 0 or bar == 0 or bar & sizes.PAGE_MASK != 0) return error.InvalidAhciBar;
+    const subsystem = source.Read(source.Context, address, fields.SUBSYSTEM_OFFSET);
+    const subvendor: u16 = @truncate(subsystem);
     return .{
         .Address = address,
         .Bar = bar,
         .Command = command,
-        .Identity = identity.device(.Block, @truncate(id), @truncate(id >> @bitSizeOf(u16)), class),
+        .Identity = identity.device(.Block, .{
+            .Model = .{ .Vendor = @truncate(id), .Device = @truncate(id >> @bitSizeOf(u16)) },
+            .Class = class,
+            .Revision = @truncate(class_word),
+            .Subsystem = if (subvendor == 0 or subvendor == fields.ABSENT_VENDOR) null else .{
+                .Vendor = subvendor,
+                .Device = @truncate(subsystem >> @bitSizeOf(u16)),
+            },
+        }),
     };
 }

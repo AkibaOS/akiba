@@ -43,3 +43,11 @@ pub fn inspect(record: *const types.Identity) ?types.View {
     }
     return .{ .Interface = interface, .Facts = facts };
 }
+
+pub fn rank(view: types.View, key: *const match.Selector) ?match.Rank {
+    for (view.Facts, 0..) |*fact, position| {
+        if (!selector.same(&fact.Key, key)) continue;
+        return .{ .Tier = std.enums.fromInt(match.Tier, fact.Tier) orelse return null, .Position = position };
+    }
+    return null;
+}

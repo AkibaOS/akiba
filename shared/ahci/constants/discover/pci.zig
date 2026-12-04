@@ -7,6 +7,7 @@ pub const COMMAND_OFFSET: u8 = 4;
 pub const CLASS_OFFSET: u8 = 8;
 pub const HEADER_OFFSET: u8 = 12;
 pub const BAR_OFFSET: u8 = 0x24;
+pub const SUBSYSTEM_OFFSET: u8 = 0x2c;
 pub const ABSENT_VENDOR: u16 = 0xffff;
 pub const HEADER_SHIFT = 16;
 pub const MULTIFUNCTION: u8 = 0x80;

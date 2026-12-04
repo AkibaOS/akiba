@@ -24,6 +24,12 @@ pub const DRIVER = "bundle abi=1 type=driver { matches source=pci class=\"010601
 pub const SERVICE = "bundle abi=1 type=service\n";
 pub const FIRST_EXACT = "firstexact";
 pub const SECOND_EXACT = "secondexact";
+pub const BOARD = "board";
+pub const REVISION = "revision";
+pub const BOARD_REVISION = "boardrevision";
+pub const BOARD_DRIVER = "bundle abi=1 type=driver { matches source=pci vendor=\"8086\" device=\"2922\" subvendor=\"1234\" subdevice=\"1100\"; }\n";
+pub const REVISION_DRIVER = "bundle abi=1 type=driver { matches source=pci vendor=\"8086\" device=\"2922\" revision=\"a8\"; }\n";
+pub const BOARD_REVISION_DRIVER = "bundle abi=1 type=driver { matches source=pci vendor=\"8086\" device=\"2922\" subvendor=\"1234\" subdevice=\"1100\" revision=\"a7\"; }\n";
 pub const PRIMARY = "primary";
 pub const ALTERNATE = "alternate";
 pub const FILES = "files";
