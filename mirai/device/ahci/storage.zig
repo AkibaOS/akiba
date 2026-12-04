@@ -12,6 +12,7 @@ const postman = @import("mirai").postman;
 const selected = @import("mirai").device.ahci.selected;
 const wire = @import("shared").ahci.constants.command.dma;
 
+const Address = @import("shared").ahci.types.discover.configuration.Address;
 const Disk = @import("mirai").device.types.ahci.disk.Disk;
 const Identity = @import("sdk").device.types.contract.Identity;
 const Location = @import("shared").ahci.types.discover.selection.Location;
@@ -21,13 +22,18 @@ const Volume = @import("shared").boot.types.volume.Volume;
 
 var records: [limits.MAX_INSTANCES]?Disk = @splat(null);
 
+pub fn controller(address: Address, identity: Identity) error{CapacityReached}!u64 {
+    return instances.branch(.PciFunction, @as(u16, @bitCast(address)), identity) orelse error.CapacityReached;
+}
+
 pub fn register(location: Location, identity: Identity) error{CapacityReached}!u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
     const key = codec.encode(location);
-    if (instances.find(.Ahci, key)) |identifier| return identifier;
-    const identifier = instances.register(.Ahci, key, identity) orelse return error.CapacityReached;
-    records[@intCast(identifier - 1)] = .{ .ID = identifier, .Location = location };
+    const parent = try controller(location.Address, identity);
+    const identifier = instances.child(.Ahci, key, identity, parent) orelse return error.CapacityReached;
+    const slot = &records[@intCast(identifier - 1)];
+    if (slot.* == null) slot.* = .{ .ID = identifier, .Location = location };
     return identifier;
 }
 

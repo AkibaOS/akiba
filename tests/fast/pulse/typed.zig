@@ -98,7 +98,10 @@ pub fn selection() !void {
     try std.testing.expectEqual(.Ambiguous, plan.Jobs[0].Admission.Refused);
     var incompatible = try compile.make(ALLOCATOR, &automatic, &.{wrong}, &.{}, DISKS[0..1], null);
     defer incompatible.deinit();
-    try std.testing.expectEqual(.NoCompatible, incompatible.Jobs[0].Admission.Refused);
+    try std.testing.expectEqual(.ProtocolMismatch, incompatible.Jobs[0].Admission.Refused);
+    var unmatched = try compile.make(ALLOCATOR, &automatic, &.{try candidate(samples.FIRST_EXACT, fixtures.EXACT_PCI_DRIVER)}, &.{}, DISKS[0..1], null);
+    defer unmatched.deinit();
+    try std.testing.expectEqual(.NoCompatible, unmatched.Jobs[0].Admission.Refused);
     var unknown = DISKS[0];
     unknown.Identity.Facts[0].Key.Size = 0;
     try std.testing.expectError(error.InvalidInventory, compile.make(ALLOCATOR, &automatic, &.{primary}, &.{}, &.{unknown}, null));
@@ -186,6 +189,25 @@ pub fn ranksVariants() !void {
     var fallback = try compile.make(ALLOCATOR, &automatic, &candidates, &.{}, disks[0..1], null);
     defer fallback.deinit();
     try std.testing.expectEqualStrings(samples.FIRST_EXACT, fallback.Jobs[0].Binary);
+}
+
+pub fn topology() !void {
+    var world = try parse.parse(ALLOCATOR, samples.REQUIRED);
+    defer world.deinit();
+    var parent = DISKS[0];
+    parent.Role = .Topology;
+    var endpoint = DISKS[1];
+    endpoint.ParentID = parent.ID;
+    const driver = try candidate(samples.PRIMARY, samples.DRIVER);
+    var plan = try compile.make(ALLOCATOR, &world, &.{driver}, &.{}, &.{ parent, endpoint }, null);
+    defer plan.deinit();
+    try std.testing.expectEqual(@as(usize, 1), plan.Jobs.len);
+    try std.testing.expectEqual(@as(?u64, endpoint.ID), plan.Jobs[0].InstanceID);
+    try std.testing.expectEqual(.Automatic, plan.Jobs[0].Selection);
+    try std.testing.expectEqual(.Compatible, plan.Jobs[0].Rank.?.Tier);
+    try std.testing.expectError(error.InvalidInventory, compile.make(ALLOCATOR, &world, &.{driver}, &.{}, &.{endpoint}, null));
+    parent.Assignment = .Committed;
+    try std.testing.expectError(error.InvalidInventory, compile.make(ALLOCATOR, &world, &.{driver}, &.{}, &.{ parent, endpoint }, null));
 }
 
 pub fn rejectCliService() !void {

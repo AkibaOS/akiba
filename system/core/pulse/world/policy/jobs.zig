@@ -17,8 +17,14 @@ const World = @import("pulse").world.types.parse.supervision.World;
 pub fn make(allocator: std.mem.Allocator, world: *const World, drivers: []const Candidate, services: []const Candidate, inventory: []const Entry, boot_storage: ?u64) !Document {
     if (inventory.len > limits.MAX_INSTANCES) return error.InvalidInventory;
     var previous: u64 = 0;
-    for (inventory) |device| {
-        if (device.ID <= previous or catalog.inspect(&device.Identity) == null) return error.InvalidInventory;
+    for (inventory, 0..) |*device, index| {
+        if (device.ID <= previous or catalog.inspect(&device.Identity) == null or
+            (device.Role == .Topology and (device.Assignment != .None or device.OwnerID != 0))) return error.InvalidInventory;
+        if (device.ParentID != 0) {
+            for (inventory[0..index]) |*ancestor| {
+                if (ancestor.ID == device.ParentID and ancestor.Role == .Topology) break;
+            } else return error.InvalidInventory;
+        }
         previous = device.ID;
     }
     var arena = std.heap.ArenaAllocator.init(allocator);
@@ -49,26 +55,31 @@ pub fn make(allocator: std.mem.Allocator, world: *const World, drivers: []const 
 
 fn provision(allocator: std.mem.Allocator, jobs: *std.ArrayList(Job), prototype: Job, interface: Interface, preferred: ?[]const u8, drivers: []const Candidate, inventory: []const Entry, boot_storage: ?u64) !void {
     const first = jobs.items.len;
-    for (inventory) |device| {
+    for (inventory) |*device| {
+        if (device.Role != .Endpoint or device.Availability != .Available) continue;
         const identity = catalog.inspect(&device.Identity) orelse return error.InvalidInventory;
-        if (identity.Interface != interface or device.Availability != .Available) continue;
+        if (identity.Interface != interface) continue;
         var job = prototype;
         job.InstanceID = device.ID;
         job.Interface = identity.Interface;
         if (interface == .Block and boot_storage == device.ID and device.Assignment == .Committed) {
             job.Admission = .Present;
+            job.Selection = .BootPinned;
         } else {
             if (device.Assignment != .None) continue;
             const selected = match.driver(drivers, identity, preferred) catch |failure| {
                 job.Admission = .{ .Refused = switch (failure) {
                     error.NoCompatible => .NoCompatible,
+                    error.ProtocolMismatch => .ProtocolMismatch,
                     error.Ambiguous => .Ambiguous,
                     error.PreferenceInvalid => .PreferenceInvalid,
                 } };
                 try jobs.append(allocator, job);
                 continue;
             };
-            job.Binary = try allocator.dupe(u8, selected);
+            job.Binary = try allocator.dupe(u8, selected.Identity);
+            job.Selection = if (preferred == null) .Automatic else .Preferred;
+            job.Rank = selected.Rank;
         }
         try jobs.append(allocator, job);
     }

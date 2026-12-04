@@ -18,6 +18,7 @@ pub const STALE_SURFACE = "a valid row cannot present through an old surface ass
 pub const INVENTORY_WIRE = "Pulse receives published platform and PCI selectors with distinct size cursor and copy results";
 pub const INVENTORY_AUTHORITY = "an unrelated Kata cannot enumerate the system device inventory";
 pub const INVENTORY_DISKS = "both AHCI inventory entries preserve the PCI vendor and device read from their actual functions";
+pub const INVENTORY_PARENTS = "disk endpoints belong to distinct measured PCI functions which cannot be leased as block endpoints";
 pub const INVENTORY_UNAVAILABLE = "device inventory retains a disabled assignment without advertising it as available";
 pub const UNRELATED_DISK = "both attached disks refuse an unrelated reader without copying sector bytes";
 pub const TWO_DISKS = "separate AHCI controllers serve distinct primary and secondary disk contents";

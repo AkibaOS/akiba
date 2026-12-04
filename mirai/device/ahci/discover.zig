@@ -29,6 +29,7 @@ pub fn scan() !void {
         };
         const device = item orelse break;
         if (quarantine.contains(device.Address)) continue;
+        _ = try storage.controller(device.Address, device.Identity);
         try ports(device);
     }
     discovered = true;

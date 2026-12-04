@@ -193,6 +193,7 @@ fn exercise(context: *const Context) !bool {
     if (!authority.readyFor(context.PulseID, context.DiskID) or !afs.readyFor(context.PulseID, context.AfsID)) return false;
     try bundle.prove(context.PulseID, context.AfsID, context.InitialInventory, context.DiskID);
     try display.prove(context.PulseID, context.DisplayID);
+    try supervisor.selections(context.PulseID);
     const supervised = supervisor.prove(context.PulseID) catch |failure| return if (failure == error.DriveLimit) WitnessError.SupervisorExerciseDeadline else failure;
     return supervised and deviceOwner(.Framebuffer, locators.FIRMWARE_SURFACE) == null and deviceOwner(.Keyboard, ports.IRQ) == null;
 }

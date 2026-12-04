@@ -14,11 +14,18 @@ const postman = @import("mirai").postman;
 const print = @import("mirai").boot.sequence.print;
 const sensei = @import("mirai").sensei;
 const thread = @import("mirai").thread;
+const verify = @import("tests").guest.support.verify;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
+const Call = @import("sdk").postman.types.call.Call;
 const Operation = @import("tests").guest.types.postman.fixtures.Operation;
 const Snapshot = @import("shared").pulse.types.supervision.report.Snapshot;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
+
+comptime {
+    if (inputs.REPORT_OUTPUT < locations.CALL_OFFSET + @sizeOf(Call) or
+        inputs.REPORT_OUTPUT + @sizeOf(Snapshot) > locations.PAGE_BYTES) @compileError(labels.REPORT_LAYOUT);
+}
 
 pub fn diagnose(pulse: u64) !void {
     var client = try harness.create();
@@ -30,6 +37,26 @@ pub fn diagnose(pulse: u64) !void {
         printSnapshot(index, state);
     }
     try harness.advance(&client, inputs.JOBS);
+}
+
+pub fn selections(pulse: u64) !void {
+    var client = try harness.create();
+    defer harness.dispose(client.ID);
+    const operations = [_]Operation{harness.call(&client)} ** inputs.JOBS;
+    try harness.install(&client, &operations);
+    var pinned = false;
+    var ordinary = false;
+    for (0..inputs.JOBS) |index| {
+        const state = try snapshot(&client, pulse, index, index + 1);
+        if (state.Selection == .BootPinned) pinned = state.InstanceID != 0 and state.MatchTier == .None;
+        if (state.Selection == .Automatic or state.Selection == .Preferred) {
+            ordinary = ordinary or (state.ID != 0 and state.InstanceID != 0 and
+                state.MatchTier != .None and state.MatchOrder != 0 and state.Refusal == .None and
+                state.BinaryLength != 0 and state.BinaryLength <= state.Binary.len);
+        }
+    }
+    try harness.advance(&client, inputs.JOBS);
+    verify.require(pinned and ordinary, labels.SELECTION);
 }
 
 fn printSnapshot(ordinal: u64, state: Snapshot) void {
@@ -127,7 +154,16 @@ fn traceWait() void {
 
 fn snapshot(client: *const Actor, pulse: u64, index: u64, step: u64) !Snapshot {
     try harness.input(client, std.mem.asBytes(&index));
-    try harness.descriptorFor(client, pulse, inputs.REPORT, @sizeOf(u64), @sizeOf(Snapshot));
+    const request: Call = .{
+        .Destination = pulse,
+        .Type = inputs.REPORT,
+        .Request = client.Data + locations.INPUT_OFFSET,
+        .RequestLength = @sizeOf(u64),
+        .Reply = client.Data + inputs.REPORT_OUTPUT,
+        .ReplyCapacity = @sizeOf(Snapshot),
+        .Metadata = client.Data + locations.HEADER_OFFSET,
+    };
+    try copy.write(client.Owner, client.Data + locations.CALL_OFFSET, std.mem.asBytes(&request));
     if (step == 1) try harness.start(client) else try harness.advance(client, step - 1);
     const ticks = switch (step) {
         8 => inputs.RECOVERY_TICKS,
@@ -142,6 +178,6 @@ fn snapshot(client: *const Actor, pulse: u64, index: u64, step: u64) !Snapshot {
     if (!try harness.resultIs(client, @intCast(step), .Success, @sizeOf(Snapshot)) or header.Sender != pulse or
         header.Type != inputs.SNAPSHOT or header.Length != @sizeOf(Snapshot) or header.ReplyTicket != 0) return WitnessError.InvalidSupervisorReply;
     var result: Snapshot = undefined;
-    try copy.read(client.Owner, std.mem.asBytes(&result), client.Data + locations.OUTPUT_OFFSET);
+    try copy.read(client.Owner, std.mem.asBytes(&result), client.Data + inputs.REPORT_OUTPUT);
     return result;
 }

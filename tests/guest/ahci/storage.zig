@@ -103,6 +103,8 @@ fn inventory(primary: u64, secondary: u64) !void {
     const first = instances.resolve(owner, handle) orelse return error.PrimaryDeviceMissing;
     var seen_primary = false;
     var seen_secondary = false;
+    var parent_primary: u64 = 0;
+    var parent_secondary: u64 = 0;
     var cursor: u64 = 0;
     while (try instances.next(cursor)) |entry| {
         if (entry.ID <= cursor) return error.InvalidInventoryOrder;
@@ -116,12 +118,28 @@ fn inventory(primary: u64, secondary: u64) !void {
             const rank = catalog.rank(reported, &hardware) orelse return error.InvalidInventoryState;
             if (reported.Interface != .Block or rank.Tier != .Hardware or
                 entry.Availability != .Available or entry.Assignment != .Committed) return error.InvalidInventoryState;
-            if (entry.ID == first.ID) seen_primary = true;
-            if (entry.ID == secondary) seen_secondary = true;
+            if (entry.ID == first.ID) {
+                seen_primary = true;
+                parent_primary = entry.ParentID;
+            }
+            if (entry.ID == secondary) {
+                seen_secondary = true;
+                parent_secondary = entry.ParentID;
+            }
         }
     }
     const refused = if (instances.next(std.math.maxInt(u64))) |_| false else |failure| failure == error.InvalidArgument;
     verify.require(first.ID != secondary and seen_primary and seen_secondary and refused, labels.INVENTORY_DISKS);
+    verify.require(parent_primary != 0 and parent_secondary != 0 and parent_primary != parent_secondary and
+        try topologyOnly(parent_primary) and try topologyOnly(parent_secondary), labels.INVENTORY_PARENTS);
+}
+
+fn topologyOnly(identifier: u64) !bool {
+    const entry = (try instances.next(identifier - 1)) orelse return false;
+    if (entry.ID != identifier or entry.Role != .Topology or entry.Assignment != .None) return false;
+    const owner = try kata.create.create();
+    defer kata.destroy.destroy(owner) catch unreachable;
+    if (instances.reserve(identifier, owner)) |_| return false else |failure| return failure == error.InvalidTarget;
 }
 
 fn denyOutside(primary: u64, secondary: u64) !void {

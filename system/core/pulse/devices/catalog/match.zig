@@ -6,30 +6,33 @@ const lease = @import("sdk").device.lease;
 const manifest = @import("shared").bundle.manifest.read;
 
 const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
-const Rank = @import("sdk").device.types.selector.Rank;
+const Choice = @import("pulse").devices.types.match.Choice;
 const View = @import("sdk").device.types.contract.View;
 
-pub fn driver(candidates: []const Candidate, identity: View, preferred: ?[]const u8) error{ NoCompatible, Ambiguous, PreferenceInvalid }![]const u8 {
-    var selected: ?[]const u8 = null;
-    var best: ?Rank = null;
+pub fn driver(candidates: []const Candidate, identity: View, preferred: ?[]const u8) error{ NoCompatible, Ambiguous, PreferenceInvalid, ProtocolMismatch }!Choice {
+    var best: ?Choice = null;
     var tied = false;
+    var rejected_offer = false;
     for (candidates) |*candidate| {
         if (preferred) |name| if (!std.mem.eql(u8, candidate.Identity, name)) continue;
         if (candidate.State != .Description) continue;
         const description = &candidate.State.Description;
-        const declaration = description.Provider orelse continue;
-        if (!lease.matches(declaration, identity.Interface)) continue;
         const priority = manifest.rank(description, identity) orelse continue;
-        if (best == null or priority.stronger(best.?)) {
-            selected = candidate.Identity;
-            best = priority;
+        if (description.Provider == null or !lease.matches(description.Provider.?, identity.Interface)) {
+            rejected_offer = true;
+            continue;
+        }
+        if (best == null or priority.stronger(best.?.Rank)) {
+            best = .{ .Identity = candidate.Identity, .Rank = priority };
             tied = false;
-        } else if (priority.same(best.?)) {
+        } else if (priority.same(best.?.Rank)) {
             tied = true;
         }
     }
     if (tied) return error.Ambiguous;
-    return selected orelse if (preferred != null) error.PreferenceInvalid else error.NoCompatible;
+    if (best) |chosen| return chosen;
+    if (preferred != null) return error.PreferenceInvalid;
+    return if (rejected_offer) error.ProtocolMismatch else error.NoCompatible;
 }
 
 pub fn service(candidates: []const Candidate, identity: []const u8) bool {

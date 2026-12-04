@@ -41,6 +41,10 @@ test "PCI subsystem and revision read from hardware outrank a model fallback" {
     try typed.ranksVariants();
 }
 
+test "only endpoints enter driver selection and every non-root node names a reported parent" {
+    try typed.topology();
+}
+
 test "driver readiness refuses a generic or mismatched offer" {
     const correct = lease.offer(.Display);
     const reply: Header = .{ .Sender = 7, .Type = 0x445256000002, .Length = @sizeOf(Offer), .ReplyTicket = 0 };

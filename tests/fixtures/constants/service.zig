@@ -7,6 +7,7 @@ pub const STOP_STEPS: u64 = 3;
 pub const RECOVERY_TICKS: u64 = (STOP_STEPS + 2 * 2) * TIMEOUT_TICKS;
 pub const SHUTDOWN_TICKS: u64 = 8 * STOP_STEPS * TIMEOUT_TICKS;
 pub const REPORT: u64 = 0x50554c530001;
+pub const REPORT_OUTPUT: u64 = 2048;
 pub const SNAPSHOT: u64 = 0x50554c530002;
 pub const READY_STAGE: u64 = 2;
 pub const FAILED_STAGE: u64 = 3;

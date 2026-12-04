@@ -26,7 +26,8 @@ pub fn collect(allocator: std.mem.Allocator) ![]Entry {
 pub fn assignedTo(instance: u64, owner: u64, interface: Interface) bool {
     if (instance == 0 or owner == 0) return false;
     const entry = (next(instance - 1) catch return false) orelse return false;
-    if (entry.ID != instance or entry.OwnerID != owner or entry.Assignment != .Committed or entry.Availability != .Available) return false;
+    if (entry.ID != instance or entry.Role != .Endpoint or entry.OwnerID != owner or
+        entry.Assignment != .Committed or entry.Availability != .Available) return false;
     const identity = catalog.inspect(&entry.Identity) orelse return false;
     return identity.Interface == interface;
 }

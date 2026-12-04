@@ -86,6 +86,18 @@ fn snapshot(context: *const Context, ordinal: u64) Snapshot {
         const running = context.Plan.Services[@intCast(ordinal)];
         report.InstanceID = job.InstanceID orelse 0;
         report.Refusal = if (job.Admission == .Refused) job.Admission.Refused else .None;
+        report.Selection = job.Selection;
+        if (job.Rank) |rank| {
+            report.MatchTier = switch (rank.Tier) {
+                .Compatible => .Compatible,
+                .Hardware => .Hardware,
+            };
+            report.MatchOrder = rank.Position + 1;
+        }
+        if (job.Binary.len <= report.Binary.len) {
+            report.BinaryLength = job.Binary.len;
+            @memcpy(report.Binary[0..job.Binary.len], job.Binary);
+        }
         report.ID = running.ID;
         report.Stage = @intFromEnum(running.Stage);
         report.Starts = running.Starts;

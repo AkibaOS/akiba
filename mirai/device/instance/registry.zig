@@ -13,15 +13,37 @@ const Instance = @import("mirai").device.types.instance.record.Instance;
 const Kata = @import("mirai").kata.types.kata.Kata;
 const Kind = @import("mirai").device.types.instance.record.Kind;
 const Record = @import("mirai").device.types.instance.record.Record;
+const Role = @import("shared").device.types.inventory.Role;
 
 var records: [limits.MAX_INSTANCES]Record = undefined;
 var count: usize = 0;
 var last_handle: u64 = 0;
 
 pub fn register(kind: Kind, location: u64, identity: Identity) ?u64 {
+    return registerNode(kind, location, identity, 0, .Endpoint);
+}
+
+pub fn branch(kind: Kind, location: u64, identity: Identity) ?u64 {
+    return registerNode(kind, location, identity, 0, .Topology);
+}
+
+pub fn child(kind: Kind, location: u64, identity: Identity, parent: u64) ?u64 {
+    if (parent == 0) return null;
+    return registerNode(kind, location, identity, parent, .Endpoint);
+}
+
+fn registerNode(kind: Kind, location: u64, identity: Identity, parent: u64, role: Role) ?u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
-    if (find(kind, location)) |identifier| return identifier;
+    if (parent != 0) {
+        const ancestor = record(parent) orelse return null;
+        if (ancestor.Device.Role != .Topology or !ancestor.Available) return null;
+    }
+    if (find(kind, location)) |identifier| {
+        const existing = record(identifier).?;
+        return if (existing.Device.ParentID == parent and existing.Device.Role == role and
+            std.meta.eql(existing.Device.Identity, identity)) identifier else null;
+    }
     if (count == records.len or catalog.inspect(&identity) == null) return null;
     const identifier = count + 1;
     records[count] = .{ .Device = .{
@@ -29,6 +51,8 @@ pub fn register(kind: Kind, location: u64, identity: Identity) ?u64 {
         .Kind = kind,
         .Location = location,
         .Identity = identity,
+        .ParentID = parent,
+        .Role = role,
     } };
     count += 1;
     return identifier;
@@ -55,6 +79,8 @@ pub fn next(after: u64) error{InvalidArgument}!?Entry {
         .Availability = if (item.Available) .Available else .Unavailable,
         .Assignment = if (item.Assignment) |held| if (held.Committed) .Committed else .Reserved else .None,
         .OwnerID = if (item.Assignment) |held| if (held.Committed) held.Owner else 0 else 0,
+        .ParentID = item.Device.ParentID,
+        .Role = item.Device.Role,
     };
 }
 
@@ -62,7 +88,7 @@ pub fn reserve(identifier: u64, owner: *const Kata) !u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
     const entry = record(identifier) orelse return error.InvalidTarget;
-    if (!entry.Available) return error.InvalidTarget;
+    if (!entry.Available or entry.Device.Role != .Endpoint) return error.InvalidTarget;
     if (!state.owns(owner) or owner.Permanent or owner.CanProvision or owner.State != .Born) return error.InvalidState;
     if (entry.Assignment != null or heldBy(owner.ID) != null) return error.Busy;
     if (last_handle == std.math.maxInt(u64)) return error.CapacityReached;

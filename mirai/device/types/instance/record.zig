@@ -3,6 +3,7 @@
 const inventory = @import("shared").device.types.instance;
 
 const Identity = @import("sdk").device.types.contract.Identity;
+const Role = @import("shared").device.types.inventory.Role;
 
 pub const Kind = inventory.Kind;
 
@@ -11,6 +12,8 @@ pub const Instance = struct {
     Kind: Kind,
     Location: u64,
     Identity: Identity,
+    ParentID: u64,
+    Role: Role,
 };
 
 pub const Assignment = struct {
