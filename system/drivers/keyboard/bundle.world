@@ -1,4 +1,3 @@
 bundle abi=1 type=driver {
-    provides "keyboard" version=1
-    matches compatible "ps2.keyboard"
+    matches i8042 port=1
 }

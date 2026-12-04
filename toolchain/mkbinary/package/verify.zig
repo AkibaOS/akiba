@@ -20,6 +20,7 @@ const Recipe = bundle.types.manifest.recipe.Recipe;
 
 pub fn native(allocator: std.mem.Allocator, descriptor: Descriptor, bytes: []const u8) !Profile {
     try elf.read.executable.check(bytes);
+    if (descriptor.Type == .Driver and bundle.manifest.driver.declaration(descriptor, bytes) == null) return error.InvalidDriverNote;
     const header = try elf.read.header.read(bytes);
     const profile: Profile = if (header.isExecutable()) .Fixed else .Dynamic;
     const recipe: Recipe = .{ .Target = .{ .Binary = descriptor.Type }, .Profile = profile };

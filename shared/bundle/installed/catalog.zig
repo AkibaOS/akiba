@@ -1,4 +1,4 @@
-//! List Bounded Candidates Without Reading Every Executable
+//! List Bounded Candidates And Verify Their Installed Declarations
 
 const std = @import("std");
 
@@ -52,7 +52,7 @@ pub fn scan(reader: Reader, allocator: std.mem.Allocator, scope: Scope) CatalogE
 
 fn inspect(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8, entry: Entry) ResolveError!Descriptor {
     if (entry.Kind != .Stack) return error.WrongBundleKind;
-    const description = try resolve.describe(reader, allocator, scope, identity);
-    try resolve.checkBinary(reader, allocator, scope, identity);
-    return description;
+    const snapshot = try resolve.open(reader, allocator, scope, identity, limits.MAX_EXECUTABLE_BYTES);
+    defer allocator.free(snapshot.Bytes);
+    return snapshot.Description;
 }

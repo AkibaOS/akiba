@@ -8,6 +8,7 @@ PHDRS
 {
     text PT_LOAD FLAGS(5);
     rodata PT_LOAD FLAGS(4);
+    note PT_NOTE FLAGS(4);
     data PT_LOAD FLAGS(6);
 }
 SECTIONS
@@ -21,6 +22,10 @@ SECTIONS
     {
         *(.rodata .rodata.* .srodata .srodata.*)
     } :rodata
+    .note.akiba.driver ALIGN(4) :
+    {
+        KEEP(*(.note.akiba.driver))
+    } :rodata :note
     .data ALIGN(BINARY_PAGE_SIZE) :
     {
         *(.data .data.* .sdata .sdata.* .got .got.*)

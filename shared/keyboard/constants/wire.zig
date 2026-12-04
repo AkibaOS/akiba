@@ -13,3 +13,6 @@ pub const READ_CONFIGURATION: u8 = 0x20;
 pub const WRITE_CONFIGURATION: u8 = 0x60;
 pub const FIRST_INTERRUPT: u8 = 1 << 0;
 pub const PORT_WORKING: u8 = 0;
+pub const KEYBOARD_ECHO: u8 = 0xee;
+pub const KEYBOARD_RESEND: u8 = 0xfe;
+pub const ECHO_ATTEMPTS: usize = 2;

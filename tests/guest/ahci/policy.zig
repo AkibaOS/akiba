@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const discover = @import("mirai").device.ahci.discover;
+const driver = @import("shared").bundle.manifest.driver;
 const files = @import("tests").fixtures.strings.policy;
 const instances = @import("mirai").device.instance.registry;
 const jobs = @import("pulse").world.policy.jobs;
@@ -31,11 +32,13 @@ pub fn capture(entries: []Entry) ![]const Entry {
     return entries[0..count];
 }
 
-pub fn prove(bytes: []const u8, initial: []const Entry, boot_driver: u64) !void {
+pub fn prove(bytes: []const u8, image: []const u8, initial: []const Entry, boot_driver: u64) !void {
     const allocator = memory.get();
     var configuration = try world.parse(allocator, files.WORLD);
     defer configuration.deinit();
-    const candidate: Candidate = .{ .Identity = files.IDENTITY, .State = .{ .Description = try manifest.parse(allocator, bytes) } };
+    var description = try manifest.parse(allocator, bytes);
+    description.Provider = driver.declaration(description, image) orelse return error.InvalidInventory;
+    const candidate: Candidate = .{ .Identity = files.IDENTITY, .State = .{ .Description = description } };
     var proposed = try jobs.make(allocator, &configuration, &.{candidate}, &.{}, initial, null);
     defer proposed.deinit();
     verify.require(proposed.Jobs.len == 2 and proposed.Jobs[0].Admission == .Launch and proposed.Jobs[1].Admission == .Launch and

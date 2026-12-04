@@ -10,16 +10,26 @@ pub const HardwareID = struct {
     Device: u16,
 };
 
+pub const Platform = union(enum) {
+    I8042Keyboard: u8,
+    UefiGopLinear: void,
+};
+
+pub const PlatformKind = enum(u64) { None, I8042Keyboard, UefiGopLinear };
+
 pub const Identity = struct {
     Interface: Interface,
-    Compatible: EncodedID,
+    Compatible: EncodedID = @splat(0),
     Hardware: ?HardwareID = null,
+    Platform: ?Platform = null,
 };
 
 pub const EncodedIdentity = extern struct {
     Interface: u64,
     Compatible: EncodedID,
     Hardware: EncodedID,
+    Platform: u64 = @intFromEnum(PlatformKind.None),
+    Detail: u64 = 0,
 };
 
 pub const Protocol = struct {

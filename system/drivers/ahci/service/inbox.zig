@@ -5,16 +5,15 @@ const std = @import("std");
 const disk = @import("../device/disk.zig");
 const driver = @import("sdk").device.constants.messages;
 const invoke = @import("sdk").invocation.call.native;
-const lease = @import("sdk").device.lease;
 const protocol = @import("sdk").storage.constants.postman;
 const service = @import("sdk").postman.constants.protocol;
 
 const Header = @import("sdk").postman.types.letter.Header;
+const Offer = @import("sdk").device.types.offer.Offer;
 const Status = @import("sdk").invocation.types.protocol.Status;
 const Volume = @import("sdk").storage.types.volume.Volume;
 
-pub fn listen(volume: Volume, supervisor: u64) noreturn {
-    const offer = lease.offer(.Block);
+pub fn listen(volume: Volume, supervisor: u64, offer: Offer) noreturn {
     var request: [service.MAX_PAYLOAD_BYTES]u8 = undefined;
     var output: [protocol.SECTOR_BYTES]u8 = undefined;
     var header: Header = undefined;

@@ -10,6 +10,7 @@ pub const ResolveError = ManifestError || ReadError || error{
     TypeMismatch,
     WrongBundleKind,
     InvalidExecutable,
+    InvalidDriverNote,
 };
 
 pub const CatalogError = ResolveError || error{ InvalidCatalog, CatalogTooLarge };

@@ -1,4 +1,3 @@
 bundle abi=1 type=driver {
-    provides "block" version=1
     matches compatible "pci.class.010601"
 }

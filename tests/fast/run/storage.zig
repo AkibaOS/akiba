@@ -25,6 +25,10 @@ test "the PS2 probe does not touch unadvertised controllers and refuses absent o
     try boot.controller.claimsAndProbe();
 }
 
+test "a working i8042 port is not published without a keyboard response" {
+    try boot.controller.requiresKeyboard();
+}
+
 test "the PS2 probe tests the first port and preserves unrelated configuration bits" {
     try boot.controller.workingPort();
 }

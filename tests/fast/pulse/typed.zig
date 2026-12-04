@@ -6,6 +6,7 @@ const catalog = @import("sdk").device.identity.catalog;
 const compile = @import("pulse").world.policy.jobs;
 const discovery = @import("tests").fast.ahci.discover;
 const fixtures = @import("tests").fixtures.strings.bundle;
+const lease = @import("sdk").device.lease;
 const manifest = @import("shared").bundle.manifest.read;
 const parse = @import("pulse").world.parse.supervision;
 const policy = @import("pulse").supervision.plan.model;
@@ -87,7 +88,8 @@ pub fn selection() !void {
     defer optional.deinit();
     const primary = try candidate(samples.PRIMARY, samples.DRIVER);
     const alternate = try candidate(samples.ALTERNATE, samples.DRIVER);
-    const wrong = try candidate(samples.ALTERNATE, samples.WRONG_DRIVER);
+    var wrong = try candidate(samples.ALTERNATE, samples.DRIVER);
+    wrong.State.Description.Provider.?.Version += 1;
     var plan = try compile.make(ALLOCATOR, &automatic, &.{ primary, alternate }, &.{}, DISKS[0..1], null);
     defer plan.deinit();
     try std.testing.expectEqual(.Ambiguous, plan.Jobs[0].Admission.Refused);
@@ -185,5 +187,7 @@ pub fn bootLoss() !void {
 }
 
 fn candidate(identity: []const u8, bytes: []const u8) !Candidate {
-    return .{ .Identity = identity, .State = .{ .Description = try manifest.parse(ALLOCATOR, bytes) } };
+    var description = try manifest.parse(ALLOCATOR, bytes);
+    if (description.Type == .Driver) description.Provider = lease.offer(.Block);
+    return .{ .Identity = identity, .State = .{ .Description = description } };
 }

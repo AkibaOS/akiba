@@ -54,14 +54,39 @@ pub fn encodeIdentity(identity: types.Identity) types.EncodedIdentity {
         .Interface = @intFromEnum(identity.Interface),
         .Compatible = identity.Compatible,
         .Hardware = if (identity.Hardware) |id| hardware.encode(id) else @splat(0),
+        .Platform = if (identity.Platform) |fact| @intFromEnum(switch (fact) {
+            .I8042Keyboard => types.PlatformKind.I8042Keyboard,
+            .UefiGopLinear => .UefiGopLinear,
+        }) else @intFromEnum(types.PlatformKind.None),
+        .Detail = if (identity.Platform) |fact| switch (fact) {
+            .I8042Keyboard => |port| port,
+            .UefiGopLinear => 0,
+        } else 0,
     };
 }
 
 pub fn decodeIdentity(bytes: *const types.EncodedIdentity) ?types.Identity {
     const interface = std.enums.fromInt(types.Interface, bytes.Interface) orelse return null;
-    const id = compatible(unpad(&bytes.Compatible) orelse return null) orelse return null;
+    const fallback = unpad(&bytes.Compatible) orelse return null;
     const exact = unpad(&bytes.Hardware) orelse return null;
-    return .{ .Interface = interface, .Compatible = id, .Hardware = if (exact.len == 0) null else hardware.parse(exact) orelse return null };
+    const kind = std.enums.fromInt(types.PlatformKind, bytes.Platform) orelse return null;
+    var result: types.Identity = .{ .Interface = interface };
+    switch (kind) {
+        .None => {
+            if (bytes.Detail != 0) return null;
+            result.Compatible = compatible(fallback) orelse return null;
+            result.Hardware = if (exact.len == 0) null else hardware.parse(exact) orelse return null;
+        },
+        .I8042Keyboard => {
+            if (interface != .Keyboard or fallback.len != 0 or exact.len != 0 or bytes.Detail != 1) return null;
+            result.Platform = .{ .I8042Keyboard = @intCast(bytes.Detail) };
+        },
+        .UefiGopLinear => {
+            if (interface != .Display or fallback.len != 0 or exact.len != 0 or bytes.Detail != 0) return null;
+            result.Platform = .UefiGopLinear;
+        },
+    }
+    return result;
 }
 
 fn unpad(bytes: *const types.EncodedID) ?[]const u8 {

@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const catalog = @import("sdk").device.identity.catalog;
 const copy = @import("mirai").user.copy.transfer;
 const fixtures = @import("tests").guest.constants.ahci.fixture;
 const harness = @import("tests").guest.postman.harness;
@@ -33,11 +34,16 @@ pub fn prove(pulse: u64) !void {
     var display = false;
     while (try instances.next(last)) |entry| {
         last = entry.ID;
-        const name = std.mem.sliceTo(&entry.Identity.Compatible, 0);
-        const exact = entry.Identity.Hardware[0] != 0;
-        keyboard = keyboard or (std.mem.eql(u8, name, labels.PS2_ID) and !exact);
-        ahci = ahci or (std.mem.eql(u8, name, labels.AHCI_ID) and exact);
-        display = display or (std.mem.eql(u8, name, labels.FRAMEBUFFER_ID) and !exact);
+        const identity = catalog.decodeIdentity(&entry.Identity) orelse return error.InvalidFixture;
+        if (identity.Platform) |fact| {
+            switch (fact) {
+                .I8042Keyboard => |port| keyboard = port == 1,
+                .UefiGopLinear => display = true,
+            }
+        } else {
+            const name = std.mem.sliceTo(&identity.Compatible, 0);
+            ahci = ahci or (std.mem.eql(u8, name, labels.AHCI_ID) and identity.Hardware != null);
+        }
     }
     const destination = client.Data + locations.OUTPUT_OFFSET;
     var wrong_size = query(0, 0);

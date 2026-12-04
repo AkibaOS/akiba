@@ -2,11 +2,9 @@
 
 const std = @import("std");
 
-const catalog = @import("sdk").device.identity.catalog;
 const copy = @import("mirai").user.copy.transfer;
 const geometry = @import("sdk").display.geometry.rectangle;
 const guard = @import("asm").interrupts.guard;
-const identity = @import("mirai").device.strings.instance.identity;
 const instances = @import("mirai").device.instance.registry;
 const limits = @import("mirai").user.constants.limits;
 const locations = @import("mirai").device.constants.instance.limits;
@@ -27,7 +25,7 @@ pub fn adopt(descriptor: Framebuffer) void {
     if (framebuffer != null or !descriptor.isValid()) return;
     surface = instances.register(.Framebuffer, locations.FIRMWARE_SURFACE, .{
         .Interface = .Display,
-        .Compatible = comptime catalog.compatible(identity.FIRMWARE_SURFACE).?,
+        .Platform = .UefiGopLinear,
     }) orelse @panic(messages.REGISTRY_FULL);
     framebuffer = descriptor;
 }

@@ -9,13 +9,13 @@ const service = @import("sdk").postman.constants.protocol;
 
 const Header = @import("sdk").postman.types.letter.Header;
 const Mode = @import("sdk").display.types.mode.Mode;
+const Offer = @import("sdk").device.types.offer.Offer;
 const Operation = @import("sdk").device.types.operation.Operation;
 const Status = @import("sdk").invocation.types.protocol.Status;
 
-pub fn listen(supervisor: u64) noreturn {
+pub fn listen(supervisor: u64, offer: Offer) noreturn {
     const assignment = lease.assigned();
     if (assignment.Status != @intFromEnum(Status.Success)) stop(assignment.Status);
-    const offer = lease.offer(.Display);
     var mode: ?Mode = null;
     var payload: [service.MAX_PAYLOAD_BYTES]u8 = undefined;
     var header: Header = undefined;

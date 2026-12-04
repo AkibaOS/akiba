@@ -7,6 +7,7 @@ const copy = @import("mirai").user.copy.transfer;
 const fixtures = @import("tests").fixtures.strings.bundle;
 const harness = @import("tests").guest.postman.harness;
 const kata = @import("mirai").kata;
+const kernel = @import("mirai").memory.allocator.native;
 const labels = @import("tests").guest.strings.ahci.bundle;
 const letters = @import("sdk").afs.constants.service.postman;
 const limits = @import("sdk").postman.constants.protocol;
@@ -68,13 +69,38 @@ pub fn prove(pulse: u64, endpoint: u64, initial: []const Inventory, boot_driver:
     verify.require(true, labels.NESTED);
     step += 1;
     try exchange(&actor, endpoint, step, letters.STAT, policy_files.BINARY_PATH, 0, 0, letters.SIZE, output[0..@sizeOf(u64)]);
-    if (std.mem.readInt(u64, output[0..@sizeOf(u64)], .little) == 0) return WitnessError.InvalidBundleReply;
+    const driver_bytes = std.mem.readInt(u64, output[0..@sizeOf(u64)], .little);
+    if (driver_bytes == 0 or driver_bytes > locations.MAX_STEPS * limits.MAX_PAYLOAD_BYTES) return WitnessError.InvalidBundleReply;
     step += 1;
     const descriptor = output[0..policy_files.MANIFEST.len];
     try exchange(&actor, endpoint, step, letters.READ, policy_files.MANIFEST_PATH, 0, descriptor.len, letters.DATA, descriptor);
     if (!std.mem.eql(u8, descriptor, policy_files.MANIFEST)) return WitnessError.InvalidBundleReply;
     try harness.advance(&actor, step);
-    try policy.prove(descriptor, initial, boot_driver);
+    const allocator = kernel.get();
+    const image = try allocator.alloc(u8, @intCast(driver_bytes));
+    defer allocator.free(image);
+    try readPolicyDriver(owner, endpoint, image);
+    try policy.prove(descriptor, image, initial, boot_driver);
+}
+
+fn readPolicyDriver(owner: *kata.types.kata.Kata, endpoint: u64, image: []u8) !void {
+    var actor = try harness.attach(.{
+        .Owner = owner,
+        .ID = owner.ID,
+        .Code = witness.POLICY_CODE,
+        .Data = witness.POLICY_DATA,
+        .Stack = witness.POLICY_STACK,
+    });
+    const steps = (image.len + limits.MAX_PAYLOAD_BYTES - 1) / limits.MAX_PAYLOAD_BYTES;
+    const operations = [_]@TypeOf(harness.call(&actor)){harness.call(&actor)} ** locations.MAX_STEPS;
+    try harness.install(&actor, operations[0..steps]);
+    var offset: usize = 0;
+    for (0..steps) |step| {
+        const count = @min(image.len - offset, limits.MAX_PAYLOAD_BYTES);
+        try exchange(&actor, endpoint, step + 1, letters.READ, policy_files.BINARY_PATH, offset, count, letters.DATA, image[offset..][0..count]);
+        offset += count;
+    }
+    try harness.advance(&actor, steps);
 }
 
 fn exchange(actor: *Actor, endpoint: u64, step: usize, operation: u64, path: []const u8, offset: usize, count: usize, expected: u64, output: []u8) !void {

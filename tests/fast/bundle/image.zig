@@ -6,7 +6,7 @@ const afs = @import("sdk").afs;
 const files = @import("tests").fast.image;
 const fixtures = @import("tests").fixtures.strings.bundle;
 const geometry = @import("tests").fast.constants.image.fixtures;
-const identities = @import("sdk").device.identity.catalog;
+const lease = @import("sdk").device.lease;
 const installed = @import("shared").bundle.installed;
 const iterator = @import("sdk").location.types.iterator;
 const limits = @import("tests").fast.constants.bundle.limits;
@@ -24,11 +24,11 @@ const ReadError = @import("shared").bundle.errors.installed.reader.ReadError;
 const Reader = @import("shared").bundle.types.installed.reader.Reader;
 const Unit = afs.types.catalog.UnitRecord;
 
-pub fn verify(binary: []const u8) !void {
+pub fn verify(binary: []const u8, provider: []const u8) !void {
     const allocator = std.testing.allocator;
     var temporary = std.testing.tmpDir(.{});
     defer temporary.cleanup();
-    try writeFixtures(temporary.dir, binary);
+    try writeFixtures(temporary.dir, binary, provider);
     var paths = try files.fixture.paths(allocator, temporary.dir);
     defer paths.deinit();
     _ = try packer.image.create.createDiskImageReported(allocator, paths.Source, paths.Output, geometry.IMAGE_MEGABYTES, null);
@@ -43,13 +43,14 @@ pub fn verify(binary: []const u8) !void {
     defer allocator.free(ordinary.Bytes);
     try std.testing.expect(ordinary.Description.Type == .Cli);
     try std.testing.expectEqualSlices(u8, binary, ordinary.Bytes);
-    const driver = try installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, binary.len);
+    const driver = try installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, provider.len);
     defer allocator.free(driver.Bytes);
     try std.testing.expect(driver.Description.Type == .Driver);
-    const identity: Identity = .{ .Interface = .Keyboard, .Compatible = identities.compatible(fixtures.PS2_COMPATIBLE).? };
-    try std.testing.expectEqual(.Compatible, manifest.rank(driver.Description, identity, 1).?);
-    try std.testing.expectEqualSlices(u8, binary, driver.Bytes);
-    try std.testing.expectError(error.TooLarge, installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, binary.len - 1));
+    const identity: Identity = .{ .Interface = .Keyboard, .Platform = .{ .I8042Keyboard = 1 } };
+    try std.testing.expectEqual(.Compatible, manifest.rank(driver.Description, identity).?);
+    try std.testing.expectEqual(lease.offer(.Keyboard), driver.Description.Provider.?);
+    try std.testing.expectEqualSlices(u8, provider, driver.Bytes);
+    try std.testing.expectError(error.TooLarge, installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, provider.len - 1));
     try std.testing.expectError(error.MissingManifest, installed.resolve.open(reader, allocator, .SystemBinary, fixtures.LOOSE_ID, binary.len));
     try std.testing.expectError(error.MissingManifest, installed.resolve.open(reader, allocator, .UserBinary, fixtures.CHECK_NAME, binary.len));
     try std.testing.expectError(error.MissingBinary, installed.resolve.open(reader, allocator, .SystemBinary, fixtures.ABSENT_ID, binary.len));
@@ -96,7 +97,7 @@ fn allocateCatalog(allocator: std.mem.Allocator, reader: Reader) !void {
     try std.testing.expect((try found(catalog.Candidates, fixtures.ALTERNATE_ID)).State == .Description);
 }
 
-fn writeFixtures(directory: std.fs.Dir, binary: []const u8) !void {
+fn writeFixtures(directory: std.fs.Dir, binary: []const u8, provider: []const u8) !void {
     try files.fixture.createSource(directory, true);
     try files.fixture.addModerateUnits(directory);
     for ([_][]const u8{ fixtures.CHECK_PATH, fixtures.DRIVER_PATH, fixtures.WRONG_PATH, fixtures.ABSENT_PATH, fixtures.GUI_PATH, fixtures.CORRUPT_PATH }) |path| {
@@ -105,7 +106,7 @@ fn writeFixtures(directory: std.fs.Dir, binary: []const u8) !void {
     try directory.writeFile(.{ .sub_path = fixtures.CHECK_MANIFEST_SOURCE, .data = fixtures.DESCRIPTOR });
     try directory.writeFile(.{ .sub_path = fixtures.CHECK_BINARY_SOURCE, .data = binary });
     try directory.writeFile(.{ .sub_path = fixtures.DRIVER_MANIFEST, .data = fixtures.DRIVER });
-    try directory.writeFile(.{ .sub_path = fixtures.DRIVER_BINARY, .data = binary });
+    try directory.writeFile(.{ .sub_path = fixtures.DRIVER_BINARY, .data = provider });
     try directory.writeFile(.{ .sub_path = fixtures.DRIVER_ROOT_FILE, .data = binary });
     try directory.writeFile(.{ .sub_path = fixtures.WRONG_MANIFEST, .data = fixtures.DESCRIPTOR });
     try directory.writeFile(.{ .sub_path = fixtures.WRONG_BINARY, .data = binary });

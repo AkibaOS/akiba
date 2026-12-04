@@ -17,7 +17,7 @@ const Queue = @import("../types/service/queue.zig").Queue;
 const State = @import("../input/types/state.zig").State;
 const Status = @import("sdk").invocation.types.protocol.Status;
 
-pub fn listen(supervisor: u64) noreturn {
+pub fn listen(supervisor: u64, declared: Offer) noreturn {
     const assignment = lease.assigned();
     if (assignment.Status != @intFromEnum(Status.Success)) stop(assignment.Status);
     var pending: Queue = .{};
@@ -57,7 +57,7 @@ pub fn listen(supervisor: u64) noreturn {
                     const result = lease.probeStream(assignment.Value);
                     if (result.Status == @intFromEnum(Status.Success)) {
                         active = true;
-                        offer = lease.offer(.Keyboard);
+                        offer = declared;
                         kind = driver.OFFER;
                     }
                 },

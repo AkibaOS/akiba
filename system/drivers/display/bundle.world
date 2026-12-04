@@ -1,4 +1,3 @@
 bundle abi=1 type=driver {
-    provides "display" version=1
-    matches compatible "firmware.framebuffer"
+    matches uefi "gop"
 }

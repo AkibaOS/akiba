@@ -84,6 +84,9 @@ pub fn add(builder: *std.Build, modules: types.modules.dependencies.Modules, boo
         }
         if (std.mem.eql(u8, suite.Root, paths.BUNDLE_TEST_ROOT)) {
             root.addAnonymousImport(names.IMPORT_DYNAMIC_IMAGE, .{ .root_source_file = dynamic.Program });
+            root.addAnonymousImport(names.IMPORT_AHCI_IMAGE, .{ .root_source_file = binaries.file(.Ahci) });
+            root.addAnonymousImport(names.IMPORT_KEYBOARD_IMAGE, .{ .root_source_file = binaries.file(.Keyboard) });
+            root.addAnonymousImport(names.IMPORT_DISPLAY_IMAGE, .{ .root_source_file = binaries.file(.Display) });
             root.addAnonymousImport(names.IMPORT_AHCI_MANIFEST, .{ .root_source_file = binaries.manifest(.Ahci).? });
             root.addAnonymousImport(names.IMPORT_AFS_MANIFEST, .{ .root_source_file = binaries.manifest(.Afs).? });
             root.addAnonymousImport(names.IMPORT_KEYBOARD_MANIFEST, .{ .root_source_file = binaries.manifest(.Keyboard).? });

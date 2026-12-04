@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const driver = @import("shared").bundle.manifest.driver;
 const executable = @import("shared").elf.read.executable;
 const limits = @import("shared").bundle.constants.contract;
 const location = @import("shared").location.installed.resolve;
@@ -15,8 +16,11 @@ const Scope = @import("shared").location.types.installed.location.Scope;
 const Snapshot = @import("shared").bundle.types.installed.snapshot.Snapshot;
 
 pub fn open(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8, maximum: usize) ResolveError!Snapshot {
-    const description = try describe(reader, allocator, scope, identity);
-    return .{ .Description = description, .Bytes = try binary(reader, allocator, scope, identity, maximum) };
+    var description = try describe(reader, allocator, scope, identity);
+    const bytes = try binary(reader, allocator, scope, identity, maximum);
+    errdefer allocator.free(bytes);
+    if (description.Type == .Driver) description.Provider = driver.declaration(description, bytes) orelse return error.InvalidDriverNote;
+    return .{ .Description = description, .Bytes = bytes };
 }
 
 pub fn describe(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8) ResolveError!Descriptor {
@@ -28,10 +32,6 @@ pub fn describe(reader: Reader, allocator: std.mem.Allocator, scope: Scope, iden
     if (location.scopeKind(scope) != location.bundleKind(description.Type)) return error.TypeMismatch;
     if (description.Type == .Gui) return error.UnsupportedType;
     return description;
-}
-
-pub fn checkBinary(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8) ResolveError!void {
-    allocator.free(try binary(reader, allocator, scope, identity, limits.MAX_EXECUTABLE_BYTES));
 }
 
 fn binary(reader: Reader, allocator: std.mem.Allocator, scope: Scope, identity: []const u8, maximum: usize) ResolveError![]u8 {

@@ -12,7 +12,6 @@ const values = @import("shared").world.parse.values;
 
 const Descriptor = @import("shared").bundle.types.manifest.descriptor.Descriptor;
 const Identity = @import("sdk").device.types.contract.Identity;
-const Interface = @import("sdk").device.types.contract.Interface;
 const ManifestError = @import("shared").bundle.errors.manifest.schema.ManifestError;
 const Node = @import("shared").world.types.parse.syntax.Node;
 const Priority = @import("shared").bundle.types.manifest.descriptor.Priority;
@@ -40,12 +39,17 @@ pub fn parse(allocator: std.mem.Allocator, bytes: []const u8) ManifestError!Desc
         }
     }
     if (root == null) return error.InvalidManifest;
-    if (description.Type == .Driver) try validateDriver(description);
+    if (description.Type == .Driver and description.Platform == null and
+        description.CompatibleCount == 0 and description.HardwareCount == 0) return error.InvalidManifest;
     return description;
 }
 
-pub fn rank(description: Descriptor, identity: Identity, version: u64) ?Priority {
-    if (description.Type != .Driver or description.Provides.get(identity.Interface) != version) return null;
+pub fn rank(description: Descriptor, identity: Identity) ?Priority {
+    if (description.Type != .Driver) return null;
+    if (identity.Platform) |discovered| {
+        const target = description.Platform orelse return null;
+        return if (std.meta.eql(target, discovered)) .Compatible else null;
+    }
     if (identity.Hardware) |measured| {
         for (description.Hardware[0..description.HardwareCount]) |id| {
             if (std.meta.eql(id, measured)) return .Hardware;
@@ -69,25 +73,23 @@ fn header(node: Node) ManifestError!Descriptor {
 }
 
 fn add(description: *Descriptor, node: Node) ManifestError!void {
-    if (equal(node.Name, schema.PROVIDES)) return provide(description, node);
-    if (equal(node.Name, schema.MATCHES)) return match(description, node);
-    return error.InvalidManifest;
-}
-
-fn provide(description: *Descriptor, node: Node) ManifestError!void {
-    if (node.Arguments.len != 1) return error.InvalidManifest;
-    for (node.Properties) |property| {
-        if (!equal(property.Name, schema.PROTOCOL_VERSION)) return error.InvalidManifest;
-    }
-    const provider = catalog.parseInterface(try text(node.Arguments[0])) orelse return error.InvalidManifest;
-    const version = try number(node, schema.PROTOCOL_VERSION);
-    if (version == 0 or description.Provides.get(provider) != null) return error.InvalidManifest;
-    description.Provides.set(provider, version);
-}
-
-fn match(description: *Descriptor, node: Node) ManifestError!void {
-    if (node.Arguments.len != 2 or node.Properties.len != 0) return error.InvalidManifest;
+    if (!equal(node.Name, schema.MATCHES) or node.Arguments.len == 0) return error.InvalidManifest;
     const kind = try text(node.Arguments[0]);
+    if (equal(kind, schema.I8042)) {
+        if (description.Platform != null or node.Arguments.len != 1) return error.InvalidManifest;
+        for (node.Properties) |property| if (!equal(property.Name, schema.PORT)) return error.InvalidManifest;
+        const port = try number(node, schema.PORT);
+        if (port != 1) return error.InvalidManifest;
+        description.Platform = .{ .I8042Keyboard = @intCast(port) };
+    } else if (equal(kind, schema.UEFI)) {
+        if (description.Platform != null or node.Arguments.len != 2 or node.Properties.len != 0 or
+            !equal(try text(node.Arguments[1]), schema.GOP)) return error.InvalidManifest;
+        description.Platform = .UefiGopLinear;
+    } else try match(description, node, kind);
+}
+
+fn match(description: *Descriptor, node: Node, kind: []const u8) ManifestError!void {
+    if (node.Arguments.len != 2 or node.Properties.len != 0) return error.InvalidManifest;
     const name = try text(node.Arguments[1]);
     if (equal(kind, schema.HARDWARE)) {
         const id = hardware.parse(name) orelse return error.InvalidManifest;
@@ -106,14 +108,6 @@ fn match(description: *Descriptor, node: Node) ManifestError!void {
         description.Compatible[description.CompatibleCount] = id;
         description.CompatibleCount += 1;
     } else return error.InvalidManifest;
-}
-
-fn validateDriver(description: Descriptor) ManifestError!void {
-    if (description.CompatibleCount == 0 and description.HardwareCount == 0) return error.InvalidManifest;
-    for (std.meta.tags(Interface)) |interface| {
-        if (description.Provides.get(interface) != null) return;
-    }
-    return error.InvalidManifest;
 }
 
 fn number(node: Node, key: []const u8) ManifestError!u64 {
