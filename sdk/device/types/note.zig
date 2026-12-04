@@ -25,11 +25,11 @@ pub const Note = extern struct {
         const bytes = self.Payload;
         return decode(&bytes);
     }
-};
 
-pub fn decode(bytes: *const [constants.PAYLOAD_BYTES]u8) Offer {
-    return .{
-        .Interface = std.mem.readInt(u64, bytes[0..@sizeOf(u64)], .little),
-        .Version = std.mem.readInt(u64, bytes[@sizeOf(u64)..], .little),
-    };
-}
+    pub fn decode(bytes: *const [constants.PAYLOAD_BYTES]u8) Offer {
+        return .{
+            .Interface = std.mem.readInt(u64, bytes[0..@sizeOf(u64)], .little),
+            .Version = std.mem.readInt(u64, bytes[@sizeOf(u64)..], .little),
+        };
+    }
+};

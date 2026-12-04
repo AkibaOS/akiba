@@ -44,7 +44,7 @@ fn scan(data: []const u8, alignment: usize, found: *?Offer) bool {
         const payload = take(data.len, &bytes, descriptor_bytes, alignment) orelse return false;
         if (kind != note.KIND or !std.mem.eql(u8, owner, note.OWNER)) continue;
         if (found.* != null or payload.len != note.PAYLOAD_BYTES) return false;
-        const declaration = types.note.decode(payload[0..note.PAYLOAD_BYTES]);
+        const declaration = types.note.Note.decode(payload[0..note.PAYLOAD_BYTES]);
         if (std.enums.fromInt(types.contract.Interface, declaration.Interface) == null or declaration.Version == 0) return false;
         found.* = declaration;
     }
