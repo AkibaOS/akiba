@@ -6,6 +6,7 @@ const catalog = @import("sdk").device.identity.catalog;
 const guard = @import("asm").interrupts.guard;
 const limits = @import("mirai").device.constants.instance.limits;
 const messages = @import("mirai").device.strings.instance.messages;
+const observer = @import("mirai").device.instance.observer;
 const state = @import("mirai").kata.state;
 
 const Entry = @import("shared").device.types.inventory.Entry;
@@ -158,6 +159,7 @@ pub fn disable(identifier: u64) void {
 fn changed() void {
     if (inventory_revision == std.math.maxInt(u64)) @panic(messages.REVISION_EXHAUSTED);
     inventory_revision += 1;
+    observer.changed(inventory_revision);
 }
 
 pub fn assignedOwner(identifier: u64) ?*Kata {

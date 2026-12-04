@@ -30,6 +30,8 @@ const DeviceOperation = @import("shared").device.types.operation.Operation;
 const Offer = @import("sdk").device.types.offer.Offer;
 const Operation = @import("tests").guest.types.postman.fixtures.Operation;
 const Read = @import("shared").ahci.types.device.invocation.Read;
+const InventoryOperation = @import("shared").device.types.inventory.Operation;
+const Kata = @import("mirai").kata.types.kata.Kata;
 
 pub fn prove(pulse: u64, primary: u64) !void {
     const device = instances.find(.Ahci, fixture.LOCATION) orelse return error.SecondaryDeviceMissing;
@@ -74,6 +76,7 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 const location = try codec.decode(fixture.LOCATION);
                 try attachment.verifyDetached(location);
                 const before_revision = instances.revision();
+                const watcher = try watch(client.Owner, before_revision);
                 quarantine.retain(location.Address);
                 const retired_revision = instances.revision();
                 quarantine.retain(location.Address);
@@ -84,6 +87,7 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 verify.require(parent.ID == unavailable.ParentID and parent.Role == .Topology and
                     parent.Availability == .Unavailable and instances.resolve(replacement, handle) == null and
                     retired_revision == before_revision + 1 and instances.revision() == retired_revision, labels.RETIRED_TREE);
+                try acknowledge(&watcher, retired_revision);
                 const pending = try kata.create.createFor(client.Owner);
                 defer kata.destroy.destroy(pending) catch @panic(labels.DISK_CLEANUP);
                 if (instances.reserve(device, pending)) |_| return error.UnavailableDiskRebound else |failure| {
@@ -102,6 +106,39 @@ pub fn prove(pulse: u64, primary: u64) !void {
         try sensei.run.yield();
     }
     return error.SecondaryRebindDeadline;
+}
+
+fn watch(owner: *Kata, revision: u64) !Actor {
+    var actor = try harness.attach(.{ .Owner = owner, .ID = owner.ID, .Code = fixture.WATCH_CODE, .Data = fixture.WATCH_DATA, .Stack = fixture.WATCH_STACK });
+    var receive = harness.receive(&actor, locations.OUTPUT_BYTES);
+    receive.Service = .ReceiveActivity;
+    var timed = receive;
+    timed.LetterType = locations.DEADLINE_TICKS;
+    const subscribe: Operation = .{ .Service = .DeviceInventory, .First = .{ .Immediate = @intFromEnum(InventoryOperation.Watch) }, .Second = revision };
+    var commit = subscribe;
+    commit.Second += 1;
+    try harness.install(&actor, &.{ subscribe, receive, receive, commit, timed });
+    try harness.start(&actor);
+    try harness.waitTimedStep(&actor, 1, timing.TIMEOUT_TICKS);
+    verify.require(try harness.resultIs(&actor, 1, .Success, revision), labels.WATCH_START);
+    try harness.advance(&actor, 1);
+    try harness.waitBlocked(&actor);
+    return actor;
+}
+
+fn acknowledge(actor: *const Actor, revision: u64) !void {
+    try harness.waitTimedStep(actor, 2, timing.TIMEOUT_TICKS);
+    const first = try harness.resultIs(actor, 2, .DeviceChanged, revision);
+    try harness.advance(actor, 2);
+    try harness.waitTimedStep(actor, 3, timing.TIMEOUT_TICKS);
+    const repeat = try harness.resultIs(actor, 3, .DeviceChanged, revision);
+    try harness.advance(actor, 3);
+    try harness.waitTimedStep(actor, 4, timing.TIMEOUT_TICKS);
+    const committed = try harness.resultIs(actor, 4, .Success, revision);
+    try harness.advance(actor, 4);
+    try harness.waitTimedStep(actor, 5, timing.TIMEOUT_TICKS);
+    verify.require(first and repeat and committed and try harness.resultIs(actor, 5, .TimedOut, 0), labels.WATCH_CHANGE);
+    try harness.advance(actor, 5);
 }
 
 fn inventory(primary: u64, secondary: u64) !void {

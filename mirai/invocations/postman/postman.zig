@@ -5,6 +5,7 @@ const std = @import("std");
 const abi = @import("shared").invocation.types.protocol;
 const arguments = @import("mirai").invocations.errors.arguments;
 const copy = @import("mirai").user.copy.transfer;
+const inventory = @import("mirai").device.instance;
 const kata = @import("mirai").kata;
 const limits = @import("mirai").user.constants.limits;
 const messages = @import("mirai").thread.strings.shift.messages;
@@ -91,6 +92,8 @@ fn receive(current: *Thread, frame: *const InterruptFrame) !Result {
     errdefer _ = sensei.wait.wakeOldest(waiters) catch @panic(messages.INVALID_CONTEXT);
     if (activity) {
         if (kata.completion.storage.readyFor(current.Owner.ID)) |identifier| return .{ .Status = .ChildReady, .Value = identifier };
+        const revision = inventory.registry.revision();
+        if (inventory.observer.pending(current, revision)) return .{ .Status = .DeviceChanged, .Value = revision };
     }
     const view = try postman.receive.peek(current);
     const result = try deliver(current, frame.RDI, frame.RSI, frame.RDX, view);

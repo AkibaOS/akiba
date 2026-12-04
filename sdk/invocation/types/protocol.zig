@@ -37,6 +37,7 @@ pub const Status = enum(u64) {
     TimedOut = 19,
     ChildReady = 20,
     InputLost = 21,
+    DeviceChanged = 22,
 };
 
 pub const Result = extern struct { Status: u64 = 0, Value: u64 = 0 };

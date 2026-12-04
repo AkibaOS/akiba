@@ -5,6 +5,7 @@ const std = @import("std");
 const copy = @import("mirai").user.copy.transfer;
 const discover = @import("mirai").device.ahci.discover;
 const kata = @import("mirai").kata;
+const observer = @import("mirai").device.instance.observer;
 const postman = @import("mirai").postman;
 const registry = @import("mirai").device.instance.registry;
 
@@ -38,11 +39,13 @@ fn perform(caller: *Thread, frame: *const Frame) !u64 {
     switch (operation) {
         .Next => if (frame.R10 != @sizeOf(Entry)) return error.InvalidArgument,
         .Revision => if (frame.RSI != 0 or frame.RDX != 0 or frame.R10 != 0) return error.InvalidArgument,
+        .Watch => if (frame.RDX != 0 or frame.R10 != 0) return error.InvalidArgument,
     }
     try discover.scan();
     return switch (operation) {
         .Next => next(caller, frame.RSI, frame.RDX),
         .Revision => registry.revision(),
+        .Watch => observer.watch(caller, frame.RSI, registry.revision()),
     };
 }
 
