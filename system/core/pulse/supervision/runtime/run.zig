@@ -2,7 +2,6 @@
 
 const std = @import("std");
 
-const bounds = @import("shared").device.constants.inventory;
 const bundle = @import("shared").bundle.installed;
 const drive = @import("pulse").supervision.runtime.drive;
 const inbox = @import("pulse").supervision.runtime.inbox;
@@ -19,7 +18,6 @@ const storage = @import("pulse").supervision.client.storage;
 const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;
 const Context = @import("pulse").supervision.types.runtime.context.Context;
 const Document = @import("pulse").world.types.parse.document.Document;
-const Entry = @import("shared").device.types.inventory.Entry;
 const Failure = @import("shared").pulse.types.boot.control.Failure;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
 const Query = @import("shared").invocation.types.protocol.Query;
@@ -52,8 +50,8 @@ fn configured(allocator: std.mem.Allocator, afs: u64, boot_instance: u64) !Docum
     defer drivers.deinit();
     var services = try bundle.catalog.scan(reader, allocator, .SystemService);
     defer services.deinit();
-    var entries: [bounds.MAX_INSTANCES]Entry = undefined;
-    const devices = try inventory.collect(&entries);
+    const devices = try inventory.collect(allocator);
+    defer allocator.free(devices);
     return jobs.make(allocator, &world, drivers.Candidates, services.Candidates, devices, boot_instance);
 }
 

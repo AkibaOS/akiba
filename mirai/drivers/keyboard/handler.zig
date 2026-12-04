@@ -6,6 +6,7 @@ const instances = @import("mirai").device.instance.registry;
 const interrupts = @import("mirai").interrupts;
 const io = @import("asm").io;
 const options = @import("options");
+const platform = @import("sdk").device.identity.platform;
 const presentation = @import("mirai").device.strings.instance.messages;
 const serial = @import("mirai").drivers.serial;
 const stream = @import("mirai").device.keyboard.stream;
@@ -30,10 +31,7 @@ pub fn handler(_: u8) void {
 
 pub fn register() void {
     interrupts.handlers.hardware.registerHandler(ports.IRQ, &handler);
-    stream.attach(instances.register(.Keyboard, ports.IRQ, .{
-        .Interface = .Keyboard,
-        .Platform = .{ .I8042Keyboard = ports.FIRST_PORT },
-    }) orelse @panic(presentation.REGISTRY_FULL));
+    stream.attach(instances.register(.Keyboard, ports.IRQ, platform.keyboard(ports.FIRST_PORT)) orelse @panic(presentation.REGISTRY_FULL));
     interrupts.pic.mask.enableIRQ(ports.IRQ);
 }
 

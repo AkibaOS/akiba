@@ -22,13 +22,13 @@ pub fn register(kind: Kind, location: u64, identity: Identity) ?u64 {
     const flags = guard.acquire();
     defer guard.release(flags);
     if (find(kind, location)) |identifier| return identifier;
-    if (count == records.len) return null;
+    if (count == records.len or catalog.inspect(&identity) == null) return null;
     const identifier = count + 1;
     records[count] = .{ .Device = .{
         .ID = identifier,
         .Kind = kind,
         .Location = location,
-        .Identity = catalog.encodeIdentity(identity),
+        .Identity = identity,
     } };
     count += 1;
     return identifier;

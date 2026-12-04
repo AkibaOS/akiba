@@ -1,6 +1,6 @@
 //! Discover Configured AHCI Functions And Their Measured PCI Identities
 
-const catalog = @import("sdk").device.identity.catalog;
+const identity = @import("sdk").device.identity.pci;
 const fields = @import("shared").ahci.constants.discover.pci;
 const sizes = @import("common").constants.memory.sizes;
 const types = @import("shared").ahci.types.discover;
@@ -57,10 +57,6 @@ fn candidate(source: Source, address: Address, header: u8, id: u32) DiscoverErro
         .Address = address,
         .Bar = bar,
         .Command = command,
-        .Identity = .{
-            .Interface = .Block,
-            .Compatible = catalog.pciClass(class),
-            .Hardware = .{ .Vendor = @truncate(id), .Device = @truncate(id >> @bitSizeOf(u16)) },
-        },
+        .Identity = identity.device(.Block, @truncate(id), @truncate(id >> @bitSizeOf(u16)), class),
     };
 }

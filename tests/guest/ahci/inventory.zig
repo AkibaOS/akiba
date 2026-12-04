@@ -10,6 +10,10 @@ const instances = @import("mirai").device.instance.registry;
 const kata = @import("mirai").kata;
 const labels = @import("tests").guest.strings.drivers.input;
 const locations = @import("tests").guest.constants.postman.transport;
+const pci = @import("sdk").device.identity.pci;
+const pci_fields = @import("shared").ahci.constants.discover.pci;
+const platform = @import("sdk").device.identity.platform;
+const selector = @import("sdk").device.identity.selector;
 const timing = @import("tests").fixtures.constants.service;
 const verify = @import("tests").guest.support.verify;
 
@@ -34,15 +38,14 @@ pub fn prove(pulse: u64) !void {
     var display = false;
     while (try instances.next(last)) |entry| {
         last = entry.ID;
-        const identity = catalog.decodeIdentity(&entry.Identity) orelse return error.InvalidFixture;
-        if (identity.Platform) |fact| {
-            switch (fact) {
-                .I8042Keyboard => |port| keyboard = port == 1,
-                .UefiGopLinear => display = true,
-            }
-        } else {
-            const name = std.mem.sliceTo(&identity.Compatible, 0);
-            ahci = ahci or (std.mem.eql(u8, name, labels.AHCI_ID) and identity.Hardware != null);
+        const identity = catalog.inspect(&entry.Identity) orelse return error.InvalidFixture;
+        switch (identity.Interface) {
+            .Keyboard => keyboard = identity.Facts.len == 1 and platform.knownInterface(&identity.Facts[0].Key) == .Keyboard,
+            .Display => display = identity.Facts.len == 1 and platform.knownInterface(&identity.Facts[0].Key) == .Display,
+            .Block => {
+                const compatible = pci.category(pci_fields.AHCI_CLASS);
+                ahci = ahci or (identity.Facts.len == 2 and selector.same(&identity.Facts[1].Key, &compatible));
+            },
         }
     }
     const destination = client.Data + locations.OUTPUT_OFFSET;

@@ -9,6 +9,9 @@ const fixtures = @import("tests").fixtures.strings.bundle;
 const lease = @import("sdk").device.lease;
 const manifest = @import("shared").bundle.manifest.read;
 const parse = @import("pulse").world.parse.supervision;
+const pci = @import("sdk").device.identity.pci;
+const selector = @import("sdk").device.identity.selector;
+const Tier = @import("sdk").device.types.selector.Tier;
 const policy = @import("pulse").supervision.plan.model;
 const samples = @import("tests").fast.pulse.strings.policy;
 
@@ -16,9 +19,10 @@ const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
 const Entry = @import("shared").device.types.inventory.Entry;
 
 const ALLOCATOR = std.testing.allocator;
+const CLASS = catalog.identity(.Block, &.{.{ .Tier = @intFromEnum(Tier.Compatible), .Key = pci.category(fixtures.AHCI_CLASS) }}).?;
 const DISKS = [_]Entry{
-    .{ .ID = 7, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None, .OwnerID = 0 },
-    .{ .ID = 8, .Identity = catalog.encodeIdentity(.{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? }), .Availability = .Available, .Assignment = .None, .OwnerID = 0 },
+    .{ .ID = 7, .Identity = CLASS, .Availability = .Available, .Assignment = .None, .OwnerID = 0 },
+    .{ .ID = 8, .Identity = CLASS, .Availability = .Available, .Assignment = .None, .OwnerID = 0 },
 };
 
 pub fn grammar() !void {
@@ -97,7 +101,7 @@ pub fn selection() !void {
     defer incompatible.deinit();
     try std.testing.expectEqual(.NoCompatible, incompatible.Jobs[0].Admission.Refused);
     var unknown = DISKS[0];
-    unknown.Identity.Compatible = @splat(0);
+    unknown.Identity.Facts[0].Key.Size = 0;
     try std.testing.expectError(error.InvalidInventory, compile.make(ALLOCATOR, &automatic, &.{primary}, &.{}, &.{unknown}, null));
     var selected = try compile.make(ALLOCATOR, &explicit, &.{ primary, alternate }, &.{}, DISKS[0..1], null);
     defer selected.deinit();
@@ -128,9 +132,11 @@ pub fn selection() !void {
 pub fn ranksMeasuredDevices() !void {
     const measured = try discovery.sameClassPair();
     var disks = DISKS;
-    for (&disks, measured) |*disk, controller| disk.Identity = catalog.encodeIdentity(controller.Identity);
-    try std.testing.expectEqualSlices(u8, &disks[0].Identity.Compatible, &disks[1].Identity.Compatible);
-    try std.testing.expect(!std.mem.eql(u8, &disks[0].Identity.Hardware, &disks[1].Identity.Hardware));
+    for (&disks, measured) |*disk, controller| disk.Identity = controller.Identity;
+    const left = catalog.inspect(&disks[0].Identity).?;
+    const right = catalog.inspect(&disks[1].Identity).?;
+    try std.testing.expect(selector.same(&left.Facts[1].Key, &right.Facts[1].Key));
+    try std.testing.expect(!selector.same(&left.Facts[0].Key, &right.Facts[0].Key));
     var automatic = try parse.parse(ALLOCATOR, samples.REQUIRED);
     defer automatic.deinit();
     const generic = try candidate(samples.PRIMARY, samples.DRIVER);

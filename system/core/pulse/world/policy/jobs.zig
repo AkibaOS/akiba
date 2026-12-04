@@ -18,7 +18,7 @@ pub fn make(allocator: std.mem.Allocator, world: *const World, drivers: []const 
     if (inventory.len > limits.MAX_INSTANCES) return error.InvalidInventory;
     var previous: u64 = 0;
     for (inventory) |device| {
-        if (device.ID <= previous or catalog.decodeIdentity(&device.Identity) == null) return error.InvalidInventory;
+        if (device.ID <= previous or catalog.inspect(&device.Identity) == null) return error.InvalidInventory;
         previous = device.ID;
     }
     var arena = std.heap.ArenaAllocator.init(allocator);
@@ -50,7 +50,7 @@ pub fn make(allocator: std.mem.Allocator, world: *const World, drivers: []const 
 fn provision(allocator: std.mem.Allocator, jobs: *std.ArrayList(Job), prototype: Job, interface: Interface, preferred: ?[]const u8, drivers: []const Candidate, inventory: []const Entry, boot_storage: ?u64) !void {
     const first = jobs.items.len;
     for (inventory) |device| {
-        const identity = catalog.decodeIdentity(&device.Identity) orelse return error.InvalidInventory;
+        const identity = catalog.inspect(&device.Identity) orelse return error.InvalidInventory;
         if (identity.Interface != interface or device.Availability != .Available) continue;
         var job = prototype;
         job.InstanceID = device.ID;

@@ -1,3 +1,3 @@
 bundle abi=1 type=driver {
-    matches i8042 port=1
+    matches source=i8042 port=1 kind=keyboard
 }

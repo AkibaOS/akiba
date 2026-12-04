@@ -19,7 +19,7 @@ const input = @import("tests").guest.drivers.input;
 const installed = @import("tests").guest.ahci.weaver;
 const instances = @import("mirai").device.instance.registry;
 const inventory = @import("tests").guest.ahci.inventory;
-const inventory_limits = @import("shared").device.constants.inventory;
+const kernel = @import("mirai").memory.allocator.native;
 const kata = @import("mirai").kata;
 const keyboard = @import("tests").guest.ahci.keyboard;
 const launch = @import("mirai").bootstrap.pulse.launch;
@@ -41,7 +41,6 @@ const weaver = @import("mirai").bootstrap.weaver.handoff;
 
 const Actor = @import("tests").guest.types.postman.fixtures.Actor;
 const Context = @import("tests").guest.types.ahci.pulse.Context;
-const Entry = @import("shared").device.types.inventory.Entry;
 const Kata = @import("mirai").kata.types.kata.Kata;
 const Kind = @import("shared").device.types.instance.Kind;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
@@ -51,8 +50,9 @@ const Volume = @import("shared").boot.types.volume.Volume;
 const WitnessError = @import("tests").guest.errors.ahci.witness.WitnessError;
 
 pub fn prove(volume: Volume) !bool {
-    var detected: [inventory_limits.MAX_INSTANCES]Entry = undefined;
-    const initial = try policy.capture(&detected);
+    const allocator = kernel.get();
+    const initial = try policy.capture(allocator);
+    defer allocator.free(initial);
     const pulse = try launch.start(volume);
     const watchdog = sensei.state.getState().Ticks + events.JOBS * 2 * events.TIMEOUT_TICKS;
     while (weaver.startupState(pulse.ID) == null) {

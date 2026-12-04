@@ -3,7 +3,7 @@
 pub const DESCRIPTOR = "bundle abi=1 type=cli\n";
 pub const DRIVER =
     \\bundle abi=1 type=cli type=driver {
-    \\    matches i8042 port=1
+    \\    matches source=i8042 port=1 kind=keyboard
     \\}
 ;
 pub const GUI = "bundle abi=1 type=gui\n";
@@ -12,19 +12,24 @@ pub const UNKNOWN_TYPE = "bundle abi=1 type=kernel\n";
 pub const LEGACY_SCHEMA_FIELD = "bundle version=1 abi=1 type=cli\n";
 pub const UNSUPPORTED_ABI = "bundle abi=2 type=cli\n";
 pub const ESCAPE = "bundle abi=1 type=cli { executable \"../binary\"; }";
-pub const DUPLICATE_MATCH = "bundle abi=1 type=driver { matches i8042 port=1; matches i8042 port=1; }";
-pub const SERVICE_CLAIMS_DRIVER = "bundle abi=1 type=service { matches i8042 port=1; }";
+pub const DUPLICATE_MATCH = "bundle abi=1 type=driver { matches source=i8042 port=1 kind=keyboard; matches kind=keyboard port=1 source=i8042; }";
+pub const SERVICE_CLAIMS_DRIVER = "bundle abi=1 type=service { matches source=i8042 port=1 kind=keyboard; }";
 pub const DRIVER_WITHOUT_CLAIMS = "bundle abi=1 type=driver\n";
-pub const UNKNOWN_ID = "bundle abi=1 type=driver { matches compatible \"ps2.unknown\"; }";
-pub const LEGACY_PROVIDES = "bundle abi=1 type=driver { provides \"keyboard\" version=1; matches i8042 port=1; }";
-pub const INVALID_PORT = "bundle abi=1 type=driver { matches i8042 port=0; }";
-pub const INVALID_SURFACE = "bundle abi=1 type=driver { matches uefi \"text\"; }";
-pub const EXACT_PCI_DRIVER = "bundle abi=1 type=driver { matches hardware \"pci.8086.2922\"; }";
-pub const INVALID_ID = "bundle abi=1 type=driver { matches compatible \"ps2..keyboard\"; }";
-pub const INVALID_HARDWARE_ID = "bundle abi=1 type=driver { matches hardware \"pci.8086.922\"; }";
-pub const LEGACY_MATCH = "bundle abi=1 type=driver { matches \"pci.class.010601\"; }";
-pub const SECOND_PCI_DRIVER = "bundle abi=1 type=driver { matches hardware \"pci.1b36.000d\"; }";
-pub const AHCI_COMPATIBLE = "pci.class.010601";
+pub const UNKNOWN_ID = "bundle abi=1 type=driver { matches source=example family=teletype; }";
+pub const LEGACY_PROVIDES = "bundle abi=1 type=driver { provides \"keyboard\" version=1; matches source=i8042 port=1 kind=keyboard; }";
+pub const INVALID_PORT = "bundle abi=1 type=driver { matches source=i8042 port=-1; }";
+pub const INVALID_SURFACE = "bundle abi=1 type=driver { matches source=uefi linear=null; }";
+pub const EXACT_PCI_DRIVER = "bundle abi=1 type=driver { matches source=pci vendor=\"8086\" device=\"2922\"; }";
+pub const INVALID_ID = "bundle abi=1 type=driver { matches source=pci; }";
+pub const INVALID_HARDWARE_ID = "bundle abi=1 type=driver { matches vendor=\"8086\" device=\"2922\"; }";
+pub const LEGACY_MATCH = "bundle abi=1 type=driver { matches compatible \"pci.class.010601\"; }";
+pub const SECOND_PCI_DRIVER = "bundle abi=1 type=driver { matches source=pci vendor=\"1b36\" device=\"000d\"; }";
+pub const AHCI_CLASS: u24 = 0x010601;
+pub const REORDERED = "bundle abi=1 type=driver { matches kind=keyboard port=2 port=1 source=i8042; }";
+pub const WRONG_FIELD_TYPE = "bundle abi=1 type=driver { matches kind=keyboard port=\"1\" source=i8042; }";
+pub const USB_PRODUCER = "bundle abi=1 type=driver { matches product=\"5678\" vendor=\"1234\" source=usb; }";
+pub const USB_INCOMPLETE = "bundle abi=1 type=driver { matches source=usb product=\"5678\"; }";
+pub const STRUCTURED = "bundle abi=1 type=driver { matches source=pci class=\"010601\"; matches source=usb vendor=\"1234\" product=\"5678\"; }";
 pub const OTHER_ARCH = "not an executable image";
 
 pub const BINARY_MEMBER = "binary";

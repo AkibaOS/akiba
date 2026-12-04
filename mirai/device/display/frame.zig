@@ -9,6 +9,7 @@ const instances = @import("mirai").device.instance.registry;
 const limits = @import("mirai").user.constants.limits;
 const locations = @import("mirai").device.constants.instance.limits;
 const messages = @import("mirai").device.strings.instance.messages;
+const platform = @import("sdk").device.identity.platform;
 const postman = @import("mirai").postman;
 
 const Framebuffer = @import("shared").boot.types.framebuffer.FramebufferInfo;
@@ -23,10 +24,7 @@ pub fn adopt(descriptor: Framebuffer) void {
     const flags = guard.acquire();
     defer guard.release(flags);
     if (framebuffer != null or !descriptor.isValid()) return;
-    surface = instances.register(.Framebuffer, locations.FIRMWARE_SURFACE, .{
-        .Interface = .Display,
-        .Platform = .UefiGopLinear,
-    }) orelse @panic(messages.REGISTRY_FULL);
+    surface = instances.register(.Framebuffer, locations.FIRMWARE_SURFACE, platform.display()) orelse @panic(messages.REGISTRY_FULL);
     framebuffer = descriptor;
 }
 

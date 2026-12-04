@@ -1,3 +1,3 @@
 bundle abi=1 type=driver {
-    matches compatible "pci.class.010601"
+    matches source=pci class="010601"
 }

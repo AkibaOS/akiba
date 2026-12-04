@@ -2,20 +2,20 @@
 
 const std = @import("std");
 
-const catalog = @import("sdk").device.identity.catalog;
-const hardware = @import("sdk").device.identity.hardware;
+const bounds = @import("sdk").device.constants.selector;
 const limits = @import("shared").bundle.constants.contract;
 const names = @import("shared").bundle.manifest.names;
 const schema = @import("shared").bundle.strings.schema;
+const selector = @import("sdk").device.identity.selector;
 const syntax = @import("shared").world.parse.syntax;
 const values = @import("shared").world.parse.values;
+const wire = @import("sdk").device.types.selector;
 
 const Descriptor = @import("shared").bundle.types.manifest.descriptor.Descriptor;
-const Identity = @import("sdk").device.types.contract.Identity;
 const ManifestError = @import("shared").bundle.errors.manifest.schema.ManifestError;
 const Node = @import("shared").world.types.parse.syntax.Node;
-const Priority = @import("shared").bundle.types.manifest.descriptor.Priority;
 const Value = @import("shared").world.types.parse.syntax.Value;
+const View = @import("sdk").device.types.contract.View;
 
 pub fn parse(allocator: std.mem.Allocator, bytes: []const u8) ManifestError!Descriptor {
     if (bytes.len > limits.MAX_MANIFEST_BYTES) return error.TooLarge;
@@ -38,27 +38,23 @@ pub fn parse(allocator: std.mem.Allocator, bytes: []const u8) ManifestError!Desc
             root = index;
         }
     }
-    if (root == null) return error.InvalidManifest;
-    if (description.Type == .Driver and description.Platform == null and
-        description.CompatibleCount == 0 and description.HardwareCount == 0) return error.InvalidManifest;
+    if (root == null or (description.Type == .Driver and description.SelectorCount == 0)) return error.InvalidManifest;
     return description;
 }
 
-pub fn rank(description: Descriptor, identity: Identity) ?Priority {
+pub fn rank(description: *const Descriptor, device: View) ?wire.Rank {
     if (description.Type != .Driver) return null;
-    if (identity.Platform) |discovered| {
-        const target = description.Platform orelse return null;
-        return if (std.meta.eql(target, discovered)) .Compatible else null;
-    }
-    if (identity.Hardware) |measured| {
-        for (description.Hardware[0..description.HardwareCount]) |id| {
-            if (std.meta.eql(id, measured)) return .Hardware;
+    var strongest: ?wire.Rank = null;
+    for (device.Facts, 0..) |*fact, position| {
+        for (description.Selectors[0..description.SelectorCount]) |*key| {
+            if (!selector.same(key, &fact.Key)) continue;
+            const tier = std.enums.fromInt(wire.Tier, fact.Tier) orelse continue;
+            const result: wire.Rank = .{ .Tier = tier, .Position = position };
+            if (strongest == null or result.stronger(strongest.?)) strongest = result;
+            break;
         }
     }
-    for (description.Compatible[0..description.CompatibleCount]) |id| {
-        if (std.mem.eql(u8, &id, &identity.Compatible)) return .Compatible;
-    }
-    return null;
+    return strongest;
 }
 
 fn header(node: Node) ManifestError!Descriptor {
@@ -66,56 +62,45 @@ fn header(node: Node) ManifestError!Descriptor {
     for (node.Properties) |property| {
         if (!equal(property.Name, schema.ABI) and !equal(property.Name, schema.TYPE)) return error.InvalidManifest;
     }
-    const abi = try number(node, schema.ABI);
-    const kind = try text(values.property(node, schema.TYPE) orelse return error.InvalidManifest);
+    const value = values.property(node, schema.ABI) orelse return error.InvalidManifest;
+    const abi = values.unsigned(value) catch return error.InvalidManifest;
+    const kind = values.text(values.property(node, schema.TYPE) orelse return error.InvalidManifest) catch return error.InvalidManifest;
     if (abi != limits.ABI) return error.UnsupportedABI;
     return .{ .Type = names.bundleType(kind) orelse return error.UnsupportedType };
 }
 
 fn add(description: *Descriptor, node: Node) ManifestError!void {
-    if (!equal(node.Name, schema.MATCHES) or node.Arguments.len == 0) return error.InvalidManifest;
-    const kind = try text(node.Arguments[0]);
-    if (equal(kind, schema.I8042)) {
-        if (description.Platform != null or node.Arguments.len != 1) return error.InvalidManifest;
-        for (node.Properties) |property| if (!equal(property.Name, schema.PORT)) return error.InvalidManifest;
-        const port = try number(node, schema.PORT);
-        if (port != 1) return error.InvalidManifest;
-        description.Platform = .{ .I8042Keyboard = @intCast(port) };
-    } else if (equal(kind, schema.UEFI)) {
-        if (description.Platform != null or node.Arguments.len != 2 or node.Properties.len != 0 or
-            !equal(try text(node.Arguments[1]), schema.GOP)) return error.InvalidManifest;
-        description.Platform = .UefiGopLinear;
-    } else try match(description, node, kind);
-}
-
-fn match(description: *Descriptor, node: Node, kind: []const u8) ManifestError!void {
-    if (node.Arguments.len != 2 or node.Properties.len != 0) return error.InvalidManifest;
-    const name = try text(node.Arguments[1]);
-    if (equal(kind, schema.HARDWARE)) {
-        const id = hardware.parse(name) orelse return error.InvalidManifest;
-        if (description.HardwareCount == description.Hardware.len) return error.InvalidManifest;
-        for (description.Hardware[0..description.HardwareCount]) |previous| {
-            if (std.meta.eql(previous, id)) return error.InvalidManifest;
+    if (!equal(node.Name, schema.MATCHES) or node.Arguments.len != 0 or
+        description.SelectorCount == description.Selectors.len) return error.InvalidManifest;
+    var fields: [bounds.MAX_FIELDS]wire.Field = undefined;
+    var count: usize = 0;
+    var index = node.Properties.len;
+    while (index != 0) {
+        index -= 1;
+        const property = node.Properties[index];
+        for (fields[0..count]) |field| {
+            if (equal(field.Name, property.Name)) break;
+        } else {
+            if (count == fields.len) return error.InvalidManifest;
+            fields[count] = .{ .Name = property.Name, .Value = try propertyValue(property.Value) };
+            count += 1;
         }
-        description.Hardware[description.HardwareCount] = id;
-        description.HardwareCount += 1;
-    } else if (equal(kind, schema.COMPATIBLE)) {
-        const id = catalog.compatible(name) orelse return error.InvalidManifest;
-        if (description.CompatibleCount == description.Compatible.len) return error.InvalidManifest;
-        for (description.Compatible[0..description.CompatibleCount]) |previous| {
-            if (std.mem.eql(u8, &previous, &id)) return error.InvalidManifest;
-        }
-        description.Compatible[description.CompatibleCount] = id;
-        description.CompatibleCount += 1;
-    } else return error.InvalidManifest;
+    }
+    const key = selector.encode(fields[0..count]) orelse return error.InvalidManifest;
+    for (description.Selectors[0..description.SelectorCount]) |*prior| {
+        if (selector.same(prior, &key)) return error.InvalidManifest;
+    }
+    description.Selectors[description.SelectorCount] = key;
+    description.SelectorCount += 1;
 }
 
-fn number(node: Node, key: []const u8) ManifestError!u64 {
-    return values.unsigned(values.property(node, key) orelse return error.InvalidManifest) catch error.InvalidManifest;
-}
-
-fn text(value: Value) ManifestError![]const u8 {
-    return values.text(value) catch error.InvalidManifest;
+fn propertyValue(value: Value) ManifestError!wire.Value {
+    if (value.Quoted) return .{ .Text = value.Text };
+    if (values.boolean(value)) |flag| return .{ .Flag = flag } else |_| {}
+    if (values.unsigned(value)) |number| return .{ .Unsigned = number } else |_| {}
+    const text = values.text(value) catch return error.InvalidManifest;
+    if (!selector.token(text)) return error.InvalidManifest;
+    return .{ .Text = text };
 }
 
 fn equal(left: []const u8, right: []const u8) bool {

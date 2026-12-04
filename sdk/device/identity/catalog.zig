@@ -1,12 +1,13 @@
-//! Encode Reported Device Facts And Resolve Provider Protocol Names
+//! Validate Discovered Selectors And Resolve Provider Protocol Names
 
 const std = @import("std");
 
 const block = @import("sdk").storage.constants.postman;
 const display = @import("sdk").display.constants.postman;
-const hardware = @import("sdk").device.identity.hardware;
 const keyboard = @import("sdk").keyboard.constants.postman;
 const names = @import("sdk").device.constants.contract;
+const selector = @import("sdk").device.identity.selector;
+const match = @import("sdk").device.types.selector;
 const types = @import("sdk").device.types.contract;
 
 pub fn protocol(interface: types.Interface) types.Protocol {
@@ -24,73 +25,21 @@ pub fn parseInterface(text: []const u8) ?types.Interface {
     return null;
 }
 
-pub fn compatible(text: []const u8) ?types.EncodedID {
-    if (text.len == 0 or text.len >= names.ID_BYTES or text[0] < 'a' or text[0] > 'z') return null;
-    var separator = false;
-    var segment = false;
-    for (text) |byte| switch (byte) {
-        'a'...'z', '0'...'9' => segment = true,
-        '.' => {
-            if (!segment) return null;
-            separator = true;
-            segment = false;
-        },
-        else => return null,
-    };
-    if (!separator or !segment) return null;
-    var result: types.EncodedID = @splat(0);
-    @memcpy(result[0..text.len], text);
-    return result;
+pub fn identity(interface: types.Interface, facts: []const match.Fact) ?types.Identity {
+    var result: types.Identity = .{ .Interface = @intFromEnum(interface) };
+    if (facts.len > result.Facts.len) return null;
+    result.Count = facts.len;
+    @memcpy(result.Facts[0..facts.len], facts);
+    return if (inspect(&result) != null) result else null;
 }
 
-pub fn pciClass(class: u24) types.EncodedID {
-    var result: types.EncodedID = @splat(0);
-    _ = std.fmt.bufPrint(&result, names.PCI_CLASS_FORMAT, .{class}) catch unreachable;
-    return result;
-}
-
-pub fn encodeIdentity(identity: types.Identity) types.EncodedIdentity {
-    return .{
-        .Interface = @intFromEnum(identity.Interface),
-        .Compatible = identity.Compatible,
-        .Hardware = if (identity.Hardware) |id| hardware.encode(id) else @splat(0),
-        .Platform = if (identity.Platform) |fact| @intFromEnum(switch (fact) {
-            .I8042Keyboard => types.PlatformKind.I8042Keyboard,
-            .UefiGopLinear => .UefiGopLinear,
-        }) else @intFromEnum(types.PlatformKind.None),
-        .Detail = if (identity.Platform) |fact| switch (fact) {
-            .I8042Keyboard => |port| port,
-            .UefiGopLinear => 0,
-        } else 0,
-    };
-}
-
-pub fn decodeIdentity(bytes: *const types.EncodedIdentity) ?types.Identity {
-    const interface = std.enums.fromInt(types.Interface, bytes.Interface) orelse return null;
-    const fallback = unpad(&bytes.Compatible) orelse return null;
-    const exact = unpad(&bytes.Hardware) orelse return null;
-    const kind = std.enums.fromInt(types.PlatformKind, bytes.Platform) orelse return null;
-    var result: types.Identity = .{ .Interface = interface };
-    switch (kind) {
-        .None => {
-            if (bytes.Detail != 0) return null;
-            result.Compatible = compatible(fallback) orelse return null;
-            result.Hardware = if (exact.len == 0) null else hardware.parse(exact) orelse return null;
-        },
-        .I8042Keyboard => {
-            if (interface != .Keyboard or fallback.len != 0 or exact.len != 0 or bytes.Detail != 1) return null;
-            result.Platform = .{ .I8042Keyboard = @intCast(bytes.Detail) };
-        },
-        .UefiGopLinear => {
-            if (interface != .Display or fallback.len != 0 or exact.len != 0 or bytes.Detail != 0) return null;
-            result.Platform = .UefiGopLinear;
-        },
+pub fn inspect(record: *const types.Identity) ?types.View {
+    const interface = std.enums.fromInt(types.Interface, record.Interface) orelse return null;
+    if (record.Count == 0 or record.Count > record.Facts.len) return null;
+    const facts = record.Facts[0..@intCast(record.Count)];
+    for (facts, 0..) |*fact, index| {
+        if (std.enums.fromInt(match.Tier, fact.Tier) == null or !selector.valid(&fact.Key)) return null;
+        for (facts[0..index]) |*prior| if (selector.same(&prior.Key, &fact.Key)) return null;
     }
-    return result;
-}
-
-fn unpad(bytes: *const types.EncodedID) ?[]const u8 {
-    const length = std.mem.indexOfScalar(u8, bytes, 0) orelse return null;
-    if (!std.mem.allEqual(u8, bytes[length..], 0)) return null;
-    return bytes[0..length];
+    return .{ .Interface = interface, .Facts = facts };
 }

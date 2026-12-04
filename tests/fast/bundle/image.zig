@@ -6,7 +6,9 @@ const afs = @import("sdk").afs;
 const files = @import("tests").fast.image;
 const fixtures = @import("tests").fixtures.strings.bundle;
 const geometry = @import("tests").fast.constants.image.fixtures;
+const identities = @import("sdk").device.identity.catalog;
 const lease = @import("sdk").device.lease;
+const platform = @import("sdk").device.identity.platform;
 const installed = @import("shared").bundle.installed;
 const iterator = @import("sdk").location.types.iterator;
 const limits = @import("tests").fast.constants.bundle.limits;
@@ -18,7 +20,6 @@ const shapes = @import("tests").fast.strings.bundle.shape;
 
 const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
 const Entry = afs.types.read.list.Entry;
-const Identity = @import("sdk").device.types.contract.Identity;
 const Image = @import("tests").fast.types.bundle.image.Image;
 const ReadError = @import("shared").bundle.errors.installed.reader.ReadError;
 const Reader = @import("shared").bundle.types.installed.reader.Reader;
@@ -46,8 +47,8 @@ pub fn verify(binary: []const u8, provider: []const u8) !void {
     const driver = try installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, provider.len);
     defer allocator.free(driver.Bytes);
     try std.testing.expect(driver.Description.Type == .Driver);
-    const identity: Identity = .{ .Interface = .Keyboard, .Platform = .{ .I8042Keyboard = 1 } };
-    try std.testing.expectEqual(.Compatible, manifest.rank(driver.Description, identity).?);
+    const identity = platform.keyboard(1);
+    try std.testing.expectEqual(.Compatible, manifest.rank(&driver.Description, identities.inspect(&identity).?).?.Tier);
     try std.testing.expectEqual(lease.offer(.Keyboard), driver.Description.Provider.?);
     try std.testing.expectEqualSlices(u8, provider, driver.Bytes);
     try std.testing.expectError(error.TooLarge, installed.resolve.open(reader, allocator, .SystemDriver, fixtures.ALTERNATE_ID, provider.len - 1));

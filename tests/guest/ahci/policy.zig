@@ -19,17 +19,17 @@ const world = @import("pulse").world.parse.supervision;
 const Candidate = @import("shared").bundle.types.installed.catalog.Candidate;
 const Entry = @import("shared").device.types.inventory.Entry;
 
-pub fn capture(entries: []Entry) ![]const Entry {
+pub fn capture(allocator: std.mem.Allocator) ![]Entry {
     try discover.scan();
+    var entries: std.ArrayList(Entry) = .empty;
+    defer entries.deinit(allocator);
     var cursor: u64 = 0;
-    var count: usize = 0;
     while (try instances.next(cursor)) |device| {
-        if (count == entries.len or device.ID <= cursor) return error.InvalidInventory;
-        entries[count] = device;
+        if (entries.items.len == limits.MAX_INSTANCES or device.ID <= cursor) return error.InvalidInventory;
+        try entries.append(allocator, device);
         cursor = device.ID;
-        count += 1;
     }
-    return entries[0..count];
+    return entries.toOwnedSlice(allocator);
 }
 
 pub fn prove(bytes: []const u8, image: []const u8, initial: []const Entry, boot_driver: u64) !void {
@@ -48,8 +48,9 @@ pub fn prove(bytes: []const u8, image: []const u8, initial: []const Entry, boot_
     const owner = kata.state.findByID(boot_driver) orelse return error.InvalidInventory;
     const handle = instances.handleFor(owner) orelse return error.InvalidInventory;
     const boot = instances.resolve(owner, handle) orelse return error.InvalidInventory;
-    var live: [limits.MAX_INSTANCES]Entry = undefined;
-    var preserved = try jobs.make(allocator, &configuration, &.{candidate}, &.{}, try capture(&live), boot.ID);
+    const live = try capture(allocator);
+    defer allocator.free(live);
+    var preserved = try jobs.make(allocator, &configuration, &.{candidate}, &.{}, live, boot.ID);
     defer preserved.deinit();
     var state = try policy.init(allocator, &preserved);
     defer policy.deinit(&state);

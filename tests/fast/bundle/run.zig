@@ -12,12 +12,17 @@ const image = @import("tests").fast.bundle.image;
 const driver_contract = @import("shared").bundle.manifest.driver;
 const manifest = @import("shared").bundle.manifest.read;
 const notes = @import("tests").fast.bundle.notes;
+const pci = @import("sdk").device.identity.pci;
+const platform = @import("sdk").device.identity.platform;
+const selector = @import("sdk").device.identity.selector;
 const shapes = @import("tests").fast.strings.bundle.shape;
 
-const Identity = @import("sdk").device.types.contract.Identity;
+const Fact = @import("sdk").device.types.selector.Fact;
 const Recipe = @import("shared").bundle.types.manifest.recipe.Recipe;
-const KEYBOARD: Identity = .{ .Interface = .Keyboard, .Platform = .{ .I8042Keyboard = 1 } };
-const DISPLAY: Identity = .{ .Interface = .Display, .Platform = .UefiGopLinear };
+const Tier = @import("sdk").device.types.selector.Tier;
+const KEYBOARD = platform.keyboard(1);
+const DISPLAY = platform.display();
+const BLOCK = pci.device(.Block, 0x8086, 0x2922, fixtures.AHCI_CLASS);
 
 test "first party declarations emit manifests the installed reader accepts with their exact role" {
     const allocator = std.testing.allocator;
@@ -26,11 +31,30 @@ test "first party declarations emit manifests the installed reader accepts with 
     const keyboard = try manifest.parse(allocator, @embedFile("keyboardmanifest"));
     const display = try manifest.parse(allocator, @embedFile("displaymanifest"));
     try std.testing.expect(afs.Type == .Service);
-    const block: Identity = .{ .Interface = .Block, .Compatible = catalog.compatible(fixtures.AHCI_COMPATIBLE).? };
-    try std.testing.expectEqual(.Compatible, manifest.rank(ahci, block).?);
-    try std.testing.expectEqual(.Compatible, manifest.rank(keyboard, KEYBOARD).?);
-    try std.testing.expectEqual(.Compatible, manifest.rank(display, DISPLAY).?);
+    try std.testing.expectEqual(.Compatible, manifest.rank(&ahci, catalog.inspect(&BLOCK).?).?.Tier);
+    try std.testing.expectEqual(.Compatible, manifest.rank(&keyboard, catalog.inspect(&KEYBOARD).?).?.Tier);
+    try std.testing.expectEqual(.Compatible, manifest.rank(&display, catalog.inspect(&DISPLAY).?).?.Tier);
     try std.testing.expect(keyboard.Provider == null and display.Provider == null and ahci.Provider == null);
+}
+
+test "different device sources use the same structured driver match grammar" {
+    const allocator = std.testing.allocator;
+    const described = try manifest.parse(allocator, fixtures.STRUCTURED);
+    try std.testing.expectEqual(.Driver, described.Type);
+    try std.testing.expectEqual(@as(usize, 2), described.SelectorCount);
+    const produced = try manifest.parse(allocator, fixtures.USB_PRODUCER);
+    const fact: Fact = .{ .Key = produced.Selectors[0], .Tier = @intFromEnum(Tier.Hardware) };
+    var reported = catalog.identity(.Block, &.{fact}).?;
+    const match = catalog.inspect(&reported).?;
+    try std.testing.expectEqual(.Hardware, manifest.rank(&described, match).?.Tier);
+    const incomplete = try manifest.parse(allocator, fixtures.USB_INCOMPLETE);
+    try std.testing.expect(manifest.rank(&incomplete, match) == null);
+    try std.testing.expect(catalog.identity(.Block, &.{ fact, fact }) == null);
+    reported.Count = reported.Facts.len + 1;
+    try std.testing.expect(catalog.inspect(&reported) == null);
+    reported.Count = 1;
+    reported.Facts[0].Key.Bytes[1] = std.math.maxInt(u8);
+    try std.testing.expect(catalog.inspect(&reported) == null);
 }
 
 test "the native recipe keeps layout independent of type and rejects unsupported GUI" {
@@ -51,12 +75,18 @@ test "one World manifest describes all supported bundle types without granting h
     const allocator = std.testing.allocator;
     const binary = try manifest.parse(allocator, fixtures.DESCRIPTOR);
     try std.testing.expect(binary.Type == .Cli);
-    try std.testing.expect(manifest.rank(binary, KEYBOARD) == null);
+    const keyboard = catalog.inspect(&KEYBOARD).?;
+    try std.testing.expect(manifest.rank(&binary, keyboard) == null);
     const driver = try manifest.parse(allocator, fixtures.DRIVER);
     try std.testing.expect(driver.Type == .Driver);
-    try std.testing.expectEqual(.Compatible, manifest.rank(driver, KEYBOARD).?);
-    try std.testing.expect(manifest.rank(driver, .{ .Interface = .Keyboard, .Platform = .{ .I8042Keyboard = 2 } }) == null);
-    try std.testing.expect(manifest.rank(driver, DISPLAY) == null);
+    try std.testing.expectEqual(.Compatible, manifest.rank(&driver, keyboard).?.Tier);
+    const other = platform.keyboard(2);
+    try std.testing.expect(manifest.rank(&driver, catalog.inspect(&other).?) == null);
+    try std.testing.expect(manifest.rank(&driver, catalog.inspect(&DISPLAY).?) == null);
+    const reordered = try manifest.parse(allocator, fixtures.REORDERED);
+    try std.testing.expect(selector.same(&driver.Selectors[0], &reordered.Selectors[0]));
+    const different_type = try manifest.parse(allocator, fixtures.WRONG_FIELD_TYPE);
+    try std.testing.expect(manifest.rank(&different_type, keyboard) == null);
     try std.testing.expect((try manifest.parse(allocator, fixtures.GUI)).Type == .Gui);
     try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.MISSING_TYPE));
     try std.testing.expectError(error.UnsupportedType, manifest.parse(allocator, fixtures.UNKNOWN_TYPE));
@@ -78,13 +108,14 @@ test "services cannot claim device matches and drivers must declare their contra
     try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.INVALID_PORT));
     try std.testing.expectError(error.InvalidManifest, manifest.parse(allocator, fixtures.INVALID_SURFACE));
     const additional = try manifest.parse(allocator, fixtures.UNKNOWN_ID);
-    try std.testing.expect(manifest.rank(additional, KEYBOARD) == null);
+    try std.testing.expect(manifest.rank(&additional, catalog.inspect(&KEYBOARD).?) == null);
 }
 
 test "a driver bundle accepts a canonical exact PCI hardware identity" {
     const driver = try manifest.parse(std.testing.allocator, fixtures.EXACT_PCI_DRIVER);
     try std.testing.expectEqual(.Driver, driver.Type);
-    try std.testing.expectEqual(@as(usize, 1), driver.HardwareCount);
+    try std.testing.expectEqual(@as(usize, 1), driver.SelectorCount);
+    try std.testing.expectEqual(.Hardware, manifest.rank(&driver, catalog.inspect(&BLOCK).?).?.Tier);
     try std.testing.expect(driver.Provider == null);
 }
 
