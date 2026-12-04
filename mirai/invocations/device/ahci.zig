@@ -3,6 +3,8 @@
 const std = @import("std");
 
 const copy = @import("mirai").user.copy.transfer;
+const guard = @import("asm").interrupts.guard;
+const instances = @import("mirai").device.instance.registry;
 const provider = @import("mirai").bootstrap.storage.provider;
 const storage = @import("mirai").device.ahci.storage;
 const wire = @import("shared").ahci.constants.command.dma;
@@ -43,6 +45,12 @@ pub fn perform(caller: *Thread, operation: Operation, handle: u64, argument: u64
 fn transfer(caller: *Thread, disk: *Disk, operation: Command, destination: u64) !void {
     var output: [wire.SECTOR_BYTES]u8 = undefined;
     if (!copy.validate(caller.Owner, destination, output.len, true)) return error.InvalidAddress;
-    try storage.transfer(disk, operation, &output);
+    const permit = try instances.begin(caller.Owner, disk.Handle);
+    const outcome = storage.transfer(disk, operation, &output);
+    const flags = guard.acquire();
+    defer guard.release(flags);
+    const completion = instances.complete(permit) orelse return error.InvalidState;
+    if (completion == .Revoked) return error.InvalidTarget;
+    try outcome;
     try copy.write(caller.Owner, destination, &output);
 }

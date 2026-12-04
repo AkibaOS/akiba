@@ -24,7 +24,7 @@ pub fn dispatch(caller: *Thread, frame: *Frame) void {
             error.CopyTooLarge => Status.TooLarge,
             error.NotInitialized => Status.NotInitialized,
             error.Closed => Status.Closed,
-            error.OutOfMemory, error.NoResources => Status.NoResources,
+            error.OutOfMemory, error.NoResources, error.CapacityReached => Status.NoResources,
             else => Status.InvalidState,
         }),
         .Value = 0,

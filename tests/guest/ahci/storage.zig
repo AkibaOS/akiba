@@ -83,6 +83,7 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 const fresh_handle = instances.handleFor(new_owner) orelse return error.SecondaryDriverMissing;
                 try read(&client, new_owner.ID, 9, true);
                 try attachment.verifyDetached(location);
+                const operation = try instances.begin(new_owner, fresh_handle);
                 const before_revision = instances.revision();
                 const watcher = try watch(client.Owner, before_revision);
                 const removed_id = new_owner.ID;
@@ -105,6 +106,10 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 verify.require(reconciled and kata.state.findByID(primary) != null and
                     kata.completion.storage.ownerOf(removed_id) == null, labels.RECONCILED_REMOVAL);
                 try acknowledge(&watcher, retired_revision, removed_id);
+                var other = operation;
+                other.Ticket += 1;
+                verify.require(!instances.forget(fresh) and instances.complete(other) == null and
+                    instances.complete(operation) == .Revoked and instances.complete(operation) == null, labels.REMOVAL_FENCE);
                 const pending = try kata.create.createFor(client.Owner);
                 defer kata.destroy.destroy(pending) catch @panic(labels.DISK_CLEANUP);
                 if (instances.reserve(fresh, pending)) |_| return error.UnavailableDiskRebound else |failure| {
