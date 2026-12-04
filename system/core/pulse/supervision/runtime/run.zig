@@ -2,6 +2,7 @@
 
 const std = @import("std");
 
+const bounds = @import("shared").device.constants.inventory;
 const bundle = @import("shared").bundle.installed;
 const drive = @import("pulse").supervision.runtime.drive;
 const inbox = @import("pulse").supervision.runtime.inbox;
@@ -18,6 +19,7 @@ const storage = @import("pulse").supervision.client.storage;
 const BootDisk = @import("pulse").supervision.types.runtime.boot.BootDisk;
 const Context = @import("pulse").supervision.types.runtime.context.Context;
 const Document = @import("pulse").world.types.parse.document.Document;
+const Entry = @import("shared").device.types.inventory.Entry;
 const Failure = @import("shared").pulse.types.boot.control.Failure;
 const Operation = @import("shared").pulse.types.boot.control.Operation;
 const Query = @import("shared").invocation.types.protocol.Query;
@@ -27,19 +29,30 @@ pub fn start(weaver: u64, afs: u64, disk: BootDisk) !noreturn {
     const owner = invoke.call(.Query, @intFromEnum(Query.Kata), 0, 0, 0);
     if (owner.Status != @intFromEnum(Status.Success) or owner.Value == 0) return error.InvalidOwner;
     const allocator = memory.allocator();
-    var document = try configured(allocator, afs, disk.InstanceID);
+    const scratch = try allocator.alloc(Entry, bounds.MAX_INSTANCES);
+    defer allocator.free(scratch);
+    const devices = try inventory.capture(scratch);
+    var document = try configured(allocator, afs, disk.InstanceID, devices.Entries);
     defer document.deinit();
     var plan = try policy.init(allocator, &document);
     defer policy.deinit(&plan);
-    var context: Context = .{ .Plan = &plan, .WeaverID = weaver, .AfsID = afs, .Disk = disk };
+    var context: Context = .{
+        .Plan = &plan,
+        .WeaverID = weaver,
+        .AfsID = afs,
+        .Disk = disk,
+        .Inventory = scratch,
+        .Revision = devices.Revision,
+    };
     drive.run(&context) catch |failure| return drive.rollbackStartup(&context, failure);
     if (!drive.startupReady(&context)) return drive.rollbackStartup(&context, error.RequiredServiceUnavailable);
+    inventory.watch(devices.Revision) catch |failure| return drive.rollbackStartup(&context, failure);
     report(null);
     context.Phase = if (drive.degraded(&context)) .Degraded else .Running;
     inbox.listen(&context);
 }
 
-fn configured(allocator: std.mem.Allocator, afs: u64, boot_instance: u64) !Document {
+fn configured(allocator: std.mem.Allocator, afs: u64, boot_instance: u64, devices: []const Entry) !Document {
     const source = try storage.read(afs, allocator, paths.PULSE_WORLD);
     defer allocator.free(source);
     var world = try parser.parse(allocator, source);
@@ -50,8 +63,6 @@ fn configured(allocator: std.mem.Allocator, afs: u64, boot_instance: u64) !Docum
     defer drivers.deinit();
     var services = try bundle.catalog.scan(reader, allocator, .SystemService);
     defer services.deinit();
-    const devices = try inventory.collect(allocator);
-    defer allocator.free(devices);
     return jobs.make(allocator, &world, drivers.Candidates, services.Candidates, devices, boot_instance);
 }
 

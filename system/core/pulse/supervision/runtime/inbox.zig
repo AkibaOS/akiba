@@ -9,6 +9,7 @@ const limits = @import("sdk").postman.constants.protocol;
 const policy = @import("pulse").supervision.plan.model;
 const protocol = @import("shared").pulse.constants.supervision.protocol;
 const pulse = @import("pulse").supervision.inbox;
+const reconcile = @import("pulse").supervision.runtime.reconcile;
 
 const Context = @import("pulse").supervision.types.runtime.context.Context;
 const Header = @import("sdk").postman.types.letter.Header;
@@ -25,6 +26,10 @@ pub fn listen(context: *Context) noreturn {
                 context.Phase = .Degraded;
                 policy.shutdown(context.Plan);
             };
+            progress(context);
+            continue;
+        }
+        if (arrived.Status == @intFromEnum(Status.DeviceChanged)) {
             progress(context);
             continue;
         }
@@ -60,9 +65,15 @@ pub fn listen(context: *Context) noreturn {
 }
 
 fn progress(context: *Context) void {
+    reconcile.refresh(context) catch |failure| {
+        if (failure == error.InventoryChanged) {
+            _ = invoke.call(.Yield, 0, 0, 0, 0);
+            return;
+        }
+        reconcile.fail(context);
+    };
     drive.run(context) catch {
-        context.Phase = .Degraded;
-        policy.shutdown(context.Plan);
+        if (context.Phase != .Stopping) reconcile.fail(context);
     };
 }
 
@@ -85,7 +96,7 @@ fn snapshot(context: *const Context, ordinal: u64) Snapshot {
         const job = context.Plan.Jobs[@intCast(ordinal)];
         const running = context.Plan.Services[@intCast(ordinal)];
         report.InstanceID = job.InstanceID orelse 0;
-        report.Refusal = if (job.Admission == .Refused) job.Admission.Refused else .None;
+        report.Refusal = if (running.Removed) .DeviceRemoved else if (job.Admission == .Refused) job.Admission.Refused else .None;
         report.Selection = job.Selection;
         if (job.Rank) |rank| {
             report.MatchTier = switch (rank.Tier) {

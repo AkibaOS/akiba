@@ -3,7 +3,7 @@
 const identity = @import("shared").location.constants.installed.identity;
 
 pub const Phase = enum(u64) { Starting, Running, Degraded, Stopping, Stopped };
-pub const Reason = enum(u64) { None, NoDevice, NoCompatible, Ambiguous, PreferenceInvalid, ServiceUnavailable, ProtocolMismatch };
+pub const Reason = enum(u64) { None, NoDevice, NoCompatible, Ambiguous, PreferenceInvalid, ServiceUnavailable, ProtocolMismatch, DeviceRemoved };
 pub const MatchTier = enum(u64) { None, Compatible, Hardware };
 pub const Selection = enum(u64) { None, Automatic, Preferred, BootPinned };
 

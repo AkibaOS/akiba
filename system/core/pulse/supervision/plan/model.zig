@@ -56,7 +56,7 @@ pub fn ready(model: *Model, index: usize) !void {
 pub fn failed(model: *Model, index: usize) void {
     const service = &model.Services[index];
     service.ID = 0;
-    service.Stage = .Failed;
+    service.Stage = if (service.Removed) .Unavailable else .Failed;
     service.Failures +|= 1;
     service.NeedsStop = false;
     invalidateDependents(model);
@@ -75,9 +75,18 @@ pub fn died(model: *Model, identifier: u64) bool {
 pub fn stopped(model: *Model, index: usize) void {
     const service = &model.Services[index];
     service.ID = 0;
-    service.Stage = if (model.Stopping) .Stopped else .Pending;
+    service.Stage = if (service.Removed) .Unavailable else if (model.Stopping) .Stopped else .Pending;
     service.NeedsStop = false;
     service.StoppedAt = advance(model);
+}
+
+pub fn remove(model: *Model, index: usize) void {
+    const service = &model.Services[index];
+    if (service.Removed) return;
+    service.Removed = true;
+    service.Stage = .Unavailable;
+    service.NeedsStop = service.ID != 0;
+    invalidateDependents(model);
 }
 
 pub fn retirePresent(model: *Model, instance: u64, orderly: bool) void {
@@ -94,7 +103,7 @@ pub fn shutdown(model: *Model) void {
 
 fn eligible(model: *const Model, index: usize) bool {
     const service = model.Services[index];
-    if (model.Stopping or !model.Jobs[index].Enabled or model.Jobs[index].Admission != .Launch or service.ID != 0 or
+    if (model.Stopping or service.Removed or !model.Jobs[index].Enabled or model.Jobs[index].Admission != .Launch or service.ID != 0 or
         (service.Stage != .Pending and service.Stage != .Failed) or service.Failures > model.Jobs[index].Restarts) return false;
     return dependenciesReady(model, index);
 }

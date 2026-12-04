@@ -82,6 +82,33 @@ pub fn lifecycle() !void {
     try std.testing.expectEqual(@as(usize, 1), policy.next(&model).Start);
 }
 
+pub fn removal() !void {
+    var world = try parse.parse(ALLOCATOR, samples.RULES);
+    defer world.deinit();
+    const driver = try candidate(samples.PRIMARY, samples.DRIVER);
+    const service = try candidate(samples.FILES, samples.SERVICE);
+    var document = try compile.make(ALLOCATOR, &world, &.{driver}, &.{service}, &DISKS, null);
+    defer document.deinit();
+    var model = try policy.init(ALLOCATOR, &document);
+    defer policy.deinit(&model);
+    for (0..3) |index| {
+        try policy.started(&model, index, 10 + index);
+        try policy.ready(&model, index);
+    }
+    policy.remove(&model, 0);
+    try std.testing.expectEqual(@as(usize, 0), policy.next(&model).Stop);
+    policy.stopped(&model, 0);
+    try std.testing.expectEqual(.Idle, std.meta.activeTag(policy.next(&model)));
+    try std.testing.expectEqual(@as(u64, 12), model.Services[2].ID);
+    policy.remove(&model, 1);
+    try std.testing.expectEqual(@as(usize, 2), policy.next(&model).Stop);
+    policy.stopped(&model, 2);
+    try std.testing.expectEqual(@as(usize, 1), policy.next(&model).Stop);
+    policy.stopped(&model, 1);
+    try std.testing.expectEqual(.Unavailable, model.Services[1].Stage);
+    try std.testing.expectEqual(.Idle, std.meta.activeTag(policy.next(&model)));
+}
+
 pub fn selection() !void {
     var automatic = try parse.parse(ALLOCATOR, samples.REQUIRED);
     defer automatic.deinit();

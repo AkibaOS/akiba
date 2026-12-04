@@ -12,6 +12,7 @@ pub const Service = struct {
     Failures: u64 = 0,
     Starts: u64 = 0,
     NeedsStop: bool = false,
+    Removed: bool = false,
     StartedAt: u64 = 0,
     StoppedAt: u64 = 0,
 };

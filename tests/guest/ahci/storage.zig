@@ -8,6 +8,7 @@ const codec = @import("shared").ahci.discover.location;
 const copy = @import("mirai").user.copy.transfer;
 const driver = @import("sdk").device.constants.messages;
 const fixture = @import("tests").phase.constants.storage;
+const guard = @import("asm").interrupts.guard;
 const harness = @import("tests").guest.postman.harness;
 const instances = @import("mirai").device.instance.registry;
 const kata = @import("mirai").kata;
@@ -77,17 +78,26 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 try attachment.verifyDetached(location);
                 const before_revision = instances.revision();
                 const watcher = try watch(client.Owner, before_revision);
-                quarantine.retain(location.Address);
-                const retired_revision = instances.revision();
-                quarantine.retain(location.Address);
-                const unavailable = (try instances.next(device - 1)) orelse return error.SecondaryDeviceMissing;
-                verify.require(unavailable.ID == device and unavailable.Availability == .Unavailable and
-                    unavailable.Assignment == .Committed, labels.INVENTORY_UNAVAILABLE);
-                const parent = (try instances.next(unavailable.ParentID - 1)) orelse return error.InvalidInventoryState;
-                verify.require(parent.ID == unavailable.ParentID and parent.Role == .Topology and
-                    parent.Availability == .Unavailable and instances.resolve(replacement, handle) == null and
-                    retired_revision == before_revision + 1 and instances.revision() == retired_revision, labels.RETIRED_TREE);
-                try acknowledge(&watcher, retired_revision);
+                const removed_id = replacement.ID;
+                const retired_revision = revoked: {
+                    const flags = guard.acquire();
+                    defer guard.release(flags);
+                    quarantine.retain(location.Address);
+                    const revision = instances.revision();
+                    quarantine.retain(location.Address);
+                    const unavailable = (try instances.next(device - 1)) orelse return error.SecondaryDeviceMissing;
+                    verify.require(unavailable.ID == device and unavailable.Availability == .Unavailable and
+                        unavailable.Assignment == .Committed, labels.INVENTORY_UNAVAILABLE);
+                    const parent = (try instances.next(unavailable.ParentID - 1)) orelse return error.InvalidInventoryState;
+                    verify.require(parent.ID == unavailable.ParentID and parent.Role == .Topology and
+                        parent.Availability == .Unavailable and instances.resolve(replacement, handle) == null and
+                        revision == before_revision + 1 and instances.revision() == revision, labels.RETIRED_TREE);
+                    break :revoked revision;
+                };
+                const reconciled = try retired(removed_id);
+                verify.require(reconciled and kata.state.findByID(primary) != null and
+                    kata.completion.storage.ownerOf(removed_id) == null, labels.RECONCILED_REMOVAL);
+                try acknowledge(&watcher, retired_revision, removed_id);
                 const pending = try kata.create.createFor(client.Owner);
                 defer kata.destroy.destroy(pending) catch @panic(labels.DISK_CLEANUP);
                 if (instances.reserve(device, pending)) |_| return error.UnavailableDiskRebound else |failure| {
@@ -95,10 +105,10 @@ pub fn prove(pulse: u64, primary: u64) !void {
                 }
                 try read(&client, primary, 9, false);
                 verify.require(true, labels.BLOCKED_CONTROLLER);
-                try harness.descriptorFor(&client, replacement.ID, driver.QUERY, 0, @sizeOf(Offer));
+                try harness.descriptorFor(&client, removed_id, driver.QUERY, 0, @sizeOf(Offer));
                 try harness.advance(&client, 9);
                 try harness.waitTimedStep(&client, 10, timing.TIMEOUT_TICKS);
-                verify.require(try harness.resultIs(&client, 10, .PeerGone, 0), labels.UNAVAILABLE_READY);
+                verify.require(try harness.resultIs(&client, 10, .InvalidPeer, 0), labels.UNAVAILABLE_READY);
                 try harness.advance(&client, 10);
                 return;
             }
@@ -106,6 +116,15 @@ pub fn prove(pulse: u64, primary: u64) !void {
         try sensei.run.yield();
     }
     return error.SecondaryRebindDeadline;
+}
+
+fn retired(identifier: u64) !bool {
+    const deadline = sensei.state.getState().Ticks + timing.RECOVERY_TICKS;
+    while (sensei.state.getState().Ticks < deadline) {
+        if (kata.state.findByID(identifier) == null and kata.completion.storage.ownerOf(identifier) == null) return true;
+        try sensei.run.yield();
+    }
+    return false;
 }
 
 fn watch(owner: *Kata, revision: u64) !Actor {
@@ -117,7 +136,7 @@ fn watch(owner: *Kata, revision: u64) !Actor {
     const subscribe: Operation = .{ .Service = .DeviceInventory, .First = .{ .Immediate = @intFromEnum(InventoryOperation.Watch) }, .Second = revision };
     var commit = subscribe;
     commit.Second += 1;
-    try harness.install(&actor, &.{ subscribe, receive, receive, commit, timed });
+    try harness.install(&actor, &.{ subscribe, receive, receive, receive, commit, timed });
     try harness.start(&actor);
     try harness.waitTimedStep(&actor, 1, timing.TIMEOUT_TICKS);
     verify.require(try harness.resultIs(&actor, 1, .Success, revision), labels.WATCH_START);
@@ -126,19 +145,22 @@ fn watch(owner: *Kata, revision: u64) !Actor {
     return actor;
 }
 
-fn acknowledge(actor: *const Actor, revision: u64) !void {
+fn acknowledge(actor: *const Actor, revision: u64, retired_id: u64) !void {
     try harness.waitTimedStep(actor, 2, timing.TIMEOUT_TICKS);
-    const first = try harness.resultIs(actor, 2, .DeviceChanged, revision);
+    const awakened = try harness.resultIs(actor, 2, .DeviceChanged, revision) or try harness.resultIs(actor, 2, .ChildReady, retired_id);
     try harness.advance(actor, 2);
     try harness.waitTimedStep(actor, 3, timing.TIMEOUT_TICKS);
-    const repeat = try harness.resultIs(actor, 3, .DeviceChanged, revision);
+    const first = try harness.resultIs(actor, 3, .DeviceChanged, revision);
     try harness.advance(actor, 3);
     try harness.waitTimedStep(actor, 4, timing.TIMEOUT_TICKS);
-    const committed = try harness.resultIs(actor, 4, .Success, revision);
+    const repeat = try harness.resultIs(actor, 4, .DeviceChanged, revision);
     try harness.advance(actor, 4);
     try harness.waitTimedStep(actor, 5, timing.TIMEOUT_TICKS);
-    verify.require(first and repeat and committed and try harness.resultIs(actor, 5, .TimedOut, 0), labels.WATCH_CHANGE);
+    const committed = try harness.resultIs(actor, 5, .Success, revision);
     try harness.advance(actor, 5);
+    try harness.waitTimedStep(actor, 6, timing.TIMEOUT_TICKS);
+    verify.require(awakened and first and repeat and committed and try harness.resultIs(actor, 6, .TimedOut, 0), labels.WATCH_CHANGE);
+    try harness.advance(actor, 6);
 }
 
 fn inventory(primary: u64, secondary: u64) !void {

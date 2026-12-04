@@ -38,7 +38,7 @@ fn perform(caller: *Thread, frame: *const Frame) !u64 {
     const operation = std.enums.fromInt(Operation, frame.RDI) orelse return error.InvalidArgument;
     switch (operation) {
         .Next => if (frame.R10 != @sizeOf(Entry)) return error.InvalidArgument,
-        .Revision => if (frame.RSI != 0 or frame.RDX != 0 or frame.R10 != 0) return error.InvalidArgument,
+        .Revision, .Unwatch => if (frame.RSI != 0 or frame.RDX != 0 or frame.R10 != 0) return error.InvalidArgument,
         .Watch => if (frame.RDX != 0 or frame.R10 != 0) return error.InvalidArgument,
     }
     try discover.scan();
@@ -46,6 +46,10 @@ fn perform(caller: *Thread, frame: *const Frame) !u64 {
         .Next => next(caller, frame.RSI, frame.RDX),
         .Revision => registry.revision(),
         .Watch => observer.watch(caller, frame.RSI, registry.revision()),
+        .Unwatch => release: {
+            observer.unwatch(caller);
+            break :release 0;
+        },
     };
 }
 

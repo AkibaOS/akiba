@@ -27,6 +27,7 @@ pub const STALE_DISK = "an old block handle is refused while the new assignment 
 pub const WATCH_START = "a Pulse thread can subscribe to the observed inventory revision";
 pub const WATCH_CHANGE = "removed device wakes its subscriber and remains observable until the same revision is acknowledged";
 pub const RETIRED_TREE = "retiring a PCI controller revokes descendant handles and publishes the parent unavailable";
+pub const RECONCILED_REMOVAL = "Pulse automatically collects the removed endpoint driver before any client contacts it and keeps the primary driver running";
 pub const BLOCKED_CONTROLLER = "an unavailable controller refuses reassignment while another controller remains usable";
 pub const DISK_CLEANUP = "secondary disk fixture could not discard its unpublished Kata";
 pub const READ_REFUSAL = "a refused out-of-range block request does not retire a healthy driver";

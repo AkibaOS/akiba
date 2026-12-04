@@ -3,6 +3,7 @@
 const binary = @import("pulse").supervision.client.binary;
 const defaults = @import("pulse").world.constants.defaults;
 const driver = @import("pulse").supervision.client.driver;
+const inventory = @import("pulse").supervision.client.inventory;
 const policy = @import("pulse").supervision.plan.model;
 const service = @import("pulse").supervision.client.service;
 
@@ -104,5 +105,9 @@ fn stopCore(context: *Context) !void {
         context.Disk.KataID = 0;
         policy.retirePresent(context.Plan, context.Disk.InstanceID, true);
     }
-    context.Phase = .Stopped;
+    if (context.Watching) {
+        try inventory.unwatch();
+        context.Watching = false;
+    }
+    context.Phase = if (context.FailedShutdown) .Degraded else .Stopped;
 }

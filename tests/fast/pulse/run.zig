@@ -29,6 +29,10 @@ test "a provider remains ready until its last device fails and restarts stay per
     try typed.lifecycle();
 }
 
+test "device removal preserves live alternatives and stops dependents ahead of the last provider" {
+    try typed.removal();
+}
+
 test "typed provider selection refuses ambiguous and incompatible choices without relaunching boot storage" {
     try typed.selection();
 }

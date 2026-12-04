@@ -1,26 +1,44 @@
 //! Read The Bounded Typed Device Inventory For The Initial Supervisor
 
-const std = @import("std");
-
-const bounds = @import("shared").device.constants.inventory;
 const catalog = @import("sdk").device.identity.catalog;
 const invoke = @import("shared").invocation.call.native;
 
 const Entry = @import("shared").device.types.inventory.Entry;
 const Interface = @import("sdk").device.types.contract.Interface;
 const Operation = @import("shared").device.types.inventory.Operation;
+const Snapshot = @import("pulse").supervision.types.runtime.inventory.Snapshot;
 const Status = @import("shared").invocation.types.protocol.Status;
 
-pub fn collect(allocator: std.mem.Allocator) ![]Entry {
-    var output: std.ArrayList(Entry) = .empty;
-    defer output.deinit(allocator);
+pub fn capture(output: []Entry) !Snapshot {
+    const observed = try revision();
     var previous: u64 = 0;
+    var filled: usize = 0;
     while (try next(previous)) |entry| {
-        if (output.items.len == bounds.MAX_INSTANCES) return error.InventoryTooLarge;
-        try output.append(allocator, entry);
+        if (filled == output.len) return error.InventoryTooLarge;
+        output[filled] = entry;
+        filled += 1;
         previous = entry.ID;
     }
-    return output.toOwnedSlice(allocator);
+    if (observed != try revision()) return error.InventoryChanged;
+    return .{ .Revision = observed, .Entries = output[0..filled] };
+}
+
+pub fn revision() !u64 {
+    return scalar(.Revision, 0);
+}
+
+pub fn watch(observed: u64) !void {
+    _ = try scalar(.Watch, observed);
+}
+
+pub fn unwatch() !void {
+    _ = try scalar(.Unwatch, 0);
+}
+
+fn scalar(operation: Operation, argument: u64) !u64 {
+    const result = invoke.call(.DeviceInventory, @intFromEnum(operation), argument, 0, 0);
+    if (result.Status != @intFromEnum(Status.Success)) return error.InventoryRefused;
+    return result.Value;
 }
 
 pub fn assignedTo(instance: u64, owner: u64, interface: Interface) bool {
